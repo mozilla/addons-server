@@ -7,6 +7,7 @@ from django.conf import settings
 from django.core import mail
 from django.core.exceptions import ImproperlyConfigured, ValidationError
 from django.core.files.base import ContentFile
+from django.db import transaction
 from django.db.utils import IntegrityError
 from django.urls import reverse
 
@@ -39,6 +40,7 @@ from olympia.core import set_user
 from olympia.files.models import File
 from olympia.ratings.models import Rating
 from olympia.reviewers.models import NeedsHumanReview
+from olympia.users.models import EmailUserRestriction, IPNetworkUserRestriction
 from olympia.versions.models import Version, VersionReviewerFlags
 
 from ..actions import (
@@ -72,6 +74,7 @@ from ..models import (
     CinderQueueMove,
     ContentDecision,
     ContentDecisionFollowupAction,
+    ContentDecisionRestriction,
 )
 
 
@@ -4604,6 +4607,40 @@ class TestContentDecisionFollowupAction(TestCase):
         assert followup.description_with_eta == (
             'Add-on versions will be Restricted, after 7 days, on 2025-06-08'
         )
+
+
+class TestContentDecisionRestriction(TestCase):
+    def setUp(self):
+        addon = addon_factory(users=[user_factory()])
+        self.decision = ContentDecision.objects.create(
+            addon=addon, action=DECISION_ACTIONS.AMO_BLOCK_ADDON
+        )
+
+    def test_restrictions(self):
+        user_restriction = EmailUserRestriction.objects.create(
+            email_pattern='foo@example.com'
+        )
+        ip_restriction = IPNetworkUserRestriction.objects.create(network='1.2.3.4/32')
+
+        # Neither restriction set.
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            ContentDecisionRestriction.objects.create(decision=self.decision)
+        # Both restrictions set.
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            ContentDecisionRestriction.objects.create(
+                decision=self.decision,
+                user_restriction=user_restriction,
+                ip_restriction=ip_restriction,
+            )
+
+        # One restriction for each instance
+        user_link = ContentDecisionRestriction.objects.create(
+            decision=self.decision, user_restriction=user_restriction
+        )
+        ip_link = ContentDecisionRestriction.objects.create(
+            decision=self.decision, ip_restriction=ip_restriction
+        )
+        assert list(self.decision.restrictions.all()) == [user_link, ip_link]
 
 
 @pytest.mark.parametrize(
