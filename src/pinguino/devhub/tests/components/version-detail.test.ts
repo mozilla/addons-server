@@ -37,7 +37,7 @@ const version: Version = {
   ...DEFAULT_VERSION,
   id: 7,
   version: '3.2.1',
-  release_notes: 'Fixed bugs.',
+  release_notes: { 'en-US': 'Fixed bugs.' },
   approval_notes: 'Run npm build.',
   source: '/source.zip',
 };
@@ -199,11 +199,11 @@ describe('version-detail', () => {
   it('populates release notes from its source', async () => {
     queryClient.setQueryData(
       [...queryKeys.version('ad-blocker', version.id), 'source'],
-      { ...version, release_notes: '*foo* _bar_' },
+      { ...version, release_notes: { 'en-US': '*foo* _bar_' } },
     );
     const { el, root } = await mountDetail({
       ...version,
-      release_notes: '<strong>foo</strong> <em>bar</em>',
+      release_notes: { 'en-US': '<strong>foo</strong> <em>bar</em>' },
     });
     [...root.querySelectorAll<HTMLElement>('.card-actions moz-button')]
       .find((b) => b.textContent?.trim() === 'Edit')

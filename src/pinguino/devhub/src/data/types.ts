@@ -1,5 +1,8 @@
 import type { AddonVisibility, StatusInfo } from './statuses';
 
+// v5 always serializes translated fields as a { lang: value } object.
+export type Localized = Record<string, string | null>;
+
 export interface SiteStatus {
   readOnly: boolean;
   siteNotice: string | null;
@@ -115,7 +118,7 @@ export interface Version {
     status: FileStatus;
     created?: string;
   };
-  release_notes: Record<string, string> | string | null;
+  release_notes?: Localized;
   is_source_editable?: boolean;
   approval_notes: string;
   source: string | null;
@@ -129,8 +132,8 @@ export interface Version {
 export interface VersionLicense {
   slug: string | null;
   is_custom: boolean;
-  name: Record<string, string> | string | null;
-  text?: Record<string, string> | string | null;
+  name?: Localized;
+  text?: Localized;
 }
 
 export interface VersionEdit {

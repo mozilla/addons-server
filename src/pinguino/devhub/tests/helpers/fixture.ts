@@ -34,7 +34,7 @@ export const DEFAULT_VERSION: Version = {
     status: 'public',
     created: '2025-08-18',
   },
-  release_notes: null,
+  release_notes: undefined,
   approval_notes: '',
   source: null,
   edit_url: '/developers/addon/ad-blocker/versions/1',
