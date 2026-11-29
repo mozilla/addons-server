@@ -19,51 +19,84 @@ pulumi login  # browser-based authn flow Pulumi Cloud
 pulumi stack select thunderbird/thunderbird-addons/stage
 ```
 
-## Preview and Deploy
+## Stage deployment
+
+A pull request targeting `stage` builds the image and runs the application tests.
+A push to `stage` publishes the image and starts the deploy job in the same
+workflow run. The job uses the pushed digest for web, worker, VersionCheck and
+cron. It refreshes and previews the stage release resources, applies the saved
+plan and checks the running tasks and `/__version__` against the publication.
+
+### Configure deployment access
+
+The repository variable `AWS_ROLE_ARN` identifies the ECR publisher. The
+`stage` GitHub environment allows the `stage` branch and has no required
+reviewers. Its `AWS_STAGE_DEPLOY_ROLE_ARN` variable identifies a separate role.
+Bootstrap that role in account `768512802988`, region `us-west-2`, from
+`stage-deploy-role.yaml`. The template identifies the three stage private
+subnets and the stage EFS mount security group. The deploy job manages the
+filesystem, access point and mount targets. The mount security group and its
+ingress rules are provisioned with the stage network.
+
+Pulumi deregisters the previous ECS task definition after replacing it.
+AWS authorizes deregistration at the account and region level. The role can
+deregister any task definition in `us-west-2`. Registration and tagging are
+scoped to the `thunderbird-addons-stage-*` families.
 
 ```bash
-# Preview (RO -- no AWS changes)
-pulumi preview --diff
-
-# Deploy (RW -- creates/updates AWS resources)
-pulumi up
+aws cloudformation deploy --region us-west-2 \
+  --stack-name thunderbird-addons-stage-gha-deploy \
+  --template-file stage-deploy-role.yaml --capabilities CAPABILITY_NAMED_IAM
 ```
 
-## Architecture
+The environment secret `PULUMI_ACCESS_TOKEN` grants update access to
+`thunderbird/thunderbird-addons/stage`. This stack uses Pulumi Cloud's
+service-managed encryption. Set `ATN_STAGE_PREVIEW_ONLY=true` on the environment
+to run a publication through preview only. Clearing the variable restores
+automatic deployment.
 
-| Component | Implementation |
-|-----------|---------------|
-| Web | Fargate service, ALB (HTTPS) |
-| Worker | Fargate service (internal, no ALB) |
-| Versioncheck | Fargate service, ALB (HTTPS) |
-| Cron | 16 EventBridge-scheduled ECS tasks |
-| Cache | ElastiCache Redis (private subnets) |
-| Networking | New VPC peered to existing default VPC |
+### First rollout
 
-## Safety Layers
+1. Recover the dedicated `atn-stage-rabbitmq` broker in place using its
+   supported instance type in `config.stage.yaml`. Schedule the change for
+   maintenance or reboot that broker to apply it. Wait for `RUNNING` and
+   run `python ../scripts/preflight_check.py --check broker` in the
+   infrastructure virtualenv. The deploy job checks the stage secret's AMQPS
+   endpoint against this broker before applying.
+2. Leave `ATN_STAGE_WRITABLE` unset for the first deployment. Web and worker
+   mount the dedicated stage EFS at `/var/addons` and initially use
+   `/tmp/storage` as their application storage root. VersionCheck uses read-only
+   credentials. The deployment sets the desired count to one task per service.
+   Application Auto Scaling can adjust capacity between deployments.
+   The 16 cron schedules stay disabled.
+3. From the stage task network, run `manage ro_healthcheck --json` with the
+   deployed worker image. Verify the stage database schema, cache and search
+   aliases, broker/vhost and mounted EFS before enabling writes. Rows copied
+   from the legacy database can refer to files absent from stage storage.
+4. Set the environment variable `ATN_STAGE_WRITABLE=true` and rerun **only
+   the deploy job** for the current stage publication. Use `gh run rerun
+   <run-id> --job <deploy-job-id>` to keep its image digest. Web and worker
+   can now write to stage. VersionCheck stays read-only. The variable persists
+   for subsequent releases.
+5. Once the new image is running, record the current and pending version IDs
+   of `atn/stage/fxa`, then promote the verified stage-client version and
+   recycle the stage tasks. Check the anonymous redirect and registered
+   callback. A tester with a Mozilla Accounts staging account completes
+   login and logout in their browser. To undo the credential switch, restore
+   the recorded current version and recycle the tasks.
+6. Correct the Scheduler role's cluster condition before enabling any jobs.
+   From the reviewed stage checkout, set `ATN_STAGE_IMAGE_DIGEST` to the
+   published digest and `ATN_STAGE_WRITABLE` to the environment's mode.
+   Preview and apply only the policy with operator credentials. The CI deploy
+   role can update the stage schedules and pass their role. IAM policy editing
+   is an operator operation.
 
-Services deploy cold by default. Each layer is independently verifiable
-
-| Layer | Config key | Default |
-|-------|-----------|---------|
-| Desired count | `desired_count` | `0` |
-| Autoscaling | `suspend` | `true` |
-| EventBridge schedules | `state` | `DISABLED` |
-| DB credentials | `BOOTSTRAP_SAFE` env var | `true` (RO user) |
-
-## CI/CD
-
-### Build and Push (`build-and-push.yml`)
-
-- **Pull requests**: Build validation only (no AWS auth)
-- **Push to stage**: Build + push to ECR via OIDC
-- **Manual trigger**: `workflow_dispatch` (for re-builds without a code push)
-
-### Enabling ECR Publishing
-
-1. AWS OIDC provider for `token.actions.githubusercontent.com` (already exists)
-2. IAM role created by Pulumi with trust policy scoped to `refs/heads/stage`
-3. Set repository variable: `AWS_ROLE_ARN` (from Pulumi output `gha_ecr_publish_role_arn`)
+   ```bash
+   stack=thunderbird/thunderbird-addons/stage
+   policy='urn:pulumi:stage::thunderbird-addons::aws:iam/policy:Policy::thunderbird-addons-stage-scheduler-policy'
+   pulumi preview --stack "$stack" --target "$policy"
+   pulumi up --stack "$stack" --target "$policy"
+   ```
 
 ## Scheduled Tasks
 
@@ -107,8 +140,6 @@ See `settings_local_stage.py` for full mapping.
 
 ## Post-Deployment Verification
 
-All commands below are read-only
-
 ### ECS Services
 
 ```bash
@@ -135,17 +166,10 @@ aws scheduler list-schedules \
 
 ### RO Healthcheck
 
-The `ro_healthcheck` management command validates connectivity to all backends
-from within the ECS VPC. Run as a one-off Fargate task with `BOOTSTRAP_SAFE=true`.
-
-```bash
-aws ecs run-task \
-  --cluster thunderbird-addons-stage-worker \
-  --task-definition thunderbird-addons-stage-ro-healthcheck \
-  --launch-type FARGATE \
-  --network-configuration "..." \
-  --region us-west-2
-```
+Run `manage ro_healthcheck --json` as a one-off task using the active
+worker task definition, its private subnets and its security group. Override
+the worker container command and set `BOOTSTRAP_SAFE=true`. Read the
+task exit code and its CloudWatch log for individual backend results.
 
 ## Resources Created
 
@@ -157,4 +181,4 @@ aws ecs run-task \
 - IAM roles (task execution, task, scheduler, OIDC for CI)
 - CloudWatch log groups with KMS encryption
 - VPC endpoints (ECR, SSM, Logs, Secrets Manager, S3)
-- Application autoscaling targets (suspended by default)
+- Application autoscaling targets with a minimum of one task

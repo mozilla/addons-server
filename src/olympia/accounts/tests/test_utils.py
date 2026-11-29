@@ -73,7 +73,7 @@ def test_default_fxa_login_url_with_state():
     assert query == {
         'action': ['signin'],
         'client_id': ['foo'],
-        'redirect_url': ['https://testserver/fxa'],
+        'redirect_uri': ['https://testserver/fxa'],
         'scope': ['profile'],
         'state': ['myfxastate:{next_path}'.format(
             next_path=force_text(next_path))],
@@ -95,7 +95,7 @@ def test_default_fxa_register_url_with_state():
     assert query == {
         'action': ['signup'],
         'client_id': ['foo'],
-        'redirect_url': ['https://testserver/fxa'],
+        'redirect_uri': ['https://testserver/fxa'],
         'scope': ['profile'],
         'state': ['myfxastate:{next_path}'.format(
             next_path=force_text(next_path))],
@@ -122,7 +122,7 @@ def test_fxa_login_url_without_requiring_two_factor_auth():
     assert query == {
         'action': ['signin'],
         'client_id': ['foo'],
-        'redirect_url': ['https://testserver/fxa'],
+        'redirect_uri': ['https://testserver/fxa'],
         'scope': ['profile'],
         'state': ['myfxastate:{next_path}'.format(
             next_path=force_text(next_path))],
@@ -150,7 +150,7 @@ def test_fxa_login_url_requiring_two_factor_auth():
         'acr_values': ['AAL2'],
         'action': ['signin'],
         'client_id': ['foo'],
-        'redirect_url': ['https://testserver/fxa'],
+        'redirect_uri': ['https://testserver/fxa'],
         'scope': ['profile'],
         'state': ['myfxastate:{next_path}'.format(
             next_path=force_text(next_path))],

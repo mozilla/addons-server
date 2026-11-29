@@ -13,38 +13,59 @@ class TestProfile(TestCase):
         self.get = patcher.start()
         self.addCleanup(patcher.stop)
 
+    @mock.patch.object(verify.log.logger, 'disabled', False)
     def test_success(self):
-        profile_data = {'email': 'yo@oy.com'}
+        profile_data = {
+            'uid': 'fxa-user-id', 'email': 'yo@oy.com',
+            'twoFactorAuthentication': False, 'new_field': 'secret-new-value',
+        }
         self.get.return_value.status_code = 200
         self.get.return_value.json.return_value = profile_data
-        profile = verify.get_fxa_profile('profile-plz', {
-            'profile_host': 'https://app.fxa/v1',
-        })
+        with self.assertLogs('accounts.verify', level='DEBUG') as logs:
+            profile = verify.get_fxa_profile('profile-plz', {
+                'profile_host': 'https://app.fxa/v1',
+            })
         assert profile == profile_data
+        messages = '\n'.join(logs.output)
+        assert 'fxa-user-id' in messages
+        assert 'yo@oy.com' in messages
+        assert 'twoFactorAuthentication' in messages and 'False' in messages
+        assert 'secret-new-value' not in messages
+        assert 'profile-plz' not in messages
         self.get.assert_called_with('https://app.fxa/v1/profile', headers={
             'Authorization': 'Bearer profile-plz',
         })
 
     def test_success_no_email(self):
-        profile_data = {'email': ''}
+        profile_data = {
+            'uid': 'fxa-user-id', 'email': '',
+            'twoFactorAuthentication': {'nested': 'secret-nested-value'},
+        }
         self.get.return_value.status_code = 200
         self.get.return_value.json.return_value = profile_data
-        with pytest.raises(verify.IdentificationError):
+        with pytest.raises(verify.IdentificationError) as error:
             verify.get_fxa_profile('profile-plz', {
                 'profile_host': 'https://app.fxa/v1',
             })
+        assert 'fxa-user-id' in str(error.value)
+        assert 'secret-nested-value' not in str(error.value)
+        assert 'profile-plz' not in str(error.value)
         self.get.assert_called_with('https://app.fxa/v1/profile', headers={
             'Authorization': 'Bearer profile-plz',
         })
 
     def test_failure(self):
-        profile_data = {'error': 'some error'}
+        profile_data = {'errno': 'secret-invalid-errno',
+                        'error': 'secret-text'}
         self.get.return_value.status_code = 400
-        self.get.json.return_value = profile_data
-        with pytest.raises(verify.IdentificationError):
+        self.get.return_value.json.return_value = profile_data
+        with pytest.raises(verify.IdentificationError) as error:
             verify.get_fxa_profile('profile-plz', {
                 'profile_host': 'https://app.fxa/v1',
             })
+        assert '400' in str(error.value)
+        assert 'secret-' not in str(error.value)
+        assert 'profile-plz' not in str(error.value)
         self.get.assert_called_with('https://app.fxa/v1/profile', headers={
             'Authorization': 'Bearer profile-plz',
         })
@@ -57,20 +78,31 @@ class TestToken(TestCase):
         self.post = patcher.start()
         self.addCleanup(patcher.stop)
 
+    @mock.patch.object(verify.log.logger, 'disabled', False)
     def test_success(self):
-        token_data = {'access_token': 'c0de'}
+        token_data = {
+            'access_token': 'c0de', 'expires_in': 3600,
+            'new_credential': 'secret-new-value',
+        }
         self.post.return_value.status_code = 200
         self.post.return_value.json.return_value = token_data
-        token = verify.get_fxa_token('token-plz', {
-            'client_id': 'test-client-id',
-            'client_secret': "don't look",
-            'oauth_host': 'https://app.fxa/oauth/v1',
-        })
+        with self.assertLogs('accounts.verify', level='DEBUG') as logs:
+            token = verify.get_fxa_token('token-plz', {
+                'client_id': 'test-client-id',
+                'client_secret': "don't look",
+                'oauth_host': 'https://app.fxa/oauth/v1',
+                'redirect_url': 'https://addons.test/fxa',
+            })
         assert token == token_data
+        messages = '\n'.join(logs.output)
+        assert '3600' in messages
+        for secret in ('c0de', 'token-plz', "don't look", 'secret-new-value'):
+            assert secret not in messages
         self.post.assert_called_with('https://app.fxa/oauth/v1/token', data={
             'code': 'token-plz',
             'client_id': 'test-client-id',
             'client_secret': "don't look",
+            'redirect_uri': 'https://addons.test/fxa',
         })
 
     def test_no_token(self):
@@ -90,15 +122,18 @@ class TestToken(TestCase):
         })
 
     def test_failure(self):
-        token_data = {'error': 'some error'}
+        token_data = {'errno': 110, 'error': 'secret-provider-text'}
         self.post.return_value.status_code = 400
-        self.post.json.return_value = token_data
-        with pytest.raises(verify.IdentificationError):
+        self.post.return_value.json.return_value = token_data
+        with pytest.raises(verify.IdentificationError) as error:
             verify.get_fxa_token('token-plz', {
                 'client_id': 'test-client-id',
                 'client_secret': "don't look",
                 'oauth_host': 'https://app.fxa/oauth/v1',
             })
+        assert '400' in str(error.value) and '110' in str(error.value)
+        assert 'secret-provider-text' not in str(error.value)
+        assert 'token-plz' not in str(error.value)
         self.post.assert_called_with('https://app.fxa/oauth/v1/token', data={
             'code': 'token-plz',
             'client_id': 'test-client-id',

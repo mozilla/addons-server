@@ -14,18 +14,16 @@ Architecture:
     - EFS for add-on storage (dedicated)
     - (Future) RDS MySQL, OpenSearch
 
-Usage:
-    pulumi preview  # See planned changes
-    pulumi up       # Apply changes
-
-    The AWS region is pinned in Pulumi.stage.yaml (required by
-    pulumi-aws 6.65.0 to avoid a provider diff bug, pulumi/pulumi-aws#5652).
-    Ensure the correct stack is selected before running commands.
-
-Configuration is defined in config.{stack}.yaml files
+Stage deploys use ATN_STAGE_IMAGE_DIGEST and ATN_STAGE_WRITABLE.
+See README.md for the stage preview and release procedure.
+The AWS region is pinned in Pulumi.stage.yaml (required by
+pulumi-aws 6.65.0 to avoid a provider diff bug, pulumi/pulumi-aws#5652).
+The stage resources are defined in config.stage.yaml.
 """
 
 import json
+import os
+import re
 
 import pulumi
 import pulumi_aws as aws
@@ -36,7 +34,25 @@ import tb_pulumi.fargate
 import tb_pulumi.network
 
 
+def stage_task_environment(writable):
+    return [
+        {"name": "BOOTSTRAP_SAFE", "value": "false" if writable else "true"},
+        {
+            "name": "NETAPP_STORAGE_ROOT",
+            "value": "/var/addons" if writable else "/tmp/storage",
+        },
+    ]
+
+
 def main():
+    image_digest = os.environ.get("ATN_STAGE_IMAGE_DIGEST", "")
+    if not re.fullmatch(r"sha256:[0-9a-f]{64}", image_digest):
+        raise ValueError("ATN_STAGE_IMAGE_DIGEST must be a sha256 image digest")
+    write_mode = os.environ.get("ATN_STAGE_WRITABLE", "false")
+    if write_mode not in {"true", "false"}:
+        raise ValueError("ATN_STAGE_WRITABLE must be true or false")
+    writable = write_mode == "true"
+
     # Create a ThunderbirdPulumiProject to aggregate resources
     # This loads config.{stack}.yaml automatically
     project = tb_pulumi.ThunderbirdPulumiProject()
@@ -62,6 +78,8 @@ def main():
 
     # Pull the resources configuration
     resources = project.config.get("resources", {})
+    repo_name = resources["aws:ecr:Repository"]["addons-server"]["name"]
+    image = f"{project.aws_account_id}.dkr.ecr.{project.aws_region}.amazonaws.com/{repo_name}@{image_digest}"
 
     # =========================================================================
     # VPC - Multi-tier network with public/private subnets
@@ -664,6 +682,11 @@ def main():
             # task_definition was absent, so the ARN isn't dropped when
             # **service_config is spread into the constructor.
             task_def = service_config.setdefault("task_definition", {})
+            container = task_def["container_definitions"][service_name]
+            container["image"] = image
+            container["environment"].extend(
+                stage_task_environment(writable and service_name != "versioncheck")
+            )
             if fargate_app_task_role and "task_role_arn" not in task_def:
                 task_def["task_role_arn"] = fargate_app_task_role.arn
 
@@ -1033,43 +1056,40 @@ def main():
         # ---------------------------------------------------------------------
         # Lightweight task definition for management commands
         # Command here is overridden per schedule via container overrides
-        cron_container_def = addons_ecr_repo.repository_url.apply(
-            lambda url: json.dumps(
-                [
-                    {
-                        "name": "cron",
-                        "image": f"{url}:stage-latest",
-                        "essential": True,
-                        "command": [
-                            "manage",
-                            "help",
-                        ],  # Default; again overridden per schedule
-                        "mountPoints": [
-                            {
-                                "sourceVolume": "addons-efs",
-                                "containerPath": "/var/addons",
-                                "readOnly": False,
-                            }
-                        ],
-                        "environment": [
-                            {
-                                "name": "DJANGO_SETTINGS_MODULE",
-                                "value": "settings_local_stage",
-                            },
-                            {"name": "BOOTSTRAP_SAFE", "value": "true"},
-                            {"name": "NETAPP_STORAGE_ROOT", "value": "/tmp/storage"},
-                        ],
-                        "logConfiguration": {
-                            "logDriver": "awslogs",
-                            "options": {
-                                "awslogs-group": f"/ecs/{project.name_prefix}-cron",
-                                "awslogs-region": project.aws_region,
-                                "awslogs-stream-prefix": "cron",
-                            },
+        cron_container_def = json.dumps(
+            [
+                {
+                    "name": "cron",
+                    "image": image,
+                    "essential": True,
+                    "command": [
+                        "manage",
+                        "help",
+                    ],  # Default; again overridden per schedule
+                    "mountPoints": [
+                        {
+                            "sourceVolume": "addons-efs",
+                            "containerPath": "/var/addons",
+                            "readOnly": False,
+                        }
+                    ],
+                    "environment": [
+                        {
+                            "name": "DJANGO_SETTINGS_MODULE",
+                            "value": "settings_local_stage",
                         },
-                    }
-                ]
-            )
+                        *stage_task_environment(writable),
+                    ],
+                    "logConfiguration": {
+                        "logDriver": "awslogs",
+                        "options": {
+                            "awslogs-group": f"/ecs/{project.name_prefix}-cron",
+                            "awslogs-region": project.aws_region,
+                            "awslogs-stream-prefix": "cron",
+                        },
+                    },
+                }
+            ]
         )
 
         cron_task_definition = aws.ecs.TaskDefinition(
@@ -1131,10 +1151,12 @@ def main():
         # Policy for Scheduler to run ECS tasks and pass roles.
         # PassRole is scoped to only the cron execution and task roles
         # (not Resource: * which would allow privilege escalation)
+        worker_cluster_arn = fargate_services["worker"].resources["cluster"].arn
         scheduler_policy_doc = pulumi.Output.all(
-            cron_task_definition.arn,
+            cron_task_definition.arn_without_revision,
             cron_execution_role.arn,
             cron_task_role.arn,
+            worker_cluster_arn,
         ).apply(
             lambda args: json.dumps(
                 {
@@ -1144,12 +1166,8 @@ def main():
                             "Sid": "RunTask",
                             "Effect": "Allow",
                             "Action": ["ecs:RunTask"],
-                            "Resource": [args[0]],
-                            "Condition": {
-                                "ArnLike": {
-                                    "ecs:cluster": f"arn:aws:ecs:{project.aws_region}:{project.aws_account_id}:cluster/{project.name_prefix}-worker-cluster"
-                                }
-                            },
+                            "Resource": [f"{args[0]}:*"],
+                            "Condition": {"ArnEquals": {"ecs:cluster": args[3]}},
                         },
                         {
                             "Sid": "PassRole",
@@ -1216,7 +1234,7 @@ def main():
                     mode="OFF"  # Would run exactly at scheduled time
                 ),
                 target=aws.scheduler.ScheduleTargetArgs(
-                    arn=f"arn:aws:ecs:{project.aws_region}:{project.aws_account_id}:cluster/{project.name_prefix}-worker-cluster",
+                    arn=worker_cluster_arn,
                     role_arn=scheduler_role.arn,
                     ecs_parameters=aws.scheduler.ScheduleTargetEcsParametersArgs(
                         task_definition_arn=cron_task_definition.arn,

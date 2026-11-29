@@ -36,7 +36,7 @@ def fxa_login_url(
             urlsafe_b64encode(next_path.encode('utf-8'))).rstrip(u'=')
     query = {
         'client_id': config['client_id'],
-        'redirect_url': config['redirect_url'],
+        'redirect_uri': config['redirect_url'],
         'scope': config['scope'],
         'state': state,
     }

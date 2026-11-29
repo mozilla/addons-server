@@ -40,6 +40,7 @@
 #   docker run -e DATABASE_URL=... addons-server:latest worker
 #   docker run -e DATABASE_URL=... addons-server:latest versioncheck
 
+FROM node:16.20.2-bullseye-slim AS node
 FROM python:3.6-slim-stretch
 
 LABEL maintainer="Thunderbird Team"
@@ -72,49 +73,45 @@ RUN groupadd -g ${OLYMPIA_GID} olympia && \
 # Update the main repositories to the archived repository (Stretch is EOL)
 RUN echo "deb http://archive.debian.org/debian stretch main contrib non-free" > /etc/apt/sources.list
 
-# Add nodesource repository and requirements
-ADD docker/nodesource.gpg.key /etc/pki/gpg/GPG-KEY-nodesource
-RUN apt-get update && apt-get install -y \
-        apt-transport-https \
-        gnupg2 \
-    && rm -rf /var/lib/apt/lists/*
-RUN cat /etc/pki/gpg/GPG-KEY-nodesource | apt-key add -
-ADD docker/debian-stretch-nodesource-repo /etc/apt/sources.list.d/nodesource.list
 ADD docker/debian-stretch-backports-repo /etc/apt/sources.list.d/backports.list
+COPY --from=node /usr/local/bin/node /usr/local/bin/node
+COPY --from=node /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/npm
 
 # Install system dependencies
 # Note: Debian Stretch is EOL, some packages have dependency issues
 # We skip libssl-dev as it has broken deps in the archive; cryptography is pre-built in pip
-RUN apt-get update && apt-get install -y \
-        # General dependencies
+RUN ln -s ../lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm \
+    && apt-get update && apt-get install -y \
         bash-completion \
         build-essential \
         curl \
+        # MySQL development headers
+        default-libmysqlclient-dev \
+        gettext \
+        # Git for git-checkout dependencies
+        git \
+        libffi-dev \
         libjpeg-dev \
+        libmagic-dev \
+        # GeoIP lookups
+        libmaxminddb-dev \
+        libmaxminddb0 \
+        # Regex routing in uWSGI
+        libpcre3-dev \
+        # SVG rendering for theme previews
+        librsvg2-bin \
         libsasl2-dev \
         libxml2-dev \
         libxslt-dev \
         locales \
-        zlib1g-dev \
-        libffi-dev \
-        libmagic-dev \
-        nodejs \
-        # Git for git-checkout dependencies
-        git \
-        # MySQL client and development headers
+        # MySQL command-line client
         mysql-client \
-        default-libmysqlclient-dev \
-        swig \
-        gettext \
-        # SVG rendering for theme previews
-        librsvg2-bin \
         # PNG optimisation for uploaded images
         pngcrush \
+        swig \
         # Makefile and UI tests require uuid
         uuid \
-        # GeoIP lookups
-        libmaxminddb0 \
-        libmaxminddb-dev \
+        zlib1g-dev \
     && rm -rf /var/lib/apt/lists/* \
     && apt-get clean
 

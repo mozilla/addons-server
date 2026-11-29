@@ -6,13 +6,11 @@ on:
   push:
     branches: [json420/master]
   pull_request:
-    branches: [json420/master]
+    branches: [json420/master, stage]
   workflow_dispatch:
 
 permissions:
   contents: read
-  checks: write
-  pull-requests: write
 
 jobs:
   pytest:
@@ -42,19 +40,12 @@ jobs:
       - name: Run ratings tests in isolation
         run: docker compose exec web bash -c 'python -m pytest --junitxml=src/test_report37.xml src/olympia/ratings'
 
-      - name: Publish test results
-        uses: EnricoMi/publish-unit-test-result-action@v2
-        if: always()
-        with:
-          check_name: "Ratings Test Results"
-          files: src/test_report37.xml
-
       - name: Run tests
         run: docker compose exec web bash -c 'python -m pytest --junitxml=src/test_report36.xml src/olympia/'
 
-      - name: Publish test results
-        uses: EnricoMi/publish-unit-test-result-action@v2
+      - name: Upload JUnit reports
+        uses: actions/upload-artifact@v4
         if: always()
         with:
-          check_name: "Python 3.6 Test Results"
-          files: src/test_report36.xml
+          name: python-test-results
+          path: src/test_report*.xml

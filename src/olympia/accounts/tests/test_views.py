@@ -101,7 +101,7 @@ class TestLoginStartBaseView(WithDynamicEndpoints, TestCase):
         assert parse_qs(url.query) == {
             'action': ['signin'],
             'client_id': ['amodefault'],
-            'redirect_url': ['https://addons.mozilla.org/fxa-authenticate'],
+            'redirect_uri': ['https://addons.mozilla.org/fxa-authenticate'],
             'scope': ['profile'],
             'state': ['arandomstring'],
         }
@@ -419,7 +419,12 @@ class TestWithUser(TestCase):
             'code': 'foo',
             'state': u'some-blob:/raw/path',
         }
-        args, kwargs = self.fn(self.request)
+        self.request.request_id = 'test-request-id'
+        with mock.patch.object(views.log, 'info') as log_info:
+            args, kwargs = self.fn(self.request)
+        log_info.assert_called_once_with(
+            'Invalid FxA return path [request_id=test-request-id]: '
+            'invalid Base64')
         assert args == (self, self.request)
         assert kwargs == {
             'user': self.user,
@@ -474,10 +479,18 @@ class TestWithUser(TestCase):
             'next_path': None,
         }
 
+    @mock.patch.object(views.log.logger, 'disabled', False)
     def test_profile_does_not_exist(self):
-        self.fxa_identify.side_effect = verify.IdentificationError
-        self.request.data = {'code': 'foo', 'state': 'some-blob'}
-        self.fn(self.request)
+        self.fxa_identify.side_effect = verify.FxAResponseError(
+            'Profile missing email for fxa-user-id')
+        self.request.data = {'code': 'secret-auth-code', 'state': 'some-blob'}
+        self.request.request_id = 'test-request-id'
+        with self.assertLogs('accounts', level='INFO') as logs:
+            self.fn(self.request)
+        messages = '\n'.join(logs.output)
+        assert 'Profile missing email for fxa-user-id' in messages
+        assert 'test-request-id' in messages
+        assert 'secret-auth-code' not in messages
         self.render_error.assert_called_with(
             self.request, views.ERROR_NO_PROFILE, next_path=None,
             format='json')
@@ -536,6 +549,7 @@ class TestWithUser(TestCase):
             secure=settings.SESSION_COOKIE_SECURE,
             httponly=settings.SESSION_COOKIE_HTTPONLY)
 
+    @mock.patch.object(views.log.logger, 'disabled', False)
     def test_state_does_not_match(self):
         identity = {'uid': '1234', 'email': 'hey@yo.it'}
         self.fxa_identify.return_value = identity
@@ -545,7 +559,12 @@ class TestWithUser(TestCase):
             'state': 'other-blob:{}'.format(
                 force_text(base64.urlsafe_b64encode(b'/next'))),
         }
-        self.fn(self.request)
+        with self.assertLogs('accounts', level='INFO') as logs:
+            self.fn(self.request)
+        messages = '\n'.join(logs.output)
+        assert 'State mismatch' in messages and 'True' in messages
+        assert 'other-blob' not in messages and 'some-blob' not in messages
+        assert self.request.data['state'].split(':')[1] not in messages
         self.render_error.assert_called_with(
             self.request, views.ERROR_STATE_MISMATCH, next_path='/next',
             format='json')
@@ -603,7 +622,7 @@ class TestWithUser(TestCase):
             'acr_values': ['AAL2'],
             'action': ['signin'],
             'client_id': [fxa_config['client_id']],
-            'redirect_url': [fxa_config['redirect_url']],
+            'redirect_uri': [fxa_config['redirect_url']],
             'scope': [fxa_config['scope']],
             'state': ['some-blob:{next_path}'.format(
                 next_path=force_text(next_path))],
@@ -1428,7 +1447,7 @@ class TestParseNextPath(TestCase):
 
     def test_plain_path(self):
         parts = ['deadcafe', 'L2VuLVVTL2FkZG9ucy9teS1hZGRvbi8']
-        next_path = views.parse_next_path(parts)
+        next_path = views.parse_next_path(parts, 'test-request-id')
         assert next_path == '/en-US/addons/my-addon/'
 
     def test_unicode_path(self):
@@ -1437,7 +1456,7 @@ class TestParseNextPath(TestCase):
             'L2VuLVVTL2ZpcmVmb3gvYWRkb24vZMSZbMOuY8Otw7jDuXMtcMOkw7HEjcOla8SZL'
             'z9zcmM9aHAtZGwtZmVhdHVyZWQ',
         ]
-        next_path = views.parse_next_path(parts)
+        next_path = views.parse_next_path(parts, 'test-request-id')
         assert next_path == (
             u'/en-US/firefox/addon/dęlîcíøùs-päñčåkę/?src=hp-dl-featured')
 
@@ -1446,7 +1465,11 @@ class TestParseNextPath(TestCase):
             '09aedd38eebd72e896250ae5b7ea9c0172542b6cec7683e58227e5670df12fb2',
             'l2vulvvtl2rldmvsb3blcnmv'
         ]
-        next_path = views.parse_next_path(parts)
+        with mock.patch.object(views.log, 'info') as log_info:
+            next_path = views.parse_next_path(parts, 'test-request-id')
+        log_info.assert_called_once_with(
+            'Invalid FxA return path [request_id=test-request-id]: '
+            'invalid UTF-8')
         assert next_path is None
 
 

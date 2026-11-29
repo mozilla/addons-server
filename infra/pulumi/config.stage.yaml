@@ -171,10 +171,10 @@ resources:
   # Web Service - Fargate (intended to replace current web tier)
   # =============================================================================
   # uwsgi with 4 processes, 4 threads per process
-  # Image: 768512802988.dkr.ecr.us-west-2.amazonaws.com/atn-stage-addons-server:stage-latest
+  # Pulumi pins the stage image digest and sets the storage root and write mode.
   tb:fargate:FargateClusterWithLogging:
     web:
-      desired_count: 0        # Start cold; scale up manually after validation
+      desired_count: 1
       assign_public_ip: false
       internal: false  # Public-facing ALB
       enable_container_insights: true
@@ -211,8 +211,6 @@ resources:
 
         container_definitions:
           web:
-            # ECR image URL - updated by CI/CD pipeline
-            image: 768512802988.dkr.ecr.us-west-2.amazonaws.com/atn-stage-addons-server:stage-latest
             essential: true
             # Entrypoint uses docker-entrypoint.sh, command specifies service mode
             command:
@@ -227,10 +225,6 @@ resources:
             environment:
             - name: DJANGO_SETTINGS_MODULE
               value: settings_local_stage
-            - name: BOOTSTRAP_SAFE
-              value: 'true'
-            - name: NETAPP_STORAGE_ROOT
-              value: /tmp/storage
             - name: UWSGI_PROCESSES
               value: '4'
             - name: UWSGI_THREADS
@@ -246,7 +240,7 @@ resources:
     # t3a.large has 8GB RAM - needed for addons-linter memory requirements
     # Multiple queue groups for different workloads
     worker:
-      desired_count: 0        # Start cold; scale up manually after validation
+      desired_count: 1
       assign_public_ip: false
       internal: true
       build_load_balancer: false  # Workers don't need ALB
@@ -267,7 +261,6 @@ resources:
 
         container_definitions:
           worker:
-            image: 768512802988.dkr.ecr.us-west-2.amazonaws.com/atn-stage-addons-server:stage-latest
             essential: true
             # Uses docker-entrypoint.sh worker mode
             command:
@@ -279,14 +272,10 @@ resources:
             environment:
             - name: DJANGO_SETTINGS_MODULE
               value: settings_local_stage
-            - name: BOOTSTRAP_SAFE
-              value: 'true'
-            - name: NETAPP_STORAGE_ROOT
-              value: /tmp/storage
             - name: CELERY_CONCURRENCY
               value: '4'
             - name: CELERY_QUEUES
-              value: default,devhub,images,limited,priority,reviews,celery,api,files,search,tags,cron,ratings,reviewers,zadmin,stats,crypto
+              value: default,devhub,images,limited,priority,reviews,celery,api,files,search,tags,cron,ratings,reviewers,zadmin,stats,crypto,amo,addons,bandwagon,users
             - name: CELERY_LOGLEVEL
               value: info
             # logConfiguration: omitted; tb_pulumi injects defaults targeting
@@ -298,7 +287,7 @@ resources:
     # Separate ALB endpoint for version checking API (versioncheck.addons.thunderbird.net)
     # Lightweight service - c7a.medium equivalent
     versioncheck:
-      desired_count: 0        # Start cold; scale up manually after validation
+      desired_count: 1
       assign_public_ip: false
       internal: false
       enable_container_insights: true
@@ -330,7 +319,6 @@ resources:
 
         container_definitions:
           versioncheck:
-            image: 768512802988.dkr.ecr.us-west-2.amazonaws.com/atn-stage-addons-server:stage-latest
             essential: true
             # Uses docker-entrypoint.sh versioncheck mode
             command:
@@ -341,10 +329,6 @@ resources:
             environment:
             - name: DJANGO_SETTINGS_MODULE
               value: settings_local_stage
-            - name: BOOTSTRAP_SAFE
-              value: 'true'
-            - name: NETAPP_STORAGE_ROOT
-              value: /tmp/storage
             - name: UWSGI_PROCESSES
               value: '4'
             - name: UWSGI_THREADS
@@ -379,26 +363,23 @@ resources:
     web:
       cpu_threshold: 70
       ram_threshold: 70
-      min_capacity: 0        # Start at 0; scale up manually after validation
+      min_capacity: 1
       max_capacity: 8
       cooldown: 300
-      suspend: true           # Suspended until services are validated
 
     worker:
       cpu_threshold: 70
       ram_threshold: 80      # Higher: addons-linter memory spikes are normal
-      min_capacity: 0
+      min_capacity: 1
       max_capacity: 6
       cooldown: 300
-      suspend: true
 
     versioncheck:
       cpu_threshold: 70
       ram_threshold: 70
-      min_capacity: 0
+      min_capacity: 1
       max_capacity: 4
       cooldown: 300
-      suspend: true
 
   # =============================================================================
   # Amazon MQ - RabbitMQ (stage-only Celery broker)
@@ -408,7 +389,7 @@ resources:
   aws:mq:RabbitMQBroker:
     broker_name: atn-stage-rabbitmq
     engine_version: '3.13'
-    host_instance_type: mq.t3.micro
+    host_instance_type: mq.m7g.medium
     deployment_mode: SINGLE_INSTANCE
     publicly_accessible: false
     credentials_secret_name: atn/stage/mq_credentials

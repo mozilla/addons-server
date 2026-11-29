@@ -22,12 +22,14 @@ def get_secret(secret_name, region_name="us-west-2"):
     client = boto3.client(service_name='secretsmanager', region_name=region_name)
     try:
         response = client.get_secret_value(SecretId=secret_name)
-        secret = response['SecretString']
-        # Try to parse as JSON, otherwise return raw string
-        try:
-            secret = json.loads(secret)
-        except json.JSONDecodeError:
-            pass
+        if 'SecretBinary' in response:
+            secret = response['SecretBinary']
+        else:
+            secret = response['SecretString']
+            try:
+                secret = json.loads(secret)
+            except json.JSONDecodeError:
+                pass
         _secrets_cache[secret_name] = secret
         return secret
     except ClientError as e:
@@ -116,51 +118,31 @@ REVIEWER_ATTACHMENTS_PATH = MEDIA_ROOT + '/reviewer_attachment'
 
 FILESYSTEM_CACHE_ROOT = NETAPP_STORAGE_ROOT + '/cache'
 
-DATABASES = {}
-DATABASES['default'] = {
-        'NAME': 'addons_mozilla_org',
-        'USER': _mysql_secret['username'],
-        'PASSWORD': _mysql_secret['password'],
-        'HOST': _mysql_secret['host'],
-        'PORT': str(_mysql_secret['port']),
-}
-DATABASES['default']['ENGINE'] = 'django.db.backends.mysql'
-# Run all views in a transaction (on master) unless they are decorated not to.
-DATABASES['default']['ATOMIC_REQUESTS'] = True
-# Pool our database connections up for 300 seconds
-DATABASES['default']['CONN_MAX_AGE'] = 300
-DATABASES['default']['OPTIONS'] = {'sql_mode': 'STRICT_ALL_TABLES'}
-DATABASES['default']['TEST'] = {
-    'CHARSET': 'utf8',
-    'COLLATION': 'utf8_general_ci'
-}
-
-DATABASES['slave'] = {
-        'NAME': 'addons_mozilla_org',
-        'USER': _mysql_secret['username'],
-        'PASSWORD': _mysql_secret['password'],
-        # Use the same host as default; the old value 'database.services.atn-stage'
-        # is a private DNS name in a PHZ not resolvable from the ECS VPC
-        # For stage, reading from the primary is acceptable
-        'HOST': _mysql_secret['host'],
-        'PORT': str(_mysql_secret['port']),
-}
-# Do not open a transaction for every view on the slave DB.
-DATABASES['slave']['ATOMIC_REQUESTS'] = False
-DATABASES['slave']['ENGINE'] = 'django.db.backends.mysql'
-# Pool our database connections up for 300 seconds
-DATABASES['slave']['CONN_MAX_AGE'] = 300
-DATABASES['slave']['OPTIONS'] = {'sql_mode': 'STRICT_ALL_TABLES'}
-
+# VersionCheck uses the raw credentials. Both Django aliases and VersionCheck
+# use the stage primary. The old replica hostname, database.services.atn-stage,
+# is in a private hosted zone that the ECS VPC cannot resolve. Reading from
+# the primary is acceptable for stage.
 SERVICES_DATABASE = {
-        'NAME': 'addons_mozilla_org',
-        'USER': _mysql_secret['username'],
-        'PASSWORD': _mysql_secret['password'],
-        # Same fix as slave above
-        'HOST': _mysql_secret['host'],
-        'PORT': str(_mysql_secret['port']),
+    'NAME': 'addons_mozilla_org',
+    'USER': _mysql_secret['username'],
+    'PASSWORD': _mysql_secret['password'],
+    'HOST': _mysql_secret['host'],
+    'PORT': str(_mysql_secret['port']),
 }
-
+_stage_database = dict(
+    SERVICES_DATABASE,
+    # Olympia's MySQL backend supports its custom model fields.
+    ENGINE='olympia.core.db.mysql',
+    # Pool our database connections up for 300 seconds.
+    CONN_MAX_AGE=300,
+    OPTIONS={'sql_mode': 'STRICT_ALL_TABLES'})
+DATABASES = {
+    # Run all views in a transaction (on master) unless they are decorated not to.
+    'default': dict(_stage_database, ATOMIC_REQUESTS=True,
+                    TEST={'CHARSET': 'utf8', 'COLLATION': 'utf8_general_ci'}),
+    # Do not open a transaction for every view on the slave DB.
+    'slave': dict(_stage_database, ATOMIC_REQUESTS=False),
+}
 SLAVE_DATABASES = ['slave']
 
 CACHE_MIDDLEWARE_KEY_PREFIX = CACHE_KEY_PREFIX
@@ -241,8 +223,16 @@ GOOGLE_ANALYTICS_CREDENTIALS['token_expiry'] = datetime.datetime(2013, 1, 3, 1, 
 
 GEOIP_URL = 'https://geo.services.mozilla.com'
 
-# 256-byte AES key file for encrypting developer api keys. Mind the dictionary format.
-AES_KEYS = {'api_key:secret': '/data/aeskeys/api_key_secret.key'}
+# django-aesfield calls this module's lookup when it needs the passphrase.
+AES_METHOD = __name__
+
+
+def lookup(key):
+    """Resolve the encryption passphrase for legacy developer API credentials."""
+    if key != 'api_key:secret':
+        raise ValueError('Unknown AES key alias')
+    return get_secret('atn/stage/api_key_secret')
+
 
 # Signing
 SIGNING_SERVER = '' # TODO SIGNING SERVER?
@@ -253,17 +243,23 @@ GOOGLE_ANALYTICS_DOMAIN = 'addons-stage.thunderbird.net'
 
 NEWRELIC_ENABLE = False
 
+# The legacy two-field secret uses production FxA. A provider switch supplies
+# all three hosts in the same Secrets Manager version as the client pair.
+_stage_fxa_config = {
+    'client_id': _fxa_secret['client_id'],
+    'client_secret': _fxa_secret['client_secret'],
+    'content_host': 'https://accounts.firefox.com',
+    'oauth_host': 'https://oauth.accounts.firefox.com/v1',
+    'profile_host': 'https://profile.accounts.firefox.com/v1',
+    'redirect_url': 'https://%s/api/v3/accounts/authenticate/' % DOMAIN,
+    'scope': 'profile',
+}
+_fxa_host_keys = ('content_host', 'oauth_host', 'profile_host')
+if any(key in _fxa_secret for key in _fxa_host_keys):
+    _stage_fxa_config.update({key: _fxa_secret[key] for key in _fxa_host_keys})
+
 FXA_CONFIG = {
-    'default': {
-        'client_id': _fxa_secret['client_id'],
-        'client_secret': _fxa_secret['client_secret'],
-        'content_host': 'https://accounts.firefox.com',
-        'oauth_host': 'https://oauth.accounts.firefox.com/v1',
-        'profile_host': 'https://profile.accounts.firefox.com/v1',
-        'redirect_url':
-            'https://%s/api/v3/accounts/authenticate/' % DOMAIN,
-        'scope': 'profile',
-    },
+    'default': _stage_fxa_config,
     'internal': {
         'client_id': '',
         'client_secret': '',
@@ -274,17 +270,7 @@ FXA_CONFIG = {
             'https://addons-admin.stage.mozaws.net/fxa-authenticate',
         'scope': 'profile',
     },
-    'amo': {
-        'client_id': _fxa_secret['client_id'],
-        'client_secret': _fxa_secret['client_secret'],
-        'content_host': 'https://accounts.firefox.com',
-        'oauth_host': 'https://oauth.accounts.firefox.com/v1',
-        'profile_host': 'https://profile.accounts.firefox.com/v1',
-        'redirect_url':
-            'https://addons-stage.thunderbird.net/api/v3/accounts/authenticate/',
-        'scope': 'profile',
-        'skip_register_redirect': True,
-    },
+    'amo': dict(_stage_fxa_config, skip_register_redirect=True),
 }
 DEFAULT_FXA_CONFIG_NAME = 'default'
 INTERNAL_FXA_CONFIG_NAME = 'internal'

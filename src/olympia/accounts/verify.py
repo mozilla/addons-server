@@ -9,6 +9,26 @@ log = olympia.core.logger.getLogger('accounts.verify')
 IdentificationError = LookupError
 
 
+class FxAResponseError(IdentificationError):
+    """An FxA failure whose diagnostic is safe to log at the callback."""
+
+
+def _log_fields(data, **allowed_types):
+    if not isinstance(data, dict):
+        return {}
+    return {name: data[name] for name, field_type in allowed_types.items()
+            if type(data.get(name)) is field_type}
+
+
+def _http_error(operation, response):
+    try:
+        body = response.json()
+    except ValueError:
+        body = None
+    return FxAResponseError('{} failed (HTTP {}) {}'.format(
+        operation, response.status_code, _log_fields(body, errno=int)))
+
+
 def fxa_identify(code, config=None):
     """Get an FxA profile for an access token. If identification fails an
     IdentificationError is raised."""
@@ -25,53 +45,41 @@ def fxa_identify(code, config=None):
 
 
 def get_fxa_token(code, config):
-    log.debug('Getting token [{code}]'.format(code=code))
+    log.debug('Getting token')
+    payload = {
+        'code': code,
+        'client_id': config['client_id'],
+        'client_secret': config['client_secret'],
+    }
+    if config.get('redirect_url'):
+        payload['redirect_uri'] = config['redirect_url']
     with statsd.timer('accounts.fxa.identify.token'):
-        response = requests.post(config['oauth_host'] + '/token', data={
-            'code': code,
-            'client_id': config['client_id'],
-            'client_secret': config['client_secret'],
-        })
-    if response.status_code == 200:
-        data = response.json()
-        if data.get('access_token'):
-            log.debug('Got token {data} [{code}]'.format(data=data, code=code))
-            return data
-        else:
-            log.info('No token returned {data} [{code}]'.format(data=data,
-                                                                code=code))
-            raise IdentificationError(
-                'No access token returned for {code}'.format(code=code))
-    else:
-        log.info(
-            'Token returned non-200 status {status} {body} [{code}]'.format(
-                code=code, status=response.status_code, body=response.content))
-        raise IdentificationError(
-            'Could not get access token for {code}'.format(code=code))
+        response = requests.post(config['oauth_host'] + '/token', data=payload)
+    if response.status_code != 200:
+        raise _http_error('Token exchange', response)
+    data = response.json()
+    details = _log_fields(data, expires_in=int, errno=int)
+    if not data.get('access_token'):
+        raise FxAResponseError(
+            'Token exchange returned no access token (HTTP 200) {}'.format(
+                details))
+    log.debug('Got token (HTTP 200) {}'.format(details))
+    return data
 
 
 def get_fxa_profile(token, config):
-    log.debug('Getting profile [{token}]'.format(token=token))
+    log.debug('Getting profile')
     with statsd.timer('accounts.fxa.identify.profile'):
         response = requests.get(config['profile_host'] + '/profile', headers={
             'Authorization': 'Bearer {token}'.format(token=token),
         })
-    if response.status_code == 200:
-        profile = response.json()
-        if profile.get('email'):
-            log.debug('Got profile {profile} [{token}]'.format(profile=profile,
-                                                               token=token))
-            return profile
-        else:
-            log.info('Incomplete profile {profile} [{token}]'.format(
-                profile=profile, token=token))
-            raise IdentificationError('Profile incomplete for {token}'.format(
-                token=token))
-    else:
-        log.info(
-            'Profile returned non-200 status {status} {body} '
-            '[{token}]'.format(
-                token=token, status=response.status_code,
-                body=response.content))
-        raise IdentificationError('Could not find profile for {token}'.format(
-            token=token))
+    if response.status_code != 200:
+        raise _http_error('Profile lookup', response)
+    profile = response.json()
+    details = _log_fields(profile, uid=str, email=str,
+                          twoFactorAuthentication=bool)
+    if not profile.get('email'):
+        raise FxAResponseError('Profile missing email (HTTP 200) {}'.format(
+            details))
+    log.debug('Got profile (HTTP 200) {}'.format(details))
+    return profile

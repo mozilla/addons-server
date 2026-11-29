@@ -102,7 +102,7 @@ start_web() {
         --static-map=/user-media=${NETAPP_STORAGE_ROOT:-/tmp/storage}/shared_storage/uploads/ \
         --static-safe=${NETAPP_STORAGE_ROOT:-/tmp/storage}/shared_storage/uploads/ \
         --static-safe=${NETAPP_STORAGE_ROOT:-/tmp/storage}/files/ \
-        --static-expires=/* 7776000 \
+        --static-expires='/* 7776000' \
         --route-if="equal:\${HTTP_X_FORWARDED_PROTO};http redirect-permanent:https://addons-stage.thunderbird.net\${REQUEST_URI}" \
         --route-uri="^/([a-z]{2,3})(-[A-Z]{2,3})?/(firefox|android)/(.*) redirect-302:https://addons.mozilla.org/\$1\$2/\$3/\$4" \
         --route-uri="^/user-media/addons/_attachments/(.*) addheader:Content-Disposition: attachment" \

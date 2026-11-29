@@ -80,7 +80,7 @@ services:
     mem_limit: 2g
 
   redis:
-    image: redis:2.8
+    image: redis:7-alpine
 
   rabbitmq:
     image: rabbitmq:3

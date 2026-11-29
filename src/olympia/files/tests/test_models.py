@@ -509,7 +509,7 @@ class TestParseXpi(TestCase):
 
     @mock.patch.object(amo.FIREFOX, 'guid', 'iamabadguid')
     def test_parse_apps_bad_guid(self):
-        assert self.parse()['apps'] == []
+        assert self.parse(filename='extension.xpi')['apps'] == []
 
     def test_guid_match(self):
         addon = Addon.objects.create(guid='@webextension-guid', type=1)

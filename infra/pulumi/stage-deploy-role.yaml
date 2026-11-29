@@ -1,0 +1,159 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: Bootstrap the GitHub Actions deployment role for the ATN stage stack.
+Resources:
+  DeployRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: thunderbird-addons-stage-gha-deploy
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Federated: !Sub arn:aws:iam::${AWS::AccountId}:oidc-provider/token.actions.githubusercontent.com
+            Action: sts:AssumeRoleWithWebIdentity
+            Condition:
+              StringEquals:
+                token.actions.githubusercontent.com:aud: sts.amazonaws.com
+                token.actions.githubusercontent.com:sub: repo:thunderbird/addons-server:environment:stage
+      Policies:
+        - PolicyName: stage-release
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: ReadRegionalDeploymentMetadata
+                Effect: Allow
+                Action:
+                  - application-autoscaling:DescribeScalableTargets
+                  - application-autoscaling:ListTagsForResource
+                  - ec2:DescribeAvailabilityZones
+                  - ec2:DescribeNetworkInterfaceAttribute
+                  - ec2:DescribeNetworkInterfaces
+                  - ec2:DescribeSecurityGroupRules
+                  - ec2:DescribeSecurityGroups
+                  - ec2:DescribeSubnets
+                  - ecs:DescribeServices
+                  - ecs:DescribeTaskDefinition
+                  - ecs:DescribeTasks
+                  - ecs:ListTagsForResource
+                  - ecs:ListTasks
+                  - elasticfilesystem:DescribeAccessPoints
+                  - elasticfilesystem:DescribeFileSystems
+                  - elasticfilesystem:DescribeLifecycleConfiguration
+                  - elasticfilesystem:DescribeMountTargets
+                  - elasticfilesystem:DescribeMountTargetSecurityGroups
+                  - elasticfilesystem:ListTagsForResource
+                  - mq:ListBrokers
+                Resource: "*"
+                Condition:
+                  StringEquals:
+                    aws:RequestedRegion: !Ref AWS::Region
+              - Sid: ReadStageBroker
+                Effect: Allow
+                Action: mq:DescribeBroker
+                Resource: !Sub arn:aws:mq:${AWS::Region}:${AWS::AccountId}:broker:atn-stage-rabbitmq:*
+              - Sid: LoadStageBrokerConfiguration
+                Effect: Allow
+                Action: secretsmanager:GetSecretValue
+                Resource:
+                  - !Sub arn:aws:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:atn/stage/mq_credentials-??????
+                  - !Sub arn:aws:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:atn/stage/celery_broker-??????
+              - Sid: RegisterStageRevisions
+                Effect: Allow
+                Action: [ecs:RegisterTaskDefinition, ecs:TagResource]
+                Resource: !Sub arn:aws:ecs:${AWS::Region}:${AWS::AccountId}:task-definition/thunderbird-addons-stage-*:*
+              # ECS deregistration supports neither task-definition ARNs nor resource tags.
+              - Sid: RetireReplacedTaskRevisions
+                Effect: Allow
+                Action: ecs:DeregisterTaskDefinition
+                Resource: "*"
+                Condition:
+                  StringEquals:
+                    aws:RequestedRegion: !Ref AWS::Region
+              - Sid: DeployStageServices
+                Effect: Allow
+                Action: ecs:UpdateService
+                Resource: !Sub arn:aws:ecs:${AWS::Region}:${AWS::AccountId}:service/thunderbird-addons-stage-*/thunderbird-addons-stage-*
+              - Sid: MaintainStageCapacity
+                Effect: Allow
+                Action: application-autoscaling:RegisterScalableTarget
+                Resource: !Sub arn:aws:application-autoscaling:${AWS::Region}:${AWS::AccountId}:scalable-target/*
+                Condition:
+                  StringEquals:
+                    aws:ResourceTag/pulumi_project: thunderbird-addons
+                    aws:ResourceTag/pulumi_stack: stage
+                    application-autoscaling:service-namespace: ecs
+              - Sid: StageSchedules
+                Effect: Allow
+                Action: [scheduler:GetSchedule, scheduler:UpdateSchedule]
+                Resource: !Sub arn:aws:scheduler:${AWS::Region}:${AWS::AccountId}:schedule/thunderbird-addons-stage-cron/thunderbird-addons-stage-*
+              - Sid: PassEcsScalingRole
+                Effect: Allow
+                Action: iam:PassRole
+                Resource: !Sub arn:aws:iam::${AWS::AccountId}:role/aws-service-role/ecs.application-autoscaling.amazonaws.com/AWSServiceRoleForApplicationAutoScaling_ECSService
+                Condition:
+                  StringEquals:
+                    iam:PassedToService: application-autoscaling.amazonaws.com
+              - Sid: PassStageTaskRoles
+                Effect: Allow
+                Action: iam:PassRole
+                Resource:
+                  - !Sub arn:aws:iam::${AWS::AccountId}:role/thunderbird-addons-stage-web
+                  - !Sub arn:aws:iam::${AWS::AccountId}:role/thunderbird-addons-stage-worker
+                  - !Sub arn:aws:iam::${AWS::AccountId}:role/thunderbird-addons-stage-versioncheck
+                  - !Sub arn:aws:iam::${AWS::AccountId}:role/thunderbird-addons-stage-fargate-app-task-role
+                  - !Sub arn:aws:iam::${AWS::AccountId}:role/thunderbird-addons-stage-cron-task-role
+                  - !Sub arn:aws:iam::${AWS::AccountId}:role/thunderbird-addons-stage-cron-execution-role
+                Condition:
+                  StringEquals:
+                    iam:PassedToService: ecs-tasks.amazonaws.com
+              - Sid: PassStageSchedulerRole
+                Effect: Allow
+                Action: iam:PassRole
+                Resource: !Sub arn:aws:iam::${AWS::AccountId}:role/thunderbird-addons-stage-scheduler-role
+                Condition:
+                  StringEquals:
+                    iam:PassedToService: scheduler.amazonaws.com
+              - Sid: CreateEncryptedStageStorage
+                Effect: Allow
+                Action: elasticfilesystem:CreateFileSystem
+                Resource: "*"
+                Condition:
+                  StringEquals:
+                    aws:RequestedRegion: !Ref AWS::Region
+                    aws:RequestTag/pulumi_project: thunderbird-addons
+                    aws:RequestTag/pulumi_stack: stage
+                  Bool:
+                    elasticfilesystem:Encrypted: "true"
+              - Sid: TagStageStorageOnCreate
+                Effect: Allow
+                Action: elasticfilesystem:TagResource
+                Resource: !Sub arn:aws:elasticfilesystem:${AWS::Region}:${AWS::AccountId}:*
+                Condition:
+                  StringEquals:
+                    elasticfilesystem:CreateAction: [CreateFileSystem, CreateAccessPoint]
+                    aws:RequestTag/pulumi_project: thunderbird-addons
+                    aws:RequestTag/pulumi_stack: stage
+              - Sid: MountStageStorage
+                Effect: Allow
+                Action:
+                  - elasticfilesystem:CreateAccessPoint
+                  - elasticfilesystem:CreateMountTarget
+                  - elasticfilesystem:PutLifecycleConfiguration
+                Resource: !Sub arn:aws:elasticfilesystem:${AWS::Region}:${AWS::AccountId}:file-system/*
+                Condition:
+                  StringEquals:
+                    aws:ResourceTag/pulumi_project: thunderbird-addons
+                    aws:ResourceTag/pulumi_stack: stage
+              - Sid: CreateMountInterfacesInStagePrivateSubnets
+                Effect: Allow
+                Action: ec2:CreateNetworkInterface
+                Resource:
+                  - !Sub arn:aws:ec2:${AWS::Region}:${AWS::AccountId}:network-interface/*
+                  - !Sub arn:aws:ec2:${AWS::Region}:${AWS::AccountId}:security-group/sg-07ea93176068af566
+                  - !Sub arn:aws:ec2:${AWS::Region}:${AWS::AccountId}:subnet/subnet-0a3db2dd1a2a8e99a
+                  - !Sub arn:aws:ec2:${AWS::Region}:${AWS::AccountId}:subnet/subnet-06674101f99d3bbb8
+                  - !Sub arn:aws:ec2:${AWS::Region}:${AWS::AccountId}:subnet/subnet-0d48f82c9ad33e0ce
+Outputs:
+  RoleArn:
+    Value: !GetAtt DeployRole.Arn

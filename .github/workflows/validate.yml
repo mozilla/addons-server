@@ -21,6 +21,9 @@ permissions:
 
 jobs:
   detect-changes:
+    permissions:
+      contents: read
+      pull-requests: read
     runs-on: ubuntu-latest
     outputs:
       iac-changed: ${{ steps.check.outputs.iac-changed }}

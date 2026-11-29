@@ -28,7 +28,7 @@ Proposed usage:
     python preflight_check.py --check broker           # single check
     python preflight_check.py --check eventbridge      # single check
     python preflight_check.py --json                   # JSON output
-    python preflight_check.py --expect-rw              # expect BOOTSTRAP_SAFE=false
+    python preflight_check.py --expect-rw              # writable web/worker/cron, RO VersionCheck
 
 Configuration:
     Derived at runtime from Secrets Manager names and ECS API responses
@@ -55,6 +55,7 @@ import sys
 from dataclasses import dataclass, field
 from enum import Enum
 from typing import Optional
+from urllib.parse import urlsplit
 
 import boto3
 from botocore.exceptions import ClientError
@@ -224,111 +225,51 @@ def resolve_elasticache_by_host(host: str) -> Optional[dict]:
 # Check 1: Broker isolation
 # ---------------------------------------------------------------------------
 
-KNOWN_PROD_BROKER_NAMES = {"rabbitmq", "rabbit", "celery", "mq"}
-
 
 def check_broker_isolation() -> CheckResult:
-    """
-    Verify that the celery_broker secret does NOT point to a non-stage broker
-
-    Assertion chain:
-      1. Secret must exist
-      2. Host must be extractable from the AMQP URL
-      3. If host is a private IP in 172.31.0.0/16 (default VPC), resolve the
-         EC2 instance and flag if it looks like a non-stage broker
-      4. Host should ideally be an AWS-managed endpoint (Amazon MQ, ElastiCache)
-         or a dedicated stage hostname
-    """
+    """Match Celery's configured endpoint to the running, dedicated stage broker."""
     secret_name = f"{SECRET_PREFIX}/celery_broker"
     raw = get_secret(secret_name)
-    if raw is None:
+    if not raw:
+        return CheckResult("broker_isolation", Status.FAIL, f"Missing {secret_name}")
+    try:
+        url = json.loads(raw) if raw.startswith('"') else raw
+        parsed = urlsplit(url)
+        endpoint = f"{parsed.scheme}://{parsed.hostname}:{parsed.port or 5671}"
+    except ValueError:
+        return CheckResult("broker_isolation", Status.FAIL, "Invalid Celery broker URL")
+    if parsed.scheme != "amqps" or ";" in url:
         return CheckResult(
-            "broker_isolation",
-            Status.SKIP,
-            f"Secret {secret_name} not found",
+            "broker_isolation", Status.FAIL, "Expected a single AMQPS broker URL"
         )
 
-    host = parse_host_from_url(raw)
-    if host is None:
-        return CheckResult(
-            "broker_isolation",
-            Status.FAIL,
-            "Cannot extract host from broker URL",
-            [f"Raw value starts with: {raw[:40]}..."],
-        )
-
-    details = [f"Broker host: {host}"]
-
-    if is_private_ip(host):
-        ec2 = resolve_ec2_by_ip(host)
-        if ec2:
-            details.append(
-                f"Resolves to EC2 {ec2['id']} name={ec2['name']!r} "
-                f"vpc={ec2['vpc']} state={ec2['state']}"
-            )
-            name_lower = ec2["name"].lower()
-            if any(kw in name_lower for kw in KNOWN_PROD_BROKER_NAMES):
+    mq = client("mq")
+    broker_name = "atn-stage-rabbitmq"
+    for page in mq.get_paginator("list_brokers").paginate():
+        for summary in page["BrokerSummaries"]:
+            if summary["BrokerName"] != broker_name:
+                continue
+            broker = mq.describe_broker(BrokerId=summary["BrokerId"])
+            if broker["BrokerState"] != "RUNNING":
                 return CheckResult(
                     "broker_isolation",
                     Status.FAIL,
-                    f"Broker points to EC2 instance {ec2['id']} ({ec2['name']!r}) "
-                    f"which looks like a non-stage broker",
-                    details,
+                    f"{broker_name} is {broker['BrokerState']}",
                 )
-            if "stage" not in name_lower and "test" not in name_lower:
+            if any(
+                endpoint in instance["Endpoints"]
+                for instance in broker["BrokerInstances"]
+            ):
                 return CheckResult(
-                    "broker_isolation",
-                    Status.WARN,
-                    f"Broker points to EC2 {ec2['id']} ({ec2['name']!r}) -- "
-                    f"name does not contain 'stage' or 'test'",
-                    details,
+                    "broker_isolation", Status.PASS, f"Celery uses {broker_name}"
                 )
-        else:
-            details.append(f"No EC2 instance found at {host}")
             return CheckResult(
                 "broker_isolation",
-                Status.WARN,
-                f"Broker points to private IP {host} but no EC2 instance found",
-                details,
+                Status.FAIL,
+                f"Celery endpoint differs from {broker_name}",
             )
-
-    cache = resolve_elasticache_by_host(host)
-    if cache and "stage" in cache["id"].lower():
-        details.append(f"Resolves to ElastiCache {cache['id']} (stage)")
-        return CheckResult(
-            "broker_isolation",
-            Status.PASS,
-            f"Broker points to stage ElastiCache {cache['id']}",
-            details,
-        )
-
-    mq_suffixes = (
-        f".mq.{AWS_REGION}.amazonaws.com",
-        f".mq.{AWS_REGION}.on.aws",
-    )
-    if any(host.endswith(s) for s in mq_suffixes):
-        details.append("Host is an Amazon MQ managed endpoint")
-        return CheckResult(
-            "broker_isolation",
-            Status.PASS,
-            "Broker points to Amazon MQ endpoint (dedicated managed broker)",
-            details,
-        )
-
-    if host.endswith(".amazonaws.com") and "stage" in host:
-        details.append("Host is an AWS-managed endpoint containing 'stage'")
-        return CheckResult(
-            "broker_isolation",
-            Status.PASS,
-            "Broker host looks stage-scoped",
-            details,
-        )
-
     return CheckResult(
-        "broker_isolation",
-        Status.FAIL,
-        f"Broker host {host!r} could not be confirmed as stage-scoped",
-        details,
+        "broker_isolation", Status.FAIL, f"Broker {broker_name} not found"
     )
 
 
@@ -485,8 +426,7 @@ def check_secret_endpoints() -> CheckResult:
 
 def check_bootstrap_safe(expect_value: str = "true") -> CheckResult:
     """
-    Verify that every running ECS task definition has BOOTSTRAP_SAFE set to
-    the expected value
+    Verify the rollout mode for web, worker and cron. VersionCheck always uses RO credentials.
 
     Scans all clusters matching the prefix, inspects the active task
     definition for each service, and checks the environment variable
@@ -520,6 +460,11 @@ def check_bootstrap_safe(expect_value: str = "true") -> CheckResult:
         svc_detail = ecs.describe_services(cluster=cluster_arn, services=service_arns)
         for svc in svc_detail.get("services", []):
             svc_name = svc["serviceName"]
+            expected = (
+                "true"
+                if svc_name == f"{ECS_CLUSTER_PREFIX}-versioncheck"
+                else expect_value
+            )
             task_def_arn = svc["taskDefinition"]
             desired = svc["desiredCount"]
             running = svc["runningCount"]
@@ -542,10 +487,10 @@ def check_bootstrap_safe(expect_value: str = "true") -> CheckResult:
                         f"WARN -- BOOTSTRAP_SAFE not set ({state_label})"
                     )
                     failures += 1
-                elif bs_val.lower() != expect_value.lower():
+                elif bs_val.lower() != expected.lower():
                     details.append(
                         f"  {cluster_name}/{svc_name}/{container_name}: "
-                        f"FAIL -- BOOTSTRAP_SAFE={bs_val!r} (expected {expect_value!r}) "
+                        f"FAIL -- BOOTSTRAP_SAFE={bs_val!r} (expected {expected!r}) "
                         f"({state_label})"
                     )
                     failures += 1
@@ -599,7 +544,7 @@ def check_bootstrap_safe(expect_value: str = "true") -> CheckResult:
     return CheckResult(
         "bootstrap_safe",
         Status.PASS,
-        f"All containers have BOOTSTRAP_SAFE={expect_value!r}",
+        f"BOOTSTRAP_SAFE={expect_value!r} for web, worker and cron, 'true' for VersionCheck",
         details,
     )
 
@@ -1127,7 +1072,7 @@ def main():
     parser.add_argument(
         "--expect-rw",
         action="store_true",
-        help="Expect BOOTSTRAP_SAFE=false (use when validating RW mode)",
+        help="Expect writable web, worker and cron tasks. VersionCheck stays read-only.",
     )
     parser.add_argument(
         "--expect-schedules-enabled",

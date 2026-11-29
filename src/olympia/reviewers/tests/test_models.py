@@ -1499,16 +1499,14 @@ class TestAutoApprovalSummary(TestCase):
         assert (
             AutoApprovalSummary.check_uses_native_messaging(self.version) == 0)
 
-        WebextPermission.objects.update(
-            file=self.file, permissions=['foobar'])
+        webext_permissions = self.file._webext_permissions
+        webext_permissions.update(permissions=['foobar'])
         del self.file.webext_permissions_list
         assert (
             AutoApprovalSummary.check_uses_native_messaging(self.version) == 0)
 
-        WebextPermission.objects.update(
-            file=self.file, permissions=['nativeMessaging', 'foobar'])
+        webext_permissions.update(permissions=['nativeMessaging', 'foobar'])
         del self.file.webext_permissions_list
-        # FIXME: the above seems to be workig, but this still fails
         assert (
             AutoApprovalSummary.check_uses_native_messaging(self.version) == 1)
 

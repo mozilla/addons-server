@@ -1,50 +1,16 @@
-# Build and Push to ECR
-# This workflow builds the Docker image and pushes it to AWS ECR
-# Triggered on pushes to stage branch (tag-based releases can be enabled later)
-#
-# On pull_request: build-only (validates Dockerfile, no AWS auth required)
-# On push to stage: build + push to ECR (requires OIDC role below)
-#
-# Authentication: GitHub OIDC
-#   Prerequisites:
-#     1. AWS OIDC provider for token.actions.githubusercontent.com (already exists)
-#     2. IAM role with trust policy condition:
-#        "StringEquals": { "token.actions.githubusercontent.com:aud": "sts.amazonaws.com" }
-#        "StringLike": { "token.actions.githubusercontent.com:sub": "repo:thunderbird/addons-server:ref:refs/heads/stage" }
-#     3. Repository variable: AWS_ROLE_ARN (role ARN from step 2)
-#        Note: Can later be moved to an environment for stricter controls
-#   See: https://tinyurl.com/ghAwsOidc
-#
-# Publishing is gated on BOTH:
-#   - Event type (push, not pull_request)
-#   - vars.AWS_ROLE_ARN is set
-# If either condition fails, then build succeeds but publish is skipped
-#
-# Required IAM permissions for the OIDC role:
-#   - ecr:GetAuthorizationToken
-#   - ecr:BatchCheckLayerAvailability
-#   - ecr:BatchGetImage
-#   - ecr:CompleteLayerUpload
-#   - ecr:DescribeImages
-#   - ecr:InitiateLayerUpload
-#   - ecr:GetDownloadUrlForLayer
-#   - ecr:ListImages
-#   - ecr:UploadLayerPart
-#   - ecr:PutImage
-
 name: Build and Push to ECR
 
 on:
   push:
-    branches:
-      - stage
-    # tags:
-    #   - 'v*'  # Uncomment when tag-based releases are defined
+    branches: [stage]
   pull_request:
-    branches:
-      - stage
-      - master
+    branches: [stage, master]
   workflow_dispatch:
+    inputs:
+      preview_only:
+        description: Preview the stage deployment without applying
+        type: boolean
+        default: true
 
 env:
   AWS_REGION: us-west-2
@@ -52,105 +18,81 @@ env:
   AWS_ACCOUNT_ID: "768512802988"
 
 jobs:
-  # Build job: always runs, validates Dockerfile, no AWS permissions needed
   build:
     name: Build
+    if: github.event_name == 'pull_request' || github.ref != 'refs/heads/stage' || vars.AWS_ROLE_ARN == ''
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      # Note: no id-token here - minimum privilege for PR/build-only scenarios
-
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
-
-      - name: Extract metadata for Docker
-        id: meta
-        uses: docker/metadata-action@v5
-        with:
-          images: ${{ env.AWS_ACCOUNT_ID }}.dkr.ecr.${{ env.AWS_REGION }}.amazonaws.com/${{ env.ECR_REPOSITORY }}
-          tags: |
-            type=ref,event=branch
-            type=ref,event=pr
-            type=sha,prefix=
-            # type=semver,pattern={{version}}      # Enable when tag triggers are added
-            # type=semver,pattern={{major}}.{{minor}}
-
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
       - name: Build Docker image
-        uses: docker/build-push-action@v5
+        uses: docker/build-push-action@ca052bb54ab0790a636c9b5f226502c73d547a25 # v5
         with:
           context: .
           file: ./Dockerfile.ecs
           push: false
-          tags: ${{ steps.meta.outputs.tags }}
-          labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
           build-args: |
             OLYMPIA_UID=9500
             OLYMPIA_GID=9500
 
-  # Informational job: shows why publishing skipped when not configured role
-  publish-disabled:
-    name: Publish (skipped - AWS_ROLE_ARN not set)
-    needs: build
-    runs-on: ubuntu-latest
-    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/stage' && vars.AWS_ROLE_ARN == ''
-    steps:
       - name: Publishing not configured
-        run: |
-          echo "::notice::Publish skipped: AWS_ROLE_ARN repo variable not set (OIDC role not configured yet)"
-          echo "See workflow header comments for IAM role setup instructions"
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/stage'
+        run: echo "::notice::Publish skipped because the AWS_ROLE_ARN repository variable is unset."
 
-  # Publish job: runs on push to stage or manual dispatch when OIDC role is configured
   publish:
     name: Publish to ECR
-    needs: build
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/stage' && vars.AWS_ROLE_ARN != ''
     runs-on: ubuntu-latest
-    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/stage' && vars.AWS_ROLE_ARN != ''
     concurrency:
       group: ecr-stage-publish
       cancel-in-progress: true
     permissions:
       contents: read
-      id-token: write  # Required for OIDC authn - only granted when actually publishing
-
+      id-token: write
+    outputs:
+      image_digest: ${{ steps.build-image.outputs.digest }}
+      amd64_digest: ${{ steps.manifest.outputs.digest }}
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
-
-      - name: Configure AWS credentials (OIDC)
-        uses: aws-actions/configure-aws-credentials@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
+      - name: Configure AWS publishing credentials
+        uses: aws-actions/configure-aws-credentials@61815dcd50bd041e203e49132bacad1fd04d2708 # v5
         with:
           role-to-assume: ${{ vars.AWS_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
+          allowed-account-ids: ${{ env.AWS_ACCOUNT_ID }}
 
-      - name: Login to Amazon ECR
+      - uses: aws-actions/amazon-ecr-login@7290e214a610b32bc0eef81748948b6d466a8783 # v2
         id: login-ecr
-        uses: aws-actions/amazon-ecr-login@v2
 
       - name: Extract metadata for Docker
         id: meta
-        uses: docker/metadata-action@v5
+        uses: docker/metadata-action@c299e40c65443455700f0fdfc63efafe5b349051 # v5
         with:
-          images: ${{ env.AWS_ACCOUNT_ID }}.dkr.ecr.${{ env.AWS_REGION }}.amazonaws.com/${{ env.ECR_REPOSITORY }}
+          images: ${{ steps.login-ecr.outputs.registry }}/${{ env.ECR_REPOSITORY }}
           tags: |
             type=ref,event=branch
             type=sha,prefix=
             type=raw,value=stage-latest
 
+      - name: Generate version.json for the image
+        run: |
+          jq -n --arg commit "$GITHUB_SHA" --arg version "$GITHUB_REF_NAME" \
+            --arg source "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+            --arg build "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" \
+            '{$commit, $version, $source, $build}' > version.json
+
       - name: Build and push Docker image
         id: build-image
-        uses: docker/build-push-action@v5
+        uses: docker/build-push-action@ca052bb54ab0790a636c9b5f226502c73d547a25 # v5
         with:
           context: .
           file: ./Dockerfile.ecs
+          platforms: linux/amd64
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
@@ -160,41 +102,115 @@ jobs:
             OLYMPIA_UID=9500
             OLYMPIA_GID=9500
 
-      # Generate build metadata (future: bake into image or upload to S3 for traceability)
-      - name: Generate version.json
+      - name: Resolve the published linux/amd64 manifest
+        id: manifest
+        env:
+          IMAGE: ${{ steps.login-ecr.outputs.registry }}/${{ env.ECR_REPOSITORY }}
+          DIGEST: ${{ steps.build-image.outputs.digest }}
         run: |
-          echo '{
-            "commit": "${{ github.sha }}",
-            "version": "${{ github.ref_name }}",
-            "source": "https://github.com/${{ github.repository }}",
-            "build": "https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}"
-          }' > version.json
-          cat version.json
+          manifest=$(docker buildx imagetools inspect "$IMAGE@$DIGEST" --raw)
+          digest=$(jq -er --arg digest "$DIGEST" '
+            if .manifests then
+              .manifests[] | select(.platform.os == "linux" and .platform.architecture == "amd64") | .digest
+            else $digest end' <<< "$manifest")
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
 
-      - name: Image digest
-        run: echo "Image pushed with digest ${{ steps.build-image.outputs.digest }}"
+  deploy:
+    name: Deploy stage
+    needs: publish
+    concurrency:
+      group: deploy-stage
+      cancel-in-progress: false
+    environment: stage
+    defaults:
+      run:
+        shell: bash
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      PULUMI_STACK: thunderbird/thunderbird-addons/stage
+      ATN_STAGE_IMAGE_DIGEST: ${{ needs.publish.outputs.image_digest }}
+      ATN_STAGE_WRITABLE: ${{ vars.ATN_STAGE_WRITABLE || 'false' }}
+      PREVIEW_ONLY: ${{ inputs.preview_only == true || vars.ATN_STAGE_PREVIEW_ONLY == 'true' }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
-  # Deploy to ECS (optional - we would uncomment this when ready, or move to separate deploy.yml)
-  # deploy:
-  #   name: Deploy to ECS
-  #   needs: publish
-  #   runs-on: ubuntu-latest
-  #   permissions:
-  #     contents: read
-  #     id-token: write
-  #
-  #   steps:
-  #     - name: Configure AWS credentials (OIDC)
-  #       uses: aws-actions/configure-aws-credentials@v4
-  #       with:
-  #         role-to-assume: ${{ vars.AWS_ROLE_ARN }}
-  #         aws-region: ${{ env.AWS_REGION }}
-  #
-  #     - name: Update ECS services
-  #       run: |
-  #         for service in web worker versioncheck; do
-  #           aws ecs update-service \
-  #             --cluster thunderbird-addons-stage-${service}-cluster \
-  #             --service thunderbird-addons-stage-${service}-service \
-  #             --force-new-deployment
-  #         done
+      - name: Configure stage deployment credentials
+        uses: aws-actions/configure-aws-credentials@61815dcd50bd041e203e49132bacad1fd04d2708 # v5
+        with:
+          role-to-assume: ${{ vars.AWS_STAGE_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+          allowed-account-ids: ${{ env.AWS_ACCOUNT_ID }}
+
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.13"
+
+      - name: Install Pulumi CLI
+        uses: pulumi/actions@8582a9e8cc630786854029b4e09281acd6794b58 # v6
+
+      - name: Install stage infrastructure dependencies
+        working-directory: infra/pulumi
+        run: |
+          python -m venv .venv
+          .venv/bin/python -m pip install -r requirements.txt
+
+      - name: Preview and apply the stage release
+        working-directory: infra/pulumi
+        env:
+          PULUMI_ACCESS_TOKEN: ${{ secrets.PULUMI_ACCESS_TOKEN }}
+          PULUMI_EXPERIMENTAL: "true"  # Needed for 'up --plan'.
+        run: |
+          # Only release resources in the stage stack. It also owns rules in the shared VPC.
+          prefix='urn:pulumi:stage::thunderbird-addons::'
+          targets=(
+            --target "${prefix}**aws:ecs/taskDefinition:TaskDefinition::thunderbird-addons-stage-*"
+            --target "${prefix}**aws:ecs/service:Service::thunderbird-addons-stage-*"
+            --target "${prefix}**aws:appautoscaling/target:Target::thunderbird-addons-stage-*"
+            --target "${prefix}**aws:scheduler/schedule:Schedule::thunderbird-addons-stage-*"
+            --target "${prefix}**aws:efs/fileSystem:FileSystem::thunderbird-addons-stage-efs"
+            --target "${prefix}**aws:efs/accessPoint:AccessPoint::thunderbird-addons-stage-efs-ap-addons"
+            --target "${prefix}**aws:efs/mountTarget:MountTarget::thunderbird-addons-stage-efs-mt-*"
+          )
+          plan="$RUNNER_TEMP/stage.plan"
+          preview="$RUNNER_TEMP/stage-preview.json"
+          pulumi preview --stack "$PULUMI_STACK" "${targets[@]}" --refresh --json --save-plan "$plan" > "$preview"
+          jq -r '.steps[] | select(.op != "same") | [.op, .urn] | @tsv' "$preview"
+          # A new revision replaces its old ECS task definition. All other
+          # release resources may be created or updated in place only.
+          jq -e 'all(.steps[];
+            (.op == "same" or .op == "read" or .op == "refresh" or .op == "create" or .op == "update") or
+            ((.urn | contains("aws:ecs/taskDefinition:TaskDefinition::thunderbird-addons-stage-")) and
+             (.op == "replace" or .op == "create-replacement" or .op == "delete-replaced")))' "$preview"
+          if [[ "$PREVIEW_ONLY" == true ]]; then exit 0; fi
+
+          head=$(git ls-remote --exit-code origin refs/heads/stage | cut -f1)
+          if [[ "$head" != "$GITHUB_SHA" ]]; then
+            echo "::error::A newer stage commit superseded this release."
+            exit 1
+          fi
+          .venv/bin/python ../scripts/preflight_check.py --check broker --json |
+            jq -e '.[0] | .message, (.status == "PASS")'
+          pulumi up --stack "$PULUMI_STACK" "${targets[@]}" --refresh --plan "$plan" --skip-preview --yes
+
+      - name: Verify the running stage release
+        if: env.PREVIEW_ONLY != 'true'
+        env:
+          AMD64_DIGEST: ${{ needs.publish.outputs.amd64_digest }}
+        run: |
+          for service in web worker versioncheck; do
+            name="thunderbird-addons-stage-$service"
+            aws ecs wait services-stable --cluster "$name" --services "$name"
+            arns=$(aws ecs list-tasks --cluster "$name" --service-name "$name" --query taskArns --output text)
+            read -ra tasks <<< "$arns"
+            aws ecs describe-tasks --cluster "$name" --tasks "${tasks[@]}" |
+              jq -e --arg name "$service" --arg published "$ATN_STAGE_IMAGE_DIGEST" --arg amd64 "$AMD64_DIGEST" '
+                (.failures | length == 0) and (.tasks | length > 0) and
+                all(.tasks[]; any(.containers[]; .name == $name and .lastStatus == "RUNNING" and
+                  (.image | endswith("@" + $published)) and (.imageDigest == $amd64 or .imageDigest == $published)))'
+          done
+          curl --fail --silent --show-error "https://addons-stage.thunderbird.net/__version__?commit=$GITHUB_SHA" |
+            jq -es --arg commit "$GITHUB_SHA" '.[0].commit == $commit'
