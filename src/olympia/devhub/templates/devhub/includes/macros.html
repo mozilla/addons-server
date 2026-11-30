@@ -71,3 +71,15 @@
     {{ form.categories.errors }}
   </div>
 {% endmacro %}
+
+{% macro developer_survey(survey_id) %}
+<div id="dev-survey-banner" response-url="{{ url('devhub.survey_response', survey_id=survey_id) }}">
+  <div>
+      {{ amo.ACTIVE_SURVEYS[survey_id].callout_text }}
+      <a target="_blank" href="{{ amo.ACTIVE_SURVEYS[survey_id].link }}" class="survey-link">{{ amo.ACTIVE_SURVEYS[survey_id].link_text }}</a>🦊
+  </div>
+  <a href="#" class="survey-dismiss">
+    ✕
+  </a>
+</div>
+{% endmacro %}
