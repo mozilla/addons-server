@@ -7,6 +7,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { BASE, MAX_UPLOAD_SIZE } from '../../../../src/base';
 import { queryClient, queryKeys } from '../../../../src/data';
 import * as api from '../../../../src/data/api';
+import { ApiError } from '../../../../src/data/http';
 import { ADDON_STATUS } from '../../../../src/data/statuses';
 import type {
   Addon,
@@ -24,11 +25,17 @@ vi.mock('../../../../src/data/api');
 const SUBMIT = `${BASE}/addon/my-addon/versions/submit/`;
 
 // fetchAddons resolves one page per kind; the flow only reads the add-on, so
-// the same page answers both calls.
+// the same page answers both calls. The flow can mount before those lists are
+// cached, so the detail fetch has to agree with them.
 function mockAddons(...addons: Addon[]) {
   vi.mocked(api.fetchAddons).mockResolvedValue({
     results: addons,
     count: addons.length,
+  });
+  vi.mocked(api.fetchAddon).mockImplementation(async (slug) => {
+    const addon = addons.find((a) => a.slug === slug);
+    if (!addon) throw new ApiError(404, 'Not found.');
+    return addon;
   });
 }
 
@@ -126,6 +133,7 @@ beforeEach(() => {
     items: [VERSION],
     total: 1,
   });
+  vi.mocked(api.fetchCategories).mockResolvedValue([]);
 });
 
 async function mountFlow(path: string) {

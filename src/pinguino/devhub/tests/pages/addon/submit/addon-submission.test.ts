@@ -89,6 +89,11 @@ const actualApi = await vi.importActual<typeof api>('../../../../src/data/api');
 beforeEach(() => {
   vi.resetAllMocks();
   vi.mocked(api.localized).mockImplementation(actualApi.localized);
+  vi.mocked(api.fetchProfile).mockResolvedValue({
+    id: '1',
+    name: 'Dev',
+    siteStatus: { readOnly: false, siteNotice: null, submissionNotice: null },
+  });
   vi.mocked(api.fetchAgreement).mockResolvedValue({
     display_name: 'Dev',
     has_read_developer_agreement: true,

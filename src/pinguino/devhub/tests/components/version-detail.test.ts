@@ -13,11 +13,7 @@ vi.mock('../../src/data', async (importOriginal) => ({
 import type { VersionDetail } from '../../src/components/addon-version/version-detail';
 import '../../src/components/addon-version/version-detail';
 import type { ActivityPage, Addon, Update, Version } from '../../src/data';
-import {
-  ADDON_STATUS,
-  queryClient,
-  queryKeys,
-} from '../../src/data';
+import { ADDON_STATUS, queryClient, queryKeys } from '../../src/data';
 import {
   DEFAULT_VERSION,
   mount,
