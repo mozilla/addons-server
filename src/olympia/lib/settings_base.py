@@ -395,6 +395,8 @@ MIDDLEWARE = (
     'django.middleware.security.SecurityMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 
+    # Check the response after inner middleware may have set cookies.
+    'olympia.amo.middleware.CacheUnauthenticatedViews',
     'multidb.middleware.PinningRouterMiddleware',
     'waffle.middleware.WaffleMiddleware',
 
@@ -972,6 +974,7 @@ MINIFY_BUNDLES = {
 CACHE_KEY_PREFIX = 'amo:%s:' % build_id
 
 CACHE_MIDDLEWARE_KEY_PREFIX = CACHE_KEY_PREFIX
+CACHE_CONTROL_MAX_AGE = 60 * 60
 FETCH_BY_ID = True
 
 # Number of seconds a count() query should be cached.  Keep it short because

@@ -164,6 +164,7 @@ class TestDiscoveryViewList(DiscoveryTestMixin, TestCase):
         response = self.client.get(
             reverse_ns('discovery-list', api_version='v4'), {'lang': 'en-US'})
         assert response.status_code == 200
+        assert response['Cache-Control'] == 'max-age=3600'
         result = response.data['results'][2]
         assert result['heading_text'] == u'Try Sôme Name'
         assert result['description_text'] == u'Custôm description.'

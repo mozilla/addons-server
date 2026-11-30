@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 from django import test
+from django.conf import settings
 from django.test.client import RequestFactory
 
 import pytest
@@ -31,6 +32,8 @@ class TestMiddleware(TestCase):
         # reasons).
         response = test.Client().get('/', follow=True)
         assert 'Vary' not in response
+        assert settings.SESSION_COOKIE_NAME in response.cookies
+        assert 'Cache-Control' not in response
 
     @patch('django.contrib.auth.middleware.'
            'AuthenticationMiddleware.process_request')
@@ -138,3 +141,22 @@ def test_request_id_middleware(client):
     request = RequestFactory().get('/')
     RequestIdMiddleware().process_request(request)
     assert request.request_id
+
+
+@pytest.mark.parametrize('method', ('get', 'head'))
+def test_default_anonymous_cache_policy(client, method):
+    response = getattr(client, method)('/robots.txt')
+    assert response.status_code == 200
+    assert response['Cache-Control'] == 'max-age=3600'
+    assert response['Vary'] == 'Accept-Language, Cookie, Authorization'
+
+
+@pytest.mark.parametrize('method, headers', (
+    ('post', {}),
+    ('get', {'HTTP_AUTHORIZATION': 'Bearer token'}),
+))
+def test_no_default_cache_policy_for_writes_or_api_credentials(
+        client, method, headers):
+    response = getattr(client, method)('/robots.txt', **headers)
+    assert response.status_code == 200
+    assert 'Cache-Control' not in response

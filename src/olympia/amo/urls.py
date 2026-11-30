@@ -18,7 +18,7 @@ urlpatterns = [
     url(r'^robots\.txt$', views.robots, name='robots.txt'),
     url(r'^contribute\.json$', views.contribute, name='contribute.json'),
     url(r'^services/', include(services_patterns)),
-    url(r'^__version__$', views.version, name='version.json'),
+    url(r'^__version__$', never_cache(views.version), name='version.json'),
     url(r'^opensearch\.xml$', render_xml, {'template': 'amo/opensearch.xml'},
         name='amo.opensearch'),
 

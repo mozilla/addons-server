@@ -338,3 +338,29 @@ class ImageUploadRestrictionMiddleware(object):
         response = self.get_response(request)
 
         return response
+
+
+class CacheUnauthenticatedViews(object):
+    """Set the default cache policy for successful anonymous reads."""
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        response = self.get_response(request)
+
+        # Anonymous pages can still contain session-specific FxA state.
+        if (
+            request.method in ('GET', 'HEAD')
+            and response.status_code == 200
+            and not response.has_header('Cache-Control')
+            and not response.cookies
+            and request.session.is_empty()
+            and not request.user.is_authenticated
+            and 'HTTP_AUTHORIZATION' not in request.META
+        ):
+            patch_cache_control(response, max_age=settings.CACHE_CONTROL_MAX_AGE)
+            patch_vary_headers(response, (
+                'Accept-Language', 'Cookie', 'Authorization'))
+
+        return response

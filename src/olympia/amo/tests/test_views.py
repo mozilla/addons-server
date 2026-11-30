@@ -463,6 +463,7 @@ class TestVersion(TestCase):
     def test_version_json(self):
         res = self.client.get('/__version__')
         assert res.status_code == 200
+        assert 'no-store' in res['Cache-Control']
         assert res._headers['content-type'] == (
             'Content-Type', 'application/json')
         content = json.loads(force_text(res.content))
