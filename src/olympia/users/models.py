@@ -792,10 +792,17 @@ class UserProfile(OnChangeMixin, ModelBase, AbstractBaseUser):
     def is_survey_eligible(self, survey_id):
         if survey_id not in amo.ACTIVE_SURVEYS:
             raise ValueError('Given survey_id is not a valid survey.')
-        return (
-            self.addons.filter(
+        evergreen_surveys = [
+            amo.PINGUINO_SWITCH_BACK_SURVEY_ALCHEMER_ID,
+        ]
+        base_condition = (
+            survey_id in evergreen_surveys
+            or self.addons.filter(
                 last_updated__gte=(timezone.now() - timedelta(days=30))
             ).exists()
+        )
+        return (
+            base_condition
             and not self.surveyresponse.filter(
                 user=self,
                 survey_id=survey_id,

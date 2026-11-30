@@ -433,10 +433,21 @@ APPVERSIONS_ORIGINATED_FROM_MANIFEST_GECKO_ANDROID = 4
 APPVERSIONS_ORIGINATED_FROM_MIGRATION = 5
 
 DEV_EXP_SURVEY_ALCHEMER_ID = 7953020
-ACTIVE_SURVEYS = {DEV_EXP_SURVEY_ALCHEMER_ID}
+PINGUINO_SWITCH_BACK_SURVEY_ALCHEMER_ID = 9105778
 
-SURVEY_LINK = {
-    DEV_EXP_SURVEY_ALCHEMER_ID: 'https://survey.alchemer.com/s3/7953020/MV3-Developer-Sentiment-2024'
+Survey = namedtuple('Survey', ['callout_text', 'link_text', 'link'])
+
+ACTIVE_SURVEYS = {
+    DEV_EXP_SURVEY_ALCHEMER_ID: Survey(
+        _('Help us make things better!'),
+        _('Take our quick survey'),
+        'https://survey.alchemer.com/s3/7953020/MV3-Developer-Sentiment-2024',
+    ),
+    PINGUINO_SWITCH_BACK_SURVEY_ALCHEMER_ID: Survey(
+        _('Why did you switch back?'),
+        _('Let us know so we can improve'),
+        'https://survey.alchemer.com/s3/9105778/Developer-Hub-Switch-back-form',
+    ),
 }
 
 # Date we started to sign add-ons with COSE signature.
