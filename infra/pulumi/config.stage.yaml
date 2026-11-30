@@ -15,7 +15,7 @@ resources:
   # ECR Repository
   # =============================================================================
   # Container registry for addons-server images
-  # Images are pushed by CI/CD pipeline (CircleCI/GitHub Actions)
+  # Images are published by the GitHub Actions build workflow
   aws:ecr:Repository:
     addons-server:
       name: atn-stage-addons-server
