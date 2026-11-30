@@ -134,3 +134,10 @@ export const APP_NAMES: Record<CompatibleApp, string> = {
   firefox: 'Firefox',
   android: 'Firefox for Android',
 };
+
+export const COMPATIBLE_APPS = Object.keys(APP_NAMES) as CompatibleApp[];
+
+// Version compatibility is keyed by whatever apps the API returns.
+export function isCompatibleApp(app: string): app is CompatibleApp {
+  return Object.hasOwn(APP_NAMES, app);
+}

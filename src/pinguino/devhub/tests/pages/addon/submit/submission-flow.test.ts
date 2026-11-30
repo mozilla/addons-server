@@ -17,7 +17,15 @@ import type {
 } from '../../../../src/data/types';
 import type { SubmitListing } from '../../../../src/pages/addon/submit/templates/listing';
 import '../../../../src/pages/addon/versions/submit/main';
-import { DEFAULT_VERSION, mount, settle } from '../../../helpers/fixture';
+import {
+  chooseFiles,
+  DEFAULT_VERSION,
+  makeManifest,
+  makeUpload,
+  mount,
+  settle,
+  stubInput,
+} from '../../../helpers/fixture';
 
 vi.mock('../../../../src/data/api');
 
@@ -72,19 +80,6 @@ const ADDON: Addon = {
   summary: 'Does things',
   categories: ['tabs'],
 };
-
-const makeUpload = (args: Partial<FileUpload> = {}): FileUpload => ({
-  uuid: crypto.randomUUID(),
-  channel: 'listed',
-  manifest_data: null,
-  processed: true,
-  submitted: false,
-  url: '',
-  valid: true,
-  validation: null,
-  version: '1.0.0',
-  ...args,
-});
 
 // The submit notice only reads the add-on's per-channel submissionNotice, so a
 // slug + that map is enough; the rest of Addon is irrelevant here.
@@ -141,30 +136,6 @@ async function mountFlow(path: string) {
     .toBeTruthy();
   await settle(el);
   return ui(el);
-}
-
-// moz-input-file isn't registered here. clear() has to report a change like
-// the real control's does, or the steps never see the selection drop.
-type StubInput = Element & { files: File[]; clear(): void };
-
-function stubInput(input: Element | null): StubInput {
-  if (!input) throw new Error('expected moz-input-file in the DOM');
-  const stub = input as StubInput;
-  if (typeof stub.clear !== 'function') {
-    stub.files = [];
-    stub.clear = () => {
-      if (!stub.files.length) return;
-      stub.files = [];
-      stub.dispatchEvent(new Event('change'));
-    };
-  }
-  return stub;
-}
-
-function chooseFiles(input: Element | null, ...files: File[]) {
-  const stub = stubInput(input);
-  stub.files = files;
-  stub.dispatchEvent(new Event('change'));
 }
 
 function rejectFile(input: Element | null, reason: 'type' | 'size') {
@@ -555,14 +526,7 @@ describe('version-submission', () => {
     const upload = (manifest: Partial<ManifestData> = {}) =>
       makeUpload({
         channel: 'unlisted',
-        manifest_data: {
-          name: null,
-          summary: null,
-          homepage: null,
-          type: 'extension',
-          explicitly_compatible_with_android: false,
-          ...manifest,
-        },
+        manifest_data: makeManifest(manifest),
       });
 
     // An unlisted latest version keeps the flow unlisted, so Continue on the

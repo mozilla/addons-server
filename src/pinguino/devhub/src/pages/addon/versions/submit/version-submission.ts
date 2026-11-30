@@ -2,7 +2,6 @@ import type { RouteConfig, Routes } from '@lit-labs/router';
 import { customElement, state } from 'lit/decorators.js';
 import { BASE } from '../../../../base';
 import {
-  APP_NAMES,
   canSubmitListed,
   createVersion,
   getAddon,
@@ -10,8 +9,9 @@ import {
   getVersion,
   getVersions,
   hasIncompleteListing,
+  isCompatibleApp,
 } from '../../../../data';
-import type { Addon, CompatibleApp, Version } from '../../../../data/types';
+import type { Addon, Version } from '../../../../data/types';
 import { createRoutes, navigateTo } from '../../../../utils/helper';
 import { type StepId, SubmissionFlow } from '../../submit/submission-flow';
 
@@ -116,7 +116,7 @@ export class VersionSubmission extends SubmissionFlow {
       : undefined;
     this.hadListed = this.#hadListed(versions, current);
     const latestApps = Object.keys(versions[0]?.compatibility ?? {}).filter(
-      (app): app is CompatibleApp => app in APP_NAMES,
+      isCompatibleApp,
     );
     if (latestApps.length) this.defaultApps = latestApps;
     if (current) {

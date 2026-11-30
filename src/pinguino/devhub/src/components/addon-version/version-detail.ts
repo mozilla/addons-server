@@ -13,8 +13,10 @@ import {
   APP_NAMES,
   activityInfiniteQuery,
   appVersionsQuery,
+  COMPATIBLE_APPS,
   type CompatibleApp,
   disableVersion,
+  isCompatibleApp,
   localized,
   removeVersion,
   replyToVersion,
@@ -66,7 +68,7 @@ type CompatRow = { app: string; min: string; max: string; isNew?: boolean };
 type Tab = 'details' | 'activity';
 type VersionDraft = VersionEdit & LicenseDraft;
 
-const APP_ICONS: Record<string, TemplateResult> = {
+const APP_ICONS: Record<CompatibleApp, TemplateResult> = {
   firefox: html`<moz-icon
       name=${'logo-firefox'}
       title=${name}
@@ -107,7 +109,7 @@ export class VersionDetail extends SectionCard {
     true,
   );
   #appVersions = Object.fromEntries(
-    Object.keys(APP_NAMES).map((app) => [
+    COMPATIBLE_APPS.map((app) => [
       app,
       appVersionsQuery(this, () =>
         this.compat.some((r) => r.app === app) ? app : undefined,
@@ -296,7 +298,7 @@ export class VersionDetail extends SectionCard {
   }
 
   get #unusedApps() {
-    return Object.keys(APP_NAMES).filter(
+    return COMPATIBLE_APPS.filter(
       (app) => !this.compat.some((r) => r.app === app),
     );
   }
@@ -437,7 +439,7 @@ export class VersionDetail extends SectionCard {
   }
 
   #appIcon(app: string) {
-    return html`<div class="app-icon">${APP_ICONS[app] ?? nothing}</div>`;
+    return html`<div class="app-icon">${isCompatibleApp(app) ? APP_ICONS[app] : nothing}</div>`;
   }
 
   #versionSelect(
@@ -501,7 +503,7 @@ export class VersionDetail extends SectionCard {
                   class="menu-btn"
                   variant="ghost"
                   icon-start="delete"
-                  icon-only="Remove ${APP_NAMES[r.app as CompatibleApp] ?? r.app}"
+                  icon-only="Remove ${isCompatibleApp(r.app) ? APP_NAMES[r.app] : r.app}"
                   ?disabled=${form.saving}
                   @click=${() => {
                     this.compat = this.compat.filter((_, j) => j !== i);

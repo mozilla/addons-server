@@ -2,7 +2,7 @@ import type { InputFileRejectedDetail } from '@mozilla/lit-web-components';
 import { css, html, nothing } from 'lit';
 import { customElement, property, query, state } from 'lit/decorators.js';
 import { createUpload, uploadQuery } from '../../../../data/queries';
-import { APP_NAMES } from '../../../../data/statuses';
+import { APP_NAMES, COMPATIBLE_APPS } from '../../../../data/statuses';
 import type {
   AddonDistribution,
   CompatibleApp,
@@ -20,7 +20,6 @@ import '../../../../foundations/components/message-bar';
 import { BASE, MAX_UPLOAD_SIZE, PACKAGE_EXTENSIONS } from '../../../../base';
 
 const PACKAGE_HINT = `Max ${formatFileSize(MAX_UPLOAD_SIZE)} · ${PACKAGE_EXTENSIONS.join(', ')}`;
-const APPS = Object.keys(APP_NAMES) as CompatibleApp[];
 
 @customElement('submit-upload')
 export class SubmitUpload extends SubmissionStep {
@@ -103,7 +102,7 @@ export class SubmitUpload extends SubmissionStep {
   get compatibility(): CompatibleApp[] | undefined {
     const manifest = this.#upload().data?.manifest_data;
     if (manifest?.type !== 'extension') return undefined;
-    return APPS.filter(
+    return COMPATIBLE_APPS.filter(
       (app) =>
         this.#picked.includes(app) ||
         (app === 'android' && this.#androidLocked),
@@ -212,7 +211,7 @@ export class SubmitUpload extends SubmissionStep {
         description="Which applications is this version compatible with?"
       ></submission-header>
       <div class="apps">
-        ${APPS.map((app) => {
+        ${COMPATIBLE_APPS.map((app) => {
           const locked = app === 'android' && this.#androidLocked;
           return html`<moz-checkbox
             label=${APP_NAMES[app]}
