@@ -179,6 +179,7 @@ def redirect(request, viewer, key):
     return http.HttpResponseRedirect(url)
 
 
+@never_cache
 @file_view_token
 @non_atomic_requests
 def serve(request, viewer, key):
