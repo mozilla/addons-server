@@ -119,13 +119,13 @@ class FeedActivityLogVersionSerializer(MinimalVersionSerializer):
     class Meta:
         model = Version
         fields = (
-            'id',
-            'version',
+            'addon',
             'channel',
             'file',
-            'addon',
-            'reviewed',
+            'id',
             'is_disabled',
+            'reviewed',
+            'version',
         )
         list_serializer_class = FeedActivityLogVersionsListSerializer
 
