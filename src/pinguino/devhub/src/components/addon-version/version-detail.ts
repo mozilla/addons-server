@@ -625,34 +625,34 @@ export class VersionDetail extends SectionCard {
 
     const getAddonSections = () => {
       return html`
-    ${this.row(
-      'Compatibility',
-      html`
-        ${this.#compat(v)}`,
-    )}
-    ${
-      form.editing
-        ? html`
-          <div class="syntax-support">
-            ${textArea(form, 'release_notes', 'Release notes')}
-            ${getMarkdownSupportLink()}
-          </div>
-          ${textArea(form, 'approval_notes', 'Notes for reviewers')}`
-        : html`
         ${this.row(
-          'Release notes',
-          notes
-            ? html`
-              <span>
-              ${unsafeHTML(sanitizeUserHTML(notes))}
-              </span>`
-            : null,
+          'Compatibility',
+          html`
+            ${this.#compat(v)}`,
         )}
-        ${this.row(
-          'Notes for reviewers',
-          v.approval_notes ? html`<span>${v.approval_notes}</span>` : null,
-        )}`
-    }`;
+        ${
+          form.editing
+            ? html`
+              <div class="syntax-support">
+                ${textArea(form, 'release_notes', 'Release notes')}
+                ${getMarkdownSupportLink()}
+              </div>
+              ${textArea(form, 'approval_notes', 'Notes for reviewers')}`
+            : html`
+            ${this.row(
+              'Release notes',
+              notes
+                ? html`
+                  <span>
+                  ${unsafeHTML(sanitizeUserHTML(notes))}
+                  </span>`
+                : null,
+            )}
+            ${this.row(
+              'Notes for reviewers',
+              v.approval_notes ? html`<span>${v.approval_notes}</span>` : null,
+            )}`
+        }`;
     };
 
     return html`
