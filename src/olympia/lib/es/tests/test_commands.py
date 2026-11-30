@@ -5,6 +5,7 @@ from django.core import management
 from django.db import connection
 from django.test.testcases import TransactionTestCase
 
+import mock
 import six
 
 from olympia.amo.tests import ESTestCase, addon_factory, create_switch
@@ -83,7 +84,10 @@ class TestIndexCommand(ESTestCase):
         items.sort()
         return items
 
-    def _test_reindexation(self):
+    # Celery 4.4's process-wide join guard cannot distinguish eager tasks
+    # in the two test threads.
+    @mock.patch('celery.result.task_join_will_block', return_value=False)
+    def _test_reindexation(self, _):
         # Current indices with aliases.
         old_indices = self.get_indices_aliases()
 

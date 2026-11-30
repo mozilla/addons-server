@@ -32,6 +32,8 @@ from olympia.lib.cache import cache_get_or_set
 MIMETYPE_COMPAT_MAPPING = {
     # https://github.com/file/file/commit/cee2b49c
     'application/xml': 'text/xml',
+    # Newer libmagic identifies JSON separately from other text files.
+    'application/json': 'text/plain',
     # Special case, for empty text files libmime reports
     # application/x-empty for empty plain text files
     # So, let's normalize this.
