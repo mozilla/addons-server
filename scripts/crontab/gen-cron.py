@@ -1,5 +1,6 @@
 #!/usr/bin/env python
 import os
+import sys
 from optparse import OptionParser
 
 
@@ -13,7 +14,7 @@ def main():
     parser.add_option("-u", "--user",
                       help=("Prefix cron with this user. "
                             "Only define for cron.d style crontabs"))
-    parser.add_option("-p", "--python", default="/usr/bin/python3",
+    parser.add_option("-p", "--python", default=sys.executable,
                       help="Python interpreter to use")
     parser.add_option("-d", "--deprecations", default=False,
                       help="Show deprecation warnings")

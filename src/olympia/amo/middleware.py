@@ -359,7 +359,8 @@ class CacheUnauthenticatedViews(object):
             and not request.user.is_authenticated
             and 'HTTP_AUTHORIZATION' not in request.META
         ):
-            patch_cache_control(response, max_age=settings.CACHE_CONTROL_MAX_AGE)
+            patch_cache_control(
+                response, max_age=settings.CACHE_CONTROL_MAX_AGE)
             patch_vary_headers(response, (
                 'Accept-Language', 'Cookie', 'Authorization'))
 

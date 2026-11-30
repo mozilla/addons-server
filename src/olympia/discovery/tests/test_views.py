@@ -168,11 +168,13 @@ class TestDiscoveryViewList(DiscoveryTestMixin, TestCase):
         result = response.data['results'][2]
         assert result['heading_text'] == u'Try Sôme Name'
         assert result['description_text'] == u'Custôm description.'
-        assert result['addon']['id'] == addon.id
-        assert result['addon']['average_daily_users'] == 420
-        assert [user['name'] for user in result['addon']['authors']] == [u'Fløp']
-        assert result['addon']['ratings'] == {
-            'average': 4.5, 'bayesian_average': 4.25, 'count': 8, 'text_count': 5,
+        addon_data = result['addon']
+        assert addon_data['id'] == addon.id
+        assert addon_data['average_daily_users'] == 420
+        assert [user['name'] for user in addon_data['authors']] == [u'Fløp']
+        assert addon_data['ratings'] == {
+            'average': 4.5, 'bayesian_average': 4.25,
+            'count': 8, 'text_count': 5,
         }
 
     @override_settings(DRF_API_GATES={

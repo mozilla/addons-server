@@ -135,10 +135,11 @@ class TestViews(TestCase):
     def test_collection_addon_note(self):
         collection = Collection.objects.get(slug='wut-slug')
         addon = Addon.objects.get(pk=3615)
-        collection.set_addons([addon.pk], {addon.pk: 'This is a collector note.'})
+        note = 'This is a collector note.'
+        collection.set_addons([addon.pk], {addon.pk: note})
 
         response = self.client.get(collection.get_url_path())
-        self.assertContains(response, 'This is a collector note.')
+        self.assertContains(response, note)
 
     def test_mine(self):
         u = UserProfile.objects.get(email='jbalogh@mozilla.com')
