@@ -5,12 +5,11 @@ from django.conf import settings
 from django.core import mail
 from django.core.files.storage import default_storage as storage
 from django.core.mail import EmailMessage
+from django.test import override_settings
 from django.utils import translation
 
 import mock
 import six
-
-from celery.exceptions import Retry
 
 from olympia.amo.models import FakeEmail
 from olympia.amo.tests import TestCase
@@ -268,28 +267,31 @@ class TestSendMail(TestCase):
             return backend
         return make_backend
 
+    # Celery 4.4 follows eager retries only when the tracer handles Retry.
+    @override_settings(CELERY_TASK_EAGER_PROPAGATES=False)
     @mock.patch('olympia.amo.tasks.EmailMessage')
     def test_async_will_retry_default(self, backend):
         backend.side_effect = self.make_backend_class([True, True, False])
-        with self.assertRaises(Retry):
-            send_mail('test subject',
-                      'test body',
-                      recipient_list=['somebody@mozilla.org'])
+        result = send_mail('test subject', 'test body',
+                           recipient_list=['somebody@mozilla.org'])
+        assert result.get() is True
+        assert backend.call_count == 3
 
+    @override_settings(CELERY_TASK_EAGER_PROPAGATES=False)
     @mock.patch('olympia.amo.tasks.EmailMessage')
     def test_async_will_retry(self, backend):
         backend.side_effect = self.make_backend_class([True, True, False])
-        with self.assertRaises(Retry):
-            send_mail('test subject',
-                      'test body',
-                      max_retries=2,
-                      recipient_list=['somebody@mozilla.org'])
+        result = send_mail('test subject', 'test body', max_retries=2,
+                           recipient_list=['somebody@mozilla.org'])
+        assert result.get() is True
+        assert backend.call_count == 3
 
+    @override_settings(CELERY_TASK_EAGER_PROPAGATES=False)
     @mock.patch('olympia.amo.tasks.EmailMessage')
     def test_async_will_stop_retrying(self, backend):
         backend.side_effect = self.make_backend_class([True, True])
+        result = send_mail('test subject', 'test body', max_retries=1,
+                           recipient_list=['somebody@mozilla.org'])
         with self.assertRaises(RuntimeError):
-            send_mail('test subject',
-                      'test body',
-                      max_retries=1,
-                      recipient_list=['somebody@mozilla.org'])
+            result.get()
+        assert backend.call_count == 2
