@@ -9,6 +9,7 @@ import {
   getLatestVersion,
   themePreviewQuery,
 } from '../../../data/queries';
+import { addonKind } from '../../../data/statuses';
 import type {
   Addon,
   AddonDistribution,
@@ -151,7 +152,7 @@ export class AddonSubmission extends SubmissionFlow {
     super.onCreate(version);
     if (!addon) return;
     this.latestSlug = addon.slug;
-    this.kind = addon.kind;
+    this.kind = addonKind(addon.type);
   }
 
   private url(step: string, created = false) {
@@ -201,7 +202,7 @@ export class AddonSubmission extends SubmissionFlow {
         getAddon(slug),
         getLatestVersion(slug),
       ]);
-      if (addon) this.kind = addon.kind;
+      if (addon) this.kind = addonKind(addon.type);
       if (version) {
         this.versionId = version.id;
         this.channel = version.channel;

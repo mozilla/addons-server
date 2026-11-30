@@ -71,7 +71,7 @@ const VERSION: Version = {
 const ADDON: Addon = {
   slug: 'my-addon',
   name: 'My add-on',
-  kind: 'extension',
+  type: 'extension',
   icon: 'extension',
   status: ADDON_STATUS.public,
   lastUpdated: '',
@@ -641,17 +641,20 @@ describe('version-submission', () => {
         .toEqual(['Firefox:on', 'Firefox for Android:off']);
     });
 
-    it('is not asked for other add-on types', async () => {
-      latestCompatibleWith('firefox');
-      const file = upload({ type: 'dictionary' });
-      const $ = await uploadFile(file);
+    it.each(['dictionary', 'language', 'statictheme'] as const)(
+      'is not asked for a %s',
+      async (type) => {
+        latestCompatibleWith('firefox');
+        const file = upload({ type });
+        const $ = await uploadFile(file);
 
-      expect($.upload().querySelector('.apps')).toBeNull();
-      await continueAndCreate($);
-      expect(api.postVersion).toHaveBeenCalledWith('my-addon', file.uuid, {
-        compatibility: undefined,
-      });
-    });
+        expect($.upload().querySelector('.apps')).toBeNull();
+        await continueAndCreate($);
+        expect(api.postVersion).toHaveBeenCalledWith('my-addon', file.uuid, {
+          compatibility: undefined,
+        });
+      },
+    );
   });
 
   describe('upload carried over from a new add-on', () => {

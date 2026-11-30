@@ -8,7 +8,7 @@ import { DEFAULT_VERSION, mount, seedAddons, settle } from '../helpers/fixture';
 const addon: Addon = {
   slug: 'ad-blocker',
   name: 'Ad Blocker',
-  kind: 'extension',
+  type: 'extension',
   icon: 'extension',
   status: ADDON_STATUS.public,
   lastUpdated: 'Aug 18 2025',

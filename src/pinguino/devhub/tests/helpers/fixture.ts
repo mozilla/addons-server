@@ -1,5 +1,5 @@
 import type { LitElement } from 'lit';
-import { queryClient, queryKeys } from '../../src/data';
+import { addonKind, queryClient, queryKeys } from '../../src/data';
 import type {
   Addon,
   AddonKind,
@@ -54,7 +54,7 @@ export function seedAddons(
   counts: Partial<Record<AddonKind, number>> = {},
 ) {
   for (const kind of ['extension', 'theme'] as const) {
-    const results = addons.filter((addon) => addon.kind === kind);
+    const results = addons.filter((addon) => addonKind(addon.type) === kind);
     queryClient.setQueryData(queryKeys.addonList(kind), {
       results,
       count: counts[kind] ?? results.length,

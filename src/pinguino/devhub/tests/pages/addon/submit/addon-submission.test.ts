@@ -43,7 +43,7 @@ class TestRouter extends LitElement {
 const ADDON: Addon = {
   slug: 'tab-organizer',
   name: 'Tab Organizer',
-  kind: 'extension',
+  type: 'extension',
   icon: 'extension',
   status: ADDON_STATUS.incomplete,
   lastUpdated: '',
@@ -56,7 +56,7 @@ const THEME: Addon = {
   ...ADDON,
   slug: 'night-sky',
   name: 'Night Sky',
-  kind: 'theme',
+  type: 'statictheme',
   icon: 'themes',
   previewUrl: 'https://example.com/previews/night-sky.png',
 };

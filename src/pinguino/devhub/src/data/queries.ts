@@ -679,11 +679,9 @@ export function uploadQuery(
 export async function createVersion(
   slug: string,
   uuid: string,
-  create?: VersionCreate,
+  create: VersionCreate,
 ): Promise<Version> {
-  const version = await (create
-    ? postVersion(slug, uuid, create)
-    : postVersion(slug, uuid));
+  const version = await postVersion(slug, uuid, create);
   queryClient.setQueryData(queryKeys.version(slug, version.id), version);
   await Promise.all([
     queryClient.invalidateQueries({ queryKey: queryKeys.upload(uuid) }),

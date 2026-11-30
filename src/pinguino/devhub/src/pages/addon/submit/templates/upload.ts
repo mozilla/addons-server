@@ -2,7 +2,7 @@ import type { InputFileRejectedDetail } from '@mozilla/lit-web-components';
 import { css, html, nothing } from 'lit';
 import { customElement, property, query, state } from 'lit/decorators.js';
 import { createUpload, uploadQuery } from '../../../../data/queries';
-import { APP_NAMES, COMPATIBLE_APPS } from '../../../../data/statuses';
+import { APP_NAMES, compatibleApps } from '../../../../data/statuses';
 import type {
   AddonDistribution,
   CompatibleApp,
@@ -100,16 +100,21 @@ export class SubmitUpload extends SubmissionStep {
     );
   }
 
-  // Undefined until there's a valid extension: the API refuses custom
-  // compatibility for dictionaries, and Android for language packs.
+  // Undefined unless the upload's type leaves a choice of apps; otherwise the
+  // API takes them from the manifest.
   get compatibility(): CompatibleApp[] | undefined {
-    const manifest = this.#upload().data?.manifest_data;
-    if (manifest?.type !== 'extension') return undefined;
-    return COMPATIBLE_APPS.filter(
+    const apps = this.#apps;
+    if (apps.length < 2) return undefined;
+    return apps.filter(
       (app) =>
         this.#picked.includes(app) ||
         (app === 'android' && this.#androidLocked),
     );
+  }
+
+  get #apps() {
+    const type = this.#upload().data?.manifest_data?.type;
+    return type ? compatibleApps(type) : [];
   }
 
   get #picked() {
@@ -214,7 +219,7 @@ export class SubmitUpload extends SubmissionStep {
         description="Which applications is this version compatible with?"
       ></submission-header>
       <div class="apps">
-        ${COMPATIBLE_APPS.map((app) => {
+        ${this.#apps.map((app) => {
           const locked = app === 'android' && this.#androidLocked;
           return html`<moz-checkbox
             label=${APP_NAMES[app]}

@@ -3,6 +3,7 @@ import { customElement, property, state } from 'lit/decorators.js';
 import { BASE } from '../base';
 import {
   type Addon,
+  addonKind,
   addonOwnershipQuery,
   removeAddon,
   setAddonVisibility,
@@ -81,7 +82,7 @@ export class AddonActionsMenu extends LitElement {
   }
 
   get #dialog() {
-    const { kind } = this.addon;
+    const kind = addonKind(this.addon.type);
     if (this.confirming === 'delete') {
       return {
         heading: `Are you sure you want to delete your ${kind}?`,
@@ -104,7 +105,7 @@ export class AddonActionsMenu extends LitElement {
   }
 
   #menu() {
-    const { kind } = this.addon;
+    const kind = addonKind(this.addon.type);
 
     return html`
       <moz-button

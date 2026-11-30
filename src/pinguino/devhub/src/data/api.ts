@@ -19,6 +19,7 @@ import type {
   AddonKind,
   AddonListingEdit,
   AddonPage,
+  AddonType,
   AgreementAcceptState,
   AgreementState,
   Category,
@@ -52,7 +53,7 @@ interface ApiAddon {
   slug: string;
   guid?: string;
   name: Localized;
-  type: string;
+  type: AddonType;
   status?: string;
   is_disabled?: boolean;
   last_updated?: string;
@@ -153,14 +154,13 @@ export function formatDate(iso: string | null | undefined): string {
 }
 
 export function mapAddon(a: ApiAddon): Addon {
-  const kind: AddonKind = a.type === 'statictheme' ? 'theme' : 'extension';
   const preview = a.previews?.[0];
 
   return {
     slug: a.slug,
     name: decodeEntities(localized(a.name)),
-    kind,
-    icon: kind === 'theme' ? 'themes' : 'extension',
+    type: a.type,
+    icon: a.type === 'statictheme' ? 'themes' : 'extension',
     status: resolveAddonStatus(a.status),
     lastUpdated: formatDate(a.last_updated),
     visibility: resolveVisibility(a.is_disabled ?? false),

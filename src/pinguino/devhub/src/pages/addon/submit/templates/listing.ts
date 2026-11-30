@@ -22,7 +22,7 @@ function newAddon(kind: AddonKind, upload?: FileUpload): Addon {
   const manifest = upload?.manifest_data;
   return {
     slug: '',
-    kind,
+    type: manifest?.type ?? (kind === 'theme' ? 'statictheme' : 'extension'),
     icon: kind === 'theme' ? 'themes' : 'extension',
     name: localized(manifest?.name ?? undefined),
     summary: localized(manifest?.summary ?? undefined),

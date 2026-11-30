@@ -14,6 +14,7 @@ import {
   appVersionsQuery,
   COMPATIBLE_APPS,
   type CompatibleApp,
+  compatibleApps,
   disableVersion,
   isCompatibleApp,
   localized,
@@ -285,7 +286,7 @@ export class VersionDetail extends SectionCard {
   }
 
   get #unusedApps() {
-    return COMPATIBLE_APPS.filter(
+    return compatibleApps(this.addon.type).filter(
       (app) => !this.compat.some((r) => r.app === app),
     );
   }
@@ -485,7 +486,7 @@ export class VersionDetail extends SectionCard {
 
   #license(v: Version) {
     if (this.#form.editing) {
-      return licenseField(this.#form, this.addon.kind === 'theme');
+      return licenseField(this.#form, this.addon.type === 'statictheme');
     }
     if (!v.license) return null;
     const name = localized(v.license.name);
@@ -567,16 +568,12 @@ export class VersionDetail extends SectionCard {
 
   #details(v: Version) {
     const form = this.#form;
-    const hasSource = v.channel !== 'enterprise' && this.addon.kind !== 'theme';
+    const hasSource =
+      v.channel !== 'enterprise' && this.addon.type !== 'statictheme';
     const notes = localized(v.release_notes);
 
     const getAddonSections = () => {
       return html`
-        ${this.row(
-          'Compatibility',
-          html`
-            ${this.#compat(v)}`,
-        )}
         ${
           form.editing
             ? html`
@@ -607,7 +604,12 @@ export class VersionDetail extends SectionCard {
         form.editing ? form.error : this.confirmingDelete ? '' : this.error,
       )}
       <dl>
-        ${this.addon.kind !== 'theme' ? getAddonSections() : nothing}
+        ${
+          compatibleApps(this.addon.type).length
+            ? this.row('Compatibility', this.#compat(v))
+            : nothing
+        }
+        ${this.addon.type !== 'statictheme' ? getAddonSections() : nothing}
         ${
           form.editing
             ? this.#license(v)

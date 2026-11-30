@@ -1,4 +1,4 @@
-import type { Addon, CompatibleApp } from './types';
+import type { Addon, AddonKind, AddonType, CompatibleApp } from './types';
 
 // AMO serializes `addon.status` and `version.file.status` through one map
 // (amo.STATUS_CHOICES_API), so the strings share a namespace although each
@@ -143,4 +143,16 @@ export const COMPATIBLE_APPS = Object.keys(APP_NAMES) as CompatibleApp[];
 // Version compatibility is keyed by whatever apps the API returns.
 export function isCompatibleApp(app: string): app is CompatibleApp {
   return Object.hasOwn(APP_NAMES, app);
+}
+
+// The apps a type's compatibility can name, as the API allows: dictionaries
+// can't set it (amo.NO_COMPAT_CHANGES), devhub never offers it for static
+// themes, and a language pack's manifest only ever yields Firefox.
+export function compatibleApps(type: AddonType): CompatibleApp[] {
+  if (type === 'extension') return COMPATIBLE_APPS;
+  return type === 'language' ? ['firefox'] : [];
+}
+
+export function addonKind(type: AddonType): AddonKind {
+  return type === 'statictheme' ? 'theme' : 'extension';
 }

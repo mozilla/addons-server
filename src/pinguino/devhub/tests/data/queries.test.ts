@@ -41,8 +41,8 @@ describe('removeAddon', () => {
     mockDelete([{ slug: 'kept', name: 'Kept', type: 'extension' }]);
     seedAddons(
       [
-        { slug: 'doomed', name: 'Doomed', kind: 'extension' },
-        { slug: 'kept', name: 'Kept', kind: 'extension' },
+        { slug: 'doomed', name: 'Doomed', type: 'extension' },
+        { slug: 'kept', name: 'Kept', type: 'extension' },
       ] as Addon[],
       { extension: 9 },
     );
@@ -94,7 +94,7 @@ describe('removeAddon', () => {
 
   it('spends the delete token before touching the cache', async () => {
     const fetchMock = mockDelete([]);
-    seedAddons([{ slug: 'doomed', kind: 'extension' }] as Addon[]);
+    seedAddons([{ slug: 'doomed', type: 'extension' }] as Addon[]);
 
     await removeAddon('doomed');
 

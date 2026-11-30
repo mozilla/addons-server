@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   ADDON_STATUS,
   canChangeVisibility,
+  compatibleApps,
   resolveAddonStatus,
   resolveVersionStatus,
   resolveVisibility,
@@ -70,5 +71,16 @@ describe('visibility', () => {
     expect(canChangeVisibility('nominated')).toBe(true);
     expect(canChangeVisibility('disabled')).toBe(false);
     expect(canChangeVisibility('deleted')).toBe(false);
+  });
+});
+
+describe('compatibleApps', () => {
+  it.each([
+    ['extension', ['firefox', 'android']],
+    ['language', ['firefox']],
+    ['dictionary', []],
+    ['statictheme', []],
+  ] as const)('%s → %j', (type, apps) => {
+    expect(compatibleApps(type)).toEqual(apps);
   });
 });

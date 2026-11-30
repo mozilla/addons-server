@@ -2,6 +2,7 @@ import { html, LitElement } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
 import { BASE } from '../../base';
 import type { Addon } from '../../data';
+import { addonKind } from '../../data/statuses';
 // Registering the section cards (side-effect imports) so the shell can render
 // them by tag name.
 import './authors-card';
@@ -23,7 +24,7 @@ export class AddonListing extends LitElement {
   static styles = sharedStyles;
 
   get #activeSection(): SectionId {
-    const sections = SECTIONS_BY_TYPE[this.addon.kind];
+    const sections = SECTIONS_BY_TYPE[addonKind(this.addon.type)];
     return (sections.find((s) => s.id === this.section) ?? sections[0]).id;
   }
 
@@ -51,7 +52,7 @@ export class AddonListing extends LitElement {
       <div class="layout">
         <h3 class="nav-heading">Details</h3>
         <moz-page-nav .current=${this.#activeSection} label="Listing sections">
-          ${SECTIONS_BY_TYPE[a.kind].map(
+          ${SECTIONS_BY_TYPE[addonKind(a.type)].map(
             (s) => html`<moz-page-nav-button
               value=${s.id}
               href="${BASE}/addon/${a.slug}/edit/${s.id}"

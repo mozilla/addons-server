@@ -55,7 +55,7 @@ describe('mapAddon', () => {
     expect(addon).toMatchObject({
       slug: 'sunset',
       name: 'Sunset', // en-US preferred out of the localized map
-      kind: 'theme',
+      type: 'statictheme',
       icon: 'themes',
       status: ADDON_STATUS.public,
       visibility: 'visible',
@@ -125,7 +125,7 @@ describe('mapAddon', () => {
     });
 
     expect(addon).toMatchObject({
-      kind: 'extension',
+      type: 'extension',
       visibility: 'invisible',
       status: ADDON_STATUS.nominated,
     });
@@ -268,7 +268,10 @@ describe('endpoints', () => {
     });
 
     const page = await fetchAddons('extension');
-    expect(page.results.map((a) => a.kind)).toEqual(['extension', 'extension']);
+    expect(page.results.map((a) => a.type)).toEqual([
+      'extension',
+      'dictionary',
+    ]);
     expect(page.count).toBe(2);
   });
 
@@ -296,7 +299,9 @@ describe('endpoints', () => {
         { slug: 'a', name: 'A', type: 'statictheme', status: 'public' },
       ],
     });
-    expect((await fetchNavAddons(8)).map((a) => a.kind)).toEqual(['theme']);
+    expect((await fetchNavAddons(8)).map((a) => a.type)).toEqual([
+      'statictheme',
+    ]);
   });
 
   // The API sorts ascending unless asked otherwise, so a dropped `-` silently

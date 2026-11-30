@@ -147,7 +147,7 @@ export class ListingDetailsCard extends SectionCard {
   }
 
   get #isTheme() {
-    return this.addon.kind === 'theme';
+    return this.addon.type === 'statictheme';
   }
 
   get #draftKey() {
@@ -398,8 +398,9 @@ export class ListingDetailsCard extends SectionCard {
 
   // Categories offered in the edit grid: those matching the add-on's type.
   #categoryChoices() {
-    const apiType = this.addon.kind === 'theme' ? 'statictheme' : 'extension';
-    return (this.#categories().data ?? []).filter((c) => c.type === apiType);
+    return (this.#categories().data ?? []).filter(
+      (c) => c.type === this.addon.type,
+    );
   }
 
   // "Add-on URL" edit: the listing-URL base shown as static text with the slug

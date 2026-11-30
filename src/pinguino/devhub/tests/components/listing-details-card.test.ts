@@ -69,7 +69,7 @@ import { DEFAULT_VERSION, mount } from '../helpers/fixture';
 const base: Addon = {
   slug: 'ad-blocker',
   name: 'Ad Blocker',
-  kind: 'extension',
+  type: 'extension',
   icon: 'extension',
   status: ADDON_STATUS.public,
   lastUpdated: 'Aug 18 2025',
@@ -319,7 +319,7 @@ describe('listing-details-card', () => {
   });
 
   it('displays theme with its own categories', async () => {
-    const { root } = await enterEdit({ kind: 'theme' });
+    const { root } = await enterEdit({ type: 'statictheme' });
     expect(
       [...root.querySelectorAll('.cat-grid moz-checkbox')].map((b) =>
         b.getAttribute('label'),
@@ -374,7 +374,10 @@ describe('listing-details-card', () => {
     });
 
     it('offers a new theme the theme licenses', async () => {
-      const { group } = await mountNew({ ...newAddon, kind: 'theme' });
+      const { group } = await mountNew({
+        ...newAddon,
+        type: 'statictheme',
+      });
       expect(
         [...group.querySelectorAll('moz-radio')].map((r) =>
           r.getAttribute('value'),

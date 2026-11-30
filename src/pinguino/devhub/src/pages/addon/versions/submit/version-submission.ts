@@ -2,6 +2,7 @@ import type { RouteConfig, Routes } from '@lit-labs/router';
 import { customElement, state } from 'lit/decorators.js';
 import { BASE } from '../../../../base';
 import {
+  addonKind,
   canSubmitListed,
   createVersion,
   getAddon,
@@ -39,7 +40,7 @@ export class VersionSubmission extends SubmissionFlow {
   #adopting?: Promise<void>;
 
   protected get kind() {
-    return this.addon?.kind ?? 'extension';
+    return this.addon ? addonKind(this.addon.type) : 'extension';
   }
 
   protected get canSubmitListed() {
