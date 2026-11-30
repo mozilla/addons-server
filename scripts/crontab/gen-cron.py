@@ -13,7 +13,7 @@ def main():
     parser.add_option("-u", "--user",
                       help=("Prefix cron with this user. "
                             "Only define for cron.d style crontabs"))
-    parser.add_option("-p", "--python", default="/usr/bin/python2.7",
+    parser.add_option("-p", "--python", default="/usr/bin/python3",
                       help="Python interpreter to use")
     parser.add_option("-d", "--deprecations", default=False,
                       help="Show deprecation warnings")
@@ -36,7 +36,7 @@ def main():
     ctx['z_cron'] = '%s cron' % ctx['django']
 
     if opts.user:
-        for k, v in ctx.iteritems():
+        for k, v in ctx.items():
             ctx[k] = '%s %s' % (opts.user, v)
 
     # Needs to stay below the opts.user injection.

@@ -18,10 +18,7 @@ x-env-mapping: &env
 services:
   worker: &worker
     <<: *env
-    #image: addons/addons-server:latest-py3
-    build:
-      context: .
-      dockerfile: Dockerfile.python3
+    build: .
     command: supervisord -n -c /code/docker/supervisor-celery.conf
     entrypoint: ./scripts/start-docker.sh
     volumes:

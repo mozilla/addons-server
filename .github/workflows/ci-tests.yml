@@ -32,7 +32,7 @@ jobs:
         run: docker compose exec web bash -c "make -f Makefile-docker update_deps"
 
       - name: Patch Django
-        run: docker compose exec web bash -c "sed -i 's/TX_ISOLATION = /transaction_isolation = /' /usr/local/lib/python3.6/site-packages/django/db/backends/mysql/base.py"
+        run: docker compose exec web bash -c "sed -i 's/TX_ISOLATION = /transaction_isolation = /' /usr/local/lib/python3.7/site-packages/django/db/backends/mysql/base.py"
 
       - name: Compile mo files
         run: docker compose exec web /code/locale/compile-mo.sh locale

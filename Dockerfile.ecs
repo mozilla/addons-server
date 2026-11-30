@@ -41,7 +41,7 @@
 #   docker run -e DATABASE_URL=... addons-server:latest versioncheck
 
 FROM node:16.20.2-bullseye-slim AS node
-FROM python:3.6-slim-stretch
+FROM python:3.7.17-slim-bullseye
 
 LABEL maintainer="Thunderbird Team"
 LABEL org.opencontainers.image.title="Thunderbird Add-ons Server"
@@ -51,7 +51,6 @@ LABEL org.opencontainers.image.description="ECS Fargate deployment image for add
 ARG OLYMPIA_UID=9500
 ARG OLYMPIA_GID=9500
 
-ENV PYTHON_VERSION_MAJOR=3
 ENV SWIG_FEATURES="-D__x86_64__"
 ENV PYTHONDONTWRITEBYTECODE=1
 ENV PYTHONUNBUFFERED=1
@@ -70,17 +69,13 @@ ENV CELERY_LOGLEVEL=info
 RUN groupadd -g ${OLYMPIA_GID} olympia && \
     useradd -u ${OLYMPIA_UID} -g ${OLYMPIA_GID} -s /bin/bash -m olympia
 
-# Update the main repositories to the archived repository (Stretch is EOL)
-RUN echo "deb http://archive.debian.org/debian stretch main contrib non-free" > /etc/apt/sources.list
-
-ADD docker/debian-stretch-backports-repo /etc/apt/sources.list.d/backports.list
 COPY --from=node /usr/local/bin/node /usr/local/bin/node
 COPY --from=node /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/npm
 
 # Install system dependencies
-# Note: Debian Stretch is EOL, some packages have dependency issues
-# We skip libssl-dev as it has broken deps in the archive; cryptography is pre-built in pip
-RUN ln -s ../lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm \
+# Bullseye security packages have moved to the Debian archive.
+RUN sed -i 's|deb.debian.org/debian-security|archive.debian.org/debian-security|' /etc/apt/sources.list \
+    && ln -s ../lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm \
     && apt-get update && apt-get install -y \
         bash-completion \
         build-essential \
@@ -105,7 +100,7 @@ RUN ln -s ../lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm \
         libxslt-dev \
         locales \
         # MySQL command-line client
-        mysql-client \
+        default-mysql-client \
         # PNG optimisation for uploaded images
         pngcrush \
         swig \
@@ -116,7 +111,6 @@ RUN ln -s ../lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm \
     && apt-get clean
 
 # Install tini for proper signal handling in containers
-# tini is not available in Debian Stretch apt repos, so we download from GitHub
 ARG TINI_VERSION=v0.19.0
 RUN curl -fsSL https://github.com/krallin/tini/releases/download/${TINI_VERSION}/tini -o /usr/bin/tini \
     && chmod +x /usr/bin/tini

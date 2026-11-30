@@ -1,6 +1,6 @@
 import logging
-import urlparse
 import random
+from urllib.parse import parse_qsl
 
 from django.conf import settings
 from locust import TaskSet, task
@@ -56,7 +56,7 @@ class BaseUserTaskSet(TaskSet):
             '/api/v3/accounts/login/start/',
             allow_redirects=True)
 
-        params = dict(urlparse.parse_qsl(response.url))
+        params = dict(parse_qsl(response.url))
         fxa_state = params['state']
 
         log.debug('Get browser id session token')
