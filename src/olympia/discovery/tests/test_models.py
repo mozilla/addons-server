@@ -69,6 +69,7 @@ class TestDiscoveryItem(TestCase):
             u'<a href="http://testserver/en-US/firefox/addon/som%C3%A9-slug/'
             u'?{}">'
             u'Fløp</a></span>').format(item.build_querystring())
+        assert item.heading_text == u'Sôme Name'
 
     def test_heading_non_custom_xss(self):
         addon = addon_factory(
@@ -95,6 +96,7 @@ class TestDiscoveryItem(TestCase):
             u'<a href="http://testserver/en-US/firefox/addon/som%C3%A9-slug/'
             u'?{}">'
             u'Custôm Name by Fløp</a></span>').format(item.build_querystring())
+        assert item.heading_text == u'Fancy Héading with Custôm Name'
 
     def test_heading_custom_with_custom_addon_name_xss(self):
         addon = addon_factory(slug=u'somé-slug')
@@ -152,9 +154,11 @@ class TestDiscoveryItem(TestCase):
         addon = addon_factory(summary='')
         item = DiscoveryItem.objects.create(addon=addon)
         assert item.description == u''
+        assert item.description_text == u''
 
         addon.summary = u'Mÿ Summary'
         assert item.description == u'<blockquote>Mÿ Summary</blockquote>'
+        assert item.description_text == u'Mÿ Summary'
 
     def test_description_non_custom_extension_xss(self):
         addon = addon_factory(summary=u'Mÿ <script>alert(5)</script>')
@@ -170,6 +174,7 @@ class TestDiscoveryItem(TestCase):
 
         addon.description = u'Mÿ Descrîption'
         assert item.description == u'<blockquote>Mÿ Descrîption</blockquote>'
+        assert item.description_text == u'Mÿ Descrîption'
 
     def test_description_non_custom_persona_xss(self):
         addon = addon_factory(

@@ -147,6 +147,33 @@ class TestDiscoveryViewList(DiscoveryTestMixin, TestCase):
             else:
                 self._check_disco_addon(result, discopane_items[i])
 
+    def test_list_card_fields(self):
+        addon = self.addons[2]  # The first extension in the list.
+        addon.update(
+            average_daily_users=420, average_rating=4.5, bayesian_rating=4.25,
+            total_ratings=8, text_ratings_count=5)
+        author = user_factory(display_name=u'Fløp')
+        addon.addonuser_set.create(user=author, listed=True)
+        addon.addonuser_set.create(user=user_factory(), listed=False)
+        DiscoveryItem.objects.get(addon=addon).update(
+            custom_heading=u'Try {start_sub_heading}{addon_name}'
+                           u'{end_sub_heading}',
+            custom_addon_name=u'Sôme Name',
+            custom_description=u'Custôm description.')
+
+        response = self.client.get(
+            reverse_ns('discovery-list', api_version='v4'), {'lang': 'en-US'})
+        assert response.status_code == 200
+        result = response.data['results'][2]
+        assert result['heading_text'] == u'Try Sôme Name'
+        assert result['description_text'] == u'Custôm description.'
+        assert result['addon']['id'] == addon.id
+        assert result['addon']['average_daily_users'] == 420
+        assert [user['name'] for user in result['addon']['authors']] == [u'Fløp']
+        assert result['addon']['ratings'] == {
+            'average': 4.5, 'bayesian_average': 4.25, 'count': 8, 'text_count': 5,
+        }
+
     @override_settings(DRF_API_GATES={
         'v4dev': ('l10n_flat_input_output',)})
     def test_list_flat_output(self):

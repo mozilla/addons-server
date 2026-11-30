@@ -67,12 +67,16 @@ class DiscoveryItem(ModelBase):
         return qs.urlencode()
 
     @property
+    def _heading_addon_name(self):
+        return six.text_type(self.custom_addon_name or self.addon.name)
+
+    @property
     def heading(self):
         """
         Return item heading (translated, including HTML) ready to be returned
         by the disco pane API.
         """
-        addon_name = six.text_type(self.custom_addon_name or self.addon.name)
+        addon_name = self._heading_addon_name
         authors = u', '.join(
             author.name for author in self.addon.listed_authors)
         url = absolutify(self.addon.get_url_path())
@@ -103,20 +107,32 @@ class DiscoveryItem(ModelBase):
         return value
 
     @property
+    def heading_text(self):
+        addon_name = self._heading_addon_name
+        if not self.custom_heading:
+            return addon_name
+        return (gettext(self.custom_heading)
+                .replace('{start_sub_heading}', '')
+                .replace('{end_sub_heading}', '')
+                .replace('{addon_name}', addon_name))
+
+    @property
     def description(self):
         """
         Return item description (translated, including HTML) ready to be
         returned by the disco pane API.
         """
-        if self.custom_description:
-            value = gettext(self.custom_description)
-        else:
-            addon = self.addon
-            if addon.type == amo.ADDON_EXTENSION and addon.summary:
-                value = addon.summary
-            elif addon.type == amo.ADDON_PERSONA and addon.description:
-                value = addon.description
-            else:
-                value = u''
+        value = self.description_text
         return format_html(
             u'<blockquote>{}</blockquote>', value) if value else value
+
+    @property
+    def description_text(self):
+        if self.custom_description:
+            return gettext(self.custom_description)
+        addon = self.addon
+        if addon.type == amo.ADDON_EXTENSION and addon.summary:
+            return addon.summary
+        if addon.type == amo.ADDON_PERSONA and addon.description:
+            return addon.description
+        return u''
