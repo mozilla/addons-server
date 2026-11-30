@@ -13,12 +13,7 @@ vi.mock('../../src/data', async (importOriginal) => ({
 import type { VersionDetail } from '../../src/components/addon-version/version-detail';
 import '../../src/components/addon-version/version-detail';
 import type { ActivityPage, Addon, Update, Version } from '../../src/data';
-import {
-  ADDON_STATUS,
-  queryClient,
-  queryKeys,
-  VERSION_STATUS,
-} from '../../src/data';
+import { ADDON_STATUS, queryClient, queryKeys } from '../../src/data';
 import { DEFAULT_VERSION, mount, settle } from '../helpers/fixture';
 
 const addon: Addon = {
@@ -46,9 +41,7 @@ const update: Update = {
   id: '1',
   title: 'Version approved.',
   message: '',
-  version: '3.2.1',
-  versionStatus: VERSION_STATUS.public,
-  channel: 'listed',
+  version: version,
   date: 'Sep 2 2025',
   addonName: 'Ad Blocker',
   addonSlug: 'ad-blocker',
@@ -58,6 +51,7 @@ async function mountDetail(
   v: Version | null,
   activity: Update[] = [],
   total = activity.length,
+  a: Addon = addon,
 ) {
   if (v) queryClient.setQueryData(queryKeys.version('ad-blocker', v.id), v);
   queryClient.setQueryData(
@@ -68,12 +62,17 @@ async function mountDetail(
     },
   );
   const el = await mount<VersionDetail>('version-detail', {
-    addon,
+    addon: a,
     versionId: v?.id ?? 404,
   });
   await settle(el);
   return { el, root: el.shadowRoot as ShadowRoot };
 }
+
+const fieldLabels = (root: ShadowRoot) =>
+  [...root.querySelectorAll('dl .field dt')].map((dt) =>
+    dt.textContent?.trim(),
+  );
 
 async function openActivity({
   el,
@@ -106,7 +105,7 @@ async function typeReply(el: VersionDetail, root: ShadowRoot, text: string) {
 }
 
 describe('version-detail', () => {
-  it('renders the version details and submission log', async () => {
+  it('renders the version details', async () => {
     const updates = [1, 2, 3, 4, 5].map((n) => ({
       ...update,
       id: String(n),
@@ -120,14 +119,26 @@ describe('version-detail', () => {
     expect(
       root.querySelector('a[href="/source.zip"]')?.textContent?.trim(),
     ).toBe('Download source');
+  });
 
-    // Only the 3 most recent show.
-    const steps = [
-      ...root.querySelectorAll('.submission-log .timeline li'),
-    ].map((li) => li.textContent);
-    expect(steps).toHaveLength(3);
-    expect(steps[0]).toContain('Update 1');
-    expect(steps[2]).toContain('Update 3');
+  it('renders all fields for extensions', async () => {
+    const { root } = await mountDetail(version);
+    expect(fieldLabels(root)).toEqual([
+      'Compatibility',
+      'Release notes',
+      'Notes for reviewers',
+      'License',
+      'Approval status',
+      'Source code',
+    ]);
+  });
+
+  it('renders only relevant fields for themes', async () => {
+    const { root } = await mountDetail(version, [], undefined, {
+      ...addon,
+      kind: 'theme',
+    });
+    expect(fieldLabels(root)).toEqual(['License', 'Approval status']);
   });
 
   it('shows an error page when the version fails to load', async () => {
