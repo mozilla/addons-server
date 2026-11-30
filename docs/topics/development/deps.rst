@@ -2,23 +2,14 @@
 Adding Python Dependencies
 ==========================
 
-To add a new dependency you'll to carry out the following.
-First install hashin::
+In the Python 3.7 development container, download the pinned release and
+generate its hash.
 
-    pip install hashin
+.. code-block:: bash
 
-Next add the dependency you want to add to the relevant requirements file.
+    python -m pip download --no-deps --dest .cache/requirements 'PackageName==1.2.3'
+    python -m pip hash .cache/requirements/PackageName-1.2.3-py3-none-any.whl
 
-.. note::
-    If you add just the package name the script will automatically get the
-    latest version for you.
-
-Once you've done that you can run the requirements script::
-
-    ./scripts/hash_requirements.py <requirement-file>
-
-This will add hashes and sort the requirements for you adding comments to
-show any package dependencies.
-
-When it's run check the diff and make edits to fix any issues before
-submitting a PR with the additions.
+Use the downloaded filename in the second command. Add the pinned version and
+its ``--hash`` option to the relevant requirements file. Include a hash for
+each release artifact used by the supported builds.
