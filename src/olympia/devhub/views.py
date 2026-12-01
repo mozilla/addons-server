@@ -2421,6 +2421,13 @@ def switch_pinguino(request):
     return response
 
 
+@csp_update(
+    {
+        'frame-src': [
+            amo.ACTIVE_SURVEYS[amo.PINGUINO_FEEDBACK_SURVEY_ALCHEMER_ID].link
+        ],
+    }
+)
 @two_factor_auth_required
 def serve_pinguino(request):
     # Serve pinguino index.html for every path under /developers/ and let the

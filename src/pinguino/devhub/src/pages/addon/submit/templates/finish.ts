@@ -1,6 +1,8 @@
-import { css, html, LitElement } from 'lit';
+import { css, html, LitElement, nothing } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
 import kitSubmit from '../../../../static/img/firefox_motion_off_switch.gif';
+
+const SURVEY_SEEN_ONCE_KEY = 'seen-new-devhub-feedback-survey';
 
 @customElement('submit-finish')
 export class SubmitFinish extends LitElement {
@@ -23,11 +25,19 @@ export class SubmitFinish extends LitElement {
       width: 25em;
       padding: var(--space-xlarge);
     }
+    #survey-iframe {
+      border: none;
+      overflow: hidden;
+      width: 100%;
+      height: 480px;
+    }
   `;
 
   @property({ type: Boolean }) theme = false;
 
   render() {
+    const surveySeenOnce = localStorage.getItem(SURVEY_SEEN_ONCE_KEY) === '1';
+    localStorage.setItem(SURVEY_SEEN_ONCE_KEY, '1');
     return html`
       <div>
         <h2>All done! Thanks for shaping Firefox.</h2>
@@ -40,6 +50,14 @@ export class SubmitFinish extends LitElement {
       <moz-button variant="primary" size="medium" href="/developers/">
         Go to dashboard
       </moz-button>
+      ${
+        surveySeenOnce
+          ? nothing
+          : html`<iframe
+        id="survey-iframe"
+        src="https://survey.alchemer.com/s3/8957813/New-DevHub-Feedback"
+        ></iframe>`
+      }
     `;
   }
 }

@@ -434,6 +434,7 @@ APPVERSIONS_ORIGINATED_FROM_MIGRATION = 5
 
 DEV_EXP_SURVEY_ALCHEMER_ID = 7953020
 PINGUINO_SWITCH_BACK_SURVEY_ALCHEMER_ID = 9105778
+PINGUINO_FEEDBACK_SURVEY_ALCHEMER_ID = 8957813
 
 Survey = namedtuple('Survey', ['callout_text', 'link_text', 'link'])
 
@@ -447,6 +448,11 @@ ACTIVE_SURVEYS = {
         _('Why did you switch back?'),
         _('Let us know so we can improve'),
         'https://survey.alchemer.com/s3/9105778/Developer-Hub-Switch-back-form',
+    ),
+    PINGUINO_FEEDBACK_SURVEY_ALCHEMER_ID: Survey(
+        '',  # Not displayed in olympia
+        '',  # Not displayed in olympia
+        'https://survey.alchemer.com/s3/8957813/New-DevHub-Feedback',
     ),
 }
 

@@ -134,6 +134,7 @@ beforeEach(() => {
     total: 1,
   });
   vi.mocked(api.fetchCategories).mockResolvedValue([]);
+  localStorage.removeItem('seen-new-devhub-feedback-survey');
 });
 
 async function mountFlow(path: string) {
@@ -902,6 +903,29 @@ describe('version-submission', () => {
       });
       expect(review.querySelector('#release-notes')).not.toBeNull();
       expect(review.querySelector('#reviewer-notes')).not.toBeNull();
+    });
+  });
+
+  describe('finish step', () => {
+    it('shows the survey iframe', async () => {
+      queryClient.setQueryData(queryKeys.version('my-addon', 20), VERSION);
+      const $ = await mountFlow('20/finish');
+      expect(
+        $.step('submit-finish')
+          .querySelector('#survey-iframe')
+          ?.getAttribute('src'),
+      ).toBe('https://survey.alchemer.com/s3/8957813/New-DevHub-Feedback');
+      expect(localStorage.getItem('seen-new-devhub-feedback-survey')).toBe('1');
+    });
+
+    it('does not show the survey iframe a second time', async () => {
+      queryClient.setQueryData(queryKeys.version('my-addon', 20), VERSION);
+      localStorage.setItem('seen-new-devhub-feedback-survey', '1');
+      const $ = await mountFlow('20/finish');
+      expect(
+        $.step('submit-finish').querySelector('#survey-iframe'),
+      ).toBeNull();
+      expect(localStorage.getItem('seen-new-devhub-feedback-survey')).toBe('1');
     });
   });
 });

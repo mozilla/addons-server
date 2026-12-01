@@ -3540,9 +3540,21 @@ class TestPinguinoRouting(TestCase):
         assert response.resolver_match.func == serve_pinguino
         assert b'<pinguino-app>' in response.content
 
+        expected_frame_csp = ' '.join(
+            list(settings.CONTENT_SECURITY_POLICY['DIRECTIVES']['frame-src'])
+            + ['https://survey.alchemer.com/s3/8957813/New-DevHub-Feedback']
+        )
+        assert f'frame-src {expected_frame_csp}' in response['content-security-policy']
+
     def test_developers_routed_to_classic_devhub_without_cookie(self):
         self.client.force_login_with_2fa(user_factory())
         response = self.client.get('/en-US/developers/')
         # No urlconf switch happened, so the classic devhub handles it - not the
         # Pinguino shell view.
         assert response.resolver_match.func != serve_pinguino
+
+        expected_frame_csp = ' '.join(
+            settings.CONTENT_SECURITY_POLICY['DIRECTIVES']['frame-src']
+        )
+        assert f'frame-src {expected_frame_csp}' in response['content-security-policy']
+        assert 'https://survey.alchemer.com/' not in response['content-security-policy']
