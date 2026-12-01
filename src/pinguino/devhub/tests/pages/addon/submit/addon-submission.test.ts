@@ -233,6 +233,36 @@ const lastUpload = async () =>
   (await vi.mocked(api.postUpload).mock.results.at(-1)?.value) as FileUpload;
 
 describe('addon-submission', () => {
+  it('fills listing details from a manifest with untranslated string fields', async () => {
+    // manifest.json name/summary/homepage are bare strings when the add-on is
+    // not localized; manifestText must pass those through unwrapped (rather than
+    // feeding them to localized(), which would read them char-by-char).
+    vi.mocked(api.postUpload).mockImplementation(async (_, channel) => ({
+      ...makeUpload(channel),
+      manifest_data: {
+        name: 'Plain Organizer',
+        summary: 'Plain summary',
+        homepage: 'https://example.com/plain',
+      },
+    }));
+
+    const $ = await mountFlow('submit/distribution');
+    await continueOn($);
+    await at('submit/upload-listed');
+    await uploadValid($);
+    await at('submit/source-listed');
+    await noSource($);
+
+    await at('submit/details');
+    await expect
+      .poll(() => listingValue($, 'Add-on name'))
+      .toBe('Plain Organizer');
+    expect(listingValue($, 'Summary')).toBe('Plain summary');
+    expect(listingValue($, 'Homepage of the add-on')).toBe(
+      'https://example.com/plain',
+    );
+  });
+
   it('submits a listed add-on, creating it from its listing details', async () => {
     const $ = await mountFlow('submit/distribution');
     await continueOn($);

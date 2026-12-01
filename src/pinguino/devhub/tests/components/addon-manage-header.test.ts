@@ -92,4 +92,19 @@ describe('addon-manage-header', () => {
       'Hide the Shorts shelf.',
     );
   });
+
+  // The count is formatted in the site's display locale (<html lang>), not the
+  // API data locale. That attribute is empty in the test env, and
+  // toLocaleString('') throws RangeError, so the component must fall back to the
+  // runtime default when it's unset.
+  it('formats the user count and tolerates an empty <html lang>', async () => {
+    expect(document.documentElement.lang).toBe('');
+    const root = await header({ averageDailyUsers: 12345 });
+    const expected = (12345).toLocaleString(
+      document.documentElement.lang || undefined,
+    );
+    expect(root.querySelector('.stats')?.textContent).toContain(
+      `${expected} users`,
+    );
+  });
 });

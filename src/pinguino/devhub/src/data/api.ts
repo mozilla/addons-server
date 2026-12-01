@@ -2,6 +2,7 @@
 // the v5 response onto our domain types. Caching, dedup, and lifetime live in
 // the query layer (./queries), not here.
 
+import { LOCALE } from '../base';
 import { apiFetch } from './http';
 import {
   canChangeVisibility,
@@ -26,6 +27,7 @@ import type {
   EulaPolicy,
   EulaPolicyEdit,
   FileUpload,
+  Localized,
   SiteStatus,
   Update,
   Version,
@@ -39,9 +41,6 @@ interface Paginated<T> {
   results?: T[];
   count?: number;
 }
-
-// v5 always serializes translated fields as a { lang: value } object.
-type Localized = Record<string, string>;
 
 // AMO wraps external links as an "outgoing URL" object; its `url`/`outgoing`
 // are themselves translated. We want the plain destination URL.
@@ -115,12 +114,14 @@ interface ApiProfile {
   site_status?: ApiSiteStatus;
 }
 
-export function localized(
-  value: string | Record<string, string> | null | undefined,
-): string {
+export function localized(value: Localized | null | undefined): string {
   if (!value) return '';
-  if (typeof value === 'string') return value;
-  return value['en-US'] ?? Object.values(value)[0] ?? '';
+  // TODO: this logic only works when a single locale is requested with ?lang=<LOCALE>
+  // in the request. Without that, all locales are returned in a nondeterminist order,
+  // so a fallback to Addon.default_locale or DEFAULT_LOCALE is necessary.
+  return (
+    value[LOCALE] ?? value[value._default || 0] ?? Object.values(value)[0] ?? ''
+  );
 }
 
 // Resolve an AMO outgoing-URL field to its (translated) destination URL.
@@ -148,7 +149,12 @@ export function formatDate(iso: string | null | undefined): string {
   if (!iso) return '';
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return '';
-  const month = date.toLocaleString('en-US', { month: 'short' });
+  const month = date.toLocaleString(
+    document.documentElement.lang || undefined,
+    {
+      month: 'short',
+    },
+  );
   return `${month} ${date.getUTCDate()} ${date.getUTCFullYear()}`;
 }
 
@@ -264,7 +270,7 @@ const SORT = '-last_updated,-id';
 // param needed.
 export async function fetchAddons(kind: AddonKind): Promise<AddonPage> {
   const params = new URLSearchParams({
-    lang: 'en-US',
+    lang: LOCALE,
     page_size: '50',
     sort: SORT,
     type: KIND_TYPES[kind],
@@ -279,7 +285,7 @@ export async function fetchAddons(kind: AddonKind): Promise<AddonPage> {
 // changed), and the translated fields are wrapped as { lang: value } objects
 // (bare strings are rejected) targeting the default locale (en-US for now).
 function addonBody(edit: AddonListingEdit): Record<string, unknown> {
-  const t = (value: string | undefined) => ({ 'en-US': value ?? '' });
+  const t = (value: string | undefined) => ({ [LOCALE]: value ?? '' });
   const TRANSLATED = [
     'name',
     'summary',
@@ -302,7 +308,7 @@ function addonBody(edit: AddonListingEdit): Record<string, unknown> {
 // needs each add-on's own kind for its icon, not a count per kind.
 export async function fetchNavAddons(limit: number): Promise<Addon[]> {
   const params = new URLSearchParams({
-    lang: 'en-US',
+    lang: LOCALE,
     page_size: String(limit),
     sort: SORT,
   });
@@ -314,10 +320,13 @@ export async function patchAddon(
   slug: string,
   edit: AddonListingEdit,
 ): Promise<Addon> {
-  const data = await apiFetch<ApiAddon>(`/addons/addon/${slug}/?lang=en-US`, {
-    method: 'PATCH',
-    body: addonBody(edit),
-  });
+  const data = await apiFetch<ApiAddon>(
+    `/addons/addon/${slug}/?lang=${LOCALE}`,
+    {
+      method: 'PATCH',
+      body: addonBody(edit),
+    },
+  );
   return mapAddon(data);
 }
 
@@ -328,8 +337,8 @@ function buildLicense(
   if (custom) {
     return {
       custom_license: {
-        name: { 'en-US': custom.name },
-        text: { 'en-US': custom.text },
+        name: { [LOCALE]: custom.name },
+        text: { [LOCALE]: custom.text },
       },
     };
   }
@@ -341,7 +350,7 @@ export async function postAddon(
 ): Promise<{ addon: Addon; version: Version }> {
   const { version, ...listing } = create;
   const data = await apiFetch<ApiAddon & { version: Version }>(
-    '/addons/addon/?lang=en-US',
+    `/addons/addon/?lang=${LOCALE}`,
     {
       method: 'POST',
       body: {
@@ -368,7 +377,7 @@ interface ApiAuthor {
 
 export async function fetchAuthors(slug: string): Promise<AddonAuthor[]> {
   const data = await apiFetch<ApiAuthor[]>(
-    `/addons/addon/${slug}/authors/?lang=en-US`,
+    `/addons/addon/${slug}/authors/?lang=${LOCALE}`,
   );
   return data.map((a) => ({
     userId: a.user_id,
@@ -385,7 +394,7 @@ export async function fetchPendingAuthors(
   slug: string,
 ): Promise<AddonAuthor[]> {
   const data = await apiFetch<ApiAuthor[]>(
-    `/addons/addon/${slug}/pending-authors/?lang=en-US`,
+    `/addons/addon/${slug}/pending-authors/?lang=${LOCALE}`,
   );
   return data.map((a) => ({
     userId: a.user_id,
@@ -446,10 +455,13 @@ export async function addAuthor(
 export async function uploadIcon(slug: string, file: File): Promise<Addon> {
   const form = new FormData();
   form.append('icon', file);
-  const data = await apiFetch<ApiAddon>(`/addons/addon/${slug}/?lang=en-US`, {
-    method: 'PATCH',
-    body: form,
-  });
+  const data = await apiFetch<ApiAddon>(
+    `/addons/addon/${slug}/?lang=${LOCALE}`,
+    {
+      method: 'PATCH',
+      body: form,
+    },
+  );
   return mapAddon(data);
 }
 
@@ -469,10 +481,13 @@ export async function patchPreview(
   previewId: number,
   caption: string,
 ): Promise<void> {
-  await apiFetch(`/addons/addon/${slug}/previews/${previewId}/?lang=en-US`, {
-    method: 'PATCH',
-    body: { caption: { 'en-US': caption } },
-  });
+  await apiFetch(
+    `/addons/addon/${slug}/previews/${previewId}/?lang=${LOCALE}`,
+    {
+      method: 'PATCH',
+      body: { caption: { [LOCALE]: caption } },
+    },
+  );
 }
 
 export async function deletePreview(
@@ -492,13 +507,15 @@ export async function fetchCategories(): Promise<Category[]> {
 }
 
 export async function fetchAddon(slug: string): Promise<Addon> {
-  const data = await apiFetch<ApiAddon>(`/addons/addon/${slug}/?lang=en-US`);
+  const data = await apiFetch<ApiAddon>(
+    `/addons/addon/${slug}/?lang=${LOCALE}`,
+  );
   return mapAddon(data);
 }
 
 export async function fetchAddonSource(slug: string): Promise<Addon> {
   const data = await apiFetch<ApiAddon>(
-    `/addons/addon/${slug}/?lang=en-US&show_source=true`,
+    `/addons/addon/${slug}/?lang=${LOCALE}&show_source=true`,
   );
   return mapAddon(data);
 }
@@ -513,7 +530,7 @@ export async function fetchEulaPolicy(
     eula?: Localized | null;
     privacy_policy?: Localized | null;
   }>(
-    `/addons/addon/${slug}/eula_policy/?lang=en-US${showSource ? '&show_source=true' : ''}`,
+    `/addons/addon/${slug}/eula_policy/?lang=${LOCALE}${showSource ? '&show_source=true' : ''}`,
   );
   return {
     eula: localized(data.eula ?? undefined),
@@ -532,7 +549,7 @@ export function clearTranslations(
     (locale) => !locale.startsWith('_'),
   );
   return Object.fromEntries(
-    [...new Set([...locales, 'en-US'])].map((locale) => [locale, null]),
+    [...new Set([...locales, LOCALE])].map((locale) => [locale, null]),
   );
 }
 
@@ -540,8 +557,8 @@ export async function patchEulaPolicy(
   slug: string,
   edit: EulaPolicyEdit,
 ): Promise<void> {
-  // We only ever edit en-US, so clearing needs the full locale set: fetch it
-  // without `lang` rather than trusting the en-US view of the policy.
+  // We only ever edit one locale, so clearing needs the full locale set: fetch it
+  // without `lang` rather than trusting one locales view of the policy.
   const current =
     ('eula' in edit && edit.eula == null) ||
     ('privacyPolicy' in edit && edit.privacyPolicy == null)
@@ -556,15 +573,15 @@ export async function patchEulaPolicy(
     body.eula =
       edit.eula == null
         ? clearTranslations(current?.eula)
-        : { 'en-US': edit.eula };
+        : { [LOCALE]: edit.eula };
   }
   if ('privacyPolicy' in edit) {
     body.privacy_policy =
       edit.privacyPolicy == null
         ? clearTranslations(current?.privacy_policy)
-        : { 'en-US': edit.privacyPolicy };
+        : { [LOCALE]: edit.privacyPolicy };
   }
-  await apiFetch(`/addons/addon/${slug}/eula_policy/?lang=en-US`, {
+  await apiFetch(`/addons/addon/${slug}/eula_policy/?lang=${LOCALE}`, {
     method: 'PATCH',
     body,
   });
@@ -580,7 +597,7 @@ export async function fetchActivity(
   version?: number,
 ): Promise<ActivityPage> {
   const params = new URLSearchParams({
-    lang: 'en-US',
+    lang: LOCALE,
     page: String(page),
     page_size: String(ACTIVITY_PAGE_SIZE),
   });

@@ -17,7 +17,9 @@ import {
   mapAddon,
   patchAddon,
   patchEulaPolicy,
+  patchPreview,
   patchVersion,
+  postAddon,
   postAgreement,
   postSupport,
   postUpload,
@@ -221,14 +223,39 @@ describe('mapActivity', () => {
 
 describe('localized / formatDate', () => {
   it('falls back across localized shapes', () => {
-    expect(localized('Plain')).toBe('Plain');
-    expect(localized({ fr: 'Bonjour' })).toBe('Bonjour'); // first value, no en-US
+    expect(localized({ 'en-US': 'Hello' })).toBe('Hello');
+    expect(localized({ fr: 'Bonjour', 'en-US': null })).toBe('Bonjour'); // first value, en-US is null
+    expect(
+      localized({
+        de: 'Guten Tag',
+        fr: 'Bonjour',
+        'en-US': null,
+        _default: 'fr',
+      }),
+    ).toBe('Bonjour'); // value from _default, en-US is null
     expect(localized(undefined)).toBe('');
   });
 
   it('returns empty string for missing or invalid dates', () => {
     expect(formatDate(undefined)).toBe('');
     expect(formatDate('not-a-date')).toBe('');
+  });
+
+  // The month is rendered in the site's display locale (<html lang>), not the
+  // API data locale, and the attribute is unset in the test env.
+  it('formats the month in the site locale and tolerates an empty <html lang>', () => {
+    const iso = '2025-05-14T10:00:00Z';
+    expect(document.documentElement.lang).toBe('');
+    expect(formatDate(iso)).toBe('May 14 2025'); // empty lang => default, no throw
+
+    const original = document.documentElement.lang;
+    try {
+      document.documentElement.lang = 'de-DE';
+      const month = new Date(iso).toLocaleString('de-DE', { month: 'short' });
+      expect(formatDate(iso)).toBe(`${month} 14 2025`);
+    } finally {
+      document.documentElement.lang = original;
+    }
   });
 });
 
@@ -578,6 +605,18 @@ describe('endpoints', () => {
       body: JSON.stringify(payload),
     });
   });
+
+  it('patchPreview wraps the caption in the active locale and targets it', async () => {
+    mockJson({});
+    await patchPreview('x', 9, 'A screenshot');
+
+    const [url, init] = lastCall();
+    expect(url).toBe('/api/v5/addons/addon/x/previews/9/?lang=en-US');
+    expect(init?.method).toBe('PATCH');
+    expect(JSON.parse(String(init?.body))).toEqual({
+      caption: { 'en-US': 'A screenshot' },
+    });
+  });
 });
 
 describe('submission endpoints', () => {
@@ -635,6 +674,32 @@ describe('submission endpoints', () => {
     expect(init).toMatchObject({
       method: 'PATCH',
       body: JSON.stringify({ is_disabled: true }),
+    });
+  });
+
+  it('postAddon wraps a custom license name/text in the active locale', async () => {
+    mockJson({
+      slug: 'x',
+      name: { 'en-US': 'X' },
+      type: 'extension',
+      status: 'public',
+      channels: ['listed'],
+      version: { id: 1 },
+    });
+    await postAddon({
+      version: {
+        upload: 'up-1',
+        custom_license: { name: 'My License', text: 'Foo' },
+      },
+    });
+
+    const [url, init] = lastCall();
+    expect(url).toBe('/api/v5/addons/addon/?lang=en-US');
+    expect(init?.method).toBe('POST');
+    const body = JSON.parse(String(init?.body));
+    expect(body.version.custom_license).toEqual({
+      name: { 'en-US': 'My License' },
+      text: { 'en-US': 'Foo' },
     });
   });
 });
