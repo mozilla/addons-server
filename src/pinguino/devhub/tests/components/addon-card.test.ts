@@ -39,6 +39,28 @@ describe('addon-card', () => {
     expect(root.querySelector('.name')?.textContent?.trim()).toBe('Ad Blocker');
   });
 
+  it('renders a listing status badge', async () => {
+    const root = await card({});
+    expect(
+      root.querySelector('listing-status-badge')
+      ?.getAttribute('type'),
+    ).toBe('success');
+    expect(root.querySelector('listing-status-badge')?.textContent?.trim()).toBe(
+      'Live',
+    );
+  });
+
+  it('renders an accurate listing status badge for deactivated add-on', async () => {
+    const root = await card({visibility: 'invisible'});
+    expect(
+      root.querySelector('listing-status-badge')
+      ?.getAttribute('type'),
+    ).toBe('ghost');
+    expect(root.querySelector('listing-status-badge')?.textContent?.trim()).toBe(
+      'Deactivated by developer',
+    );
+  });
+
   it('renders current version number and distribution badge', async () => {
     const root = await card({});
 
