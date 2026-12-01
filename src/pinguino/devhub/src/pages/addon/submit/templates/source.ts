@@ -4,6 +4,7 @@ import { customElement, property, state } from 'lit/decorators.js';
 import { errorStatus } from '../../../../data/http';
 import { uploadVersionSource, versionQuery } from '../../../../data/queries';
 import '../../../../components/error-page';
+import { MAX_UPLOAD_SIZE, SOURCE_EXTENSIONS } from '../../../../base';
 import { emit, formatFileSize } from '../../../../utils/helper';
 import {
   errorBar,
@@ -11,8 +12,6 @@ import {
   rejectMessage,
   SubmissionStep,
 } from '../submission-step';
-import '../../../../foundations/components/message-bar';
-import { MAX_UPLOAD_SIZE, SOURCE_EXTENSIONS } from '../../../../base';
 
 const SOURCE_HINT = `Max ${formatFileSize(MAX_UPLOAD_SIZE)} · ${SOURCE_EXTENSIONS.join(', ')}`;
 
@@ -179,11 +178,14 @@ export class SubmitSource extends SubmissionStep {
         )}
         ${
           this.usesTools === false
-            ? html`<message-bar
+            ? html`<moz-message-bar
                 type="success"
+                variant="stacked"
                 heading="No source upload needed"
-                description="Based on your answer, you do not need to upload source for this version. If your workflow changes later, update this answer and upload source before your next submission."
-              ></message-bar>`
+                >Based on your answer, you do not need to upload source for this
+                version. If your workflow changes later, update this answer and
+                upload source before your next submission.</moz-message-bar
+              >`
             : nothing
         }
       </div>

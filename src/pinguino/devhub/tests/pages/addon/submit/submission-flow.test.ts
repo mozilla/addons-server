@@ -231,7 +231,7 @@ describe('version-submission', () => {
       await expect
         .poll(() =>
           $.upload().querySelector(
-            'message-bar[heading="Bad validation error"]',
+            'moz-message-bar[heading="Bad validation error"]',
           ),
         )
         .not.toBeNull();
@@ -588,7 +588,7 @@ describe('version-submission', () => {
       await expect
         .poll(() =>
           $.upload().querySelector(
-            'message-bar[heading="Version 1.0.0 already exists."]',
+            'moz-message-bar[heading="Version 1.0.0 already exists."]',
           ),
         )
         .not.toBeNull();
@@ -619,7 +619,7 @@ describe('version-submission', () => {
       await expect
         .poll(() =>
           $.upload().querySelector(
-            'message-bar[heading="Listed versions cannot be submitted while add-on is disabled."]',
+            'moz-message-bar[heading="Listed versions cannot be submitted while add-on is disabled."]',
           ),
         )
         .not.toBeNull();
@@ -634,10 +634,11 @@ describe('version-submission', () => {
       expect($.timeline().currStep).toBe(1);
       expect($.validation()).toBeNull();
       await expect
-        .poll(() =>
-          $.upload()
-            .querySelector('message-bar[heading="Could not use that upload"]')
-            ?.getAttribute('description'),
+        .poll(
+          () =>
+            $.upload().querySelector(
+              'moz-message-bar[heading="Could not use that upload"]',
+            )?.textContent,
         )
         .toBe('That file has already been submitted.');
     });
@@ -650,10 +651,11 @@ describe('version-submission', () => {
       expect($.validation()).toBeNull();
       expect(location.search).toBe('');
       await expect
-        .poll(() =>
-          $.upload()
-            .querySelector('message-bar[heading="Could not use that upload"]')
-            ?.getAttribute('description'),
+        .poll(
+          () =>
+            $.upload().querySelector(
+              'moz-message-bar[heading="Could not use that upload"]',
+            )?.textContent,
         )
         .toBe("That file couldn't be loaded. Upload it again.");
 
@@ -665,7 +667,7 @@ describe('version-submission', () => {
       await expect.poll(() => $.validation()).not.toBeNull();
       expect(
         $.upload().querySelector(
-          'message-bar[heading="Could not use that upload"]',
+          'moz-message-bar[heading="Could not use that upload"]',
         ),
       ).toBeNull();
     });
@@ -699,12 +701,12 @@ describe('version-submission', () => {
       await expect
         .poll(() =>
           $.upload()
-            .querySelector('message-bar[type="info"]')
+            .querySelector('moz-message-bar[type="info"]')
             ?.getAttribute('heading'),
         )
         .toBe('Your add-on was validated with no errors or warnings.');
       expect($.validation()).not.toBeNull();
-      expect($.upload().querySelectorAll('message-bar')).toHaveLength(1);
+      expect($.upload().querySelectorAll('moz-message-bar')).toHaveLength(1);
       expect($.continue()?.hasAttribute('disabled')).toBe(false);
     });
 
@@ -714,8 +716,8 @@ describe('version-submission', () => {
           m.getAttribute('heading'),
         );
       const primary = () =>
-        headings('submission-header + .messages > message-bar');
-      const secondary = () => headings('moz-details message-bar');
+        headings('submission-header + .messages > moz-message-bar');
+      const secondary = () => headings('moz-details moz-message-bar');
 
       async function uploadWith(...messages: ValidationMessage[]) {
         const count = (type: string) =>
@@ -780,7 +782,7 @@ describe('version-submission', () => {
       await expect
         .poll(() =>
           $.upload().querySelector(
-            'message-bar[heading="Bad validation error"]',
+            'moz-message-bar[heading="Bad validation error"]',
           ),
         )
         .not.toBeNull();
@@ -792,9 +794,9 @@ describe('version-submission', () => {
       );
       chooseFiles($.fileInput(), new File(['xpi'], 'my-addon.xpi'));
       await expect
-        .poll(() => $.upload().querySelector('message-bar[type="error"]'))
+        .poll(() => $.upload().querySelector('moz-message-bar[type="error"]'))
         .not.toBeNull();
-      const bar = $.upload().querySelector('message-bar');
+      const bar = $.upload().querySelector('moz-message-bar');
       expect(bar?.getAttribute('heading')).toBe('Upload failed');
       expect($.validation()).toBeNull();
     });
@@ -811,12 +813,11 @@ describe('version-submission', () => {
       async (reason, text) => {
         rejectFile($.fileInput(), reason);
         await expect
-          .poll(() => $.upload().querySelector('message-bar[type="error"]'))
+          .poll(() => $.upload().querySelector('moz-message-bar[type="error"]'))
           .not.toBeNull();
         expect(
-          $.upload()
-            .querySelector('message-bar[type="error"]')
-            ?.getAttribute('description'),
+          $.upload().querySelector('moz-message-bar[type="error"]')
+            ?.textContent,
         ).toBe(text);
         expect(api.postUpload).not.toHaveBeenCalled();
       },
@@ -892,10 +893,10 @@ describe('version-submission', () => {
 
         rejectFile(fileInput(), reason);
         await expect
-          .poll(() => $.source().querySelector('message-bar[type="error"]'))
+          .poll(() => $.source().querySelector('moz-message-bar[type="error"]'))
           .not.toBeNull();
-        const bar = $.source().querySelector('message-bar[type="error"]');
-        expect(bar?.getAttribute('description')).toBe(text);
+        const bar = $.source().querySelector('moz-message-bar[type="error"]');
+        expect(bar?.textContent).toBe(text);
         // It belongs beside the picker it's about, not under the "No" branch.
         expect(bar?.parentElement?.contains(fileInput() as Node)).toBe(true);
         expect($.continue()?.hasAttribute('disabled')).toBe(true);
@@ -907,12 +908,12 @@ describe('version-submission', () => {
       await expect.poll(() => fileInput()).toBeTruthy();
       rejectFile(fileInput(), 'type');
       await expect
-        .poll(() => $.source().querySelector('message-bar[type="error"]'))
+        .poll(() => $.source().querySelector('moz-message-bar[type="error"]'))
         .not.toBeNull();
 
       chooseFiles(fileInput(), new File(['s'], 'src.tar.gz'));
       await expect
-        .poll(() => $.source().querySelector('message-bar[type="error"]'))
+        .poll(() => $.source().querySelector('moz-message-bar[type="error"]'))
         .toBeNull();
       expect($.continue()?.hasAttribute('disabled')).toBe(false);
     });

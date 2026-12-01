@@ -329,7 +329,7 @@ describe('addon-submission of a duplicate add-on ID', () => {
     await expect
       .poll(() =>
         upload()?.querySelector(
-          'message-bar[heading="Duplicate add-on ID found."]',
+          'moz-message-bar[heading="Duplicate add-on ID found."]',
         ),
       )
       .not.toBeNull();
@@ -339,7 +339,7 @@ describe('addon-submission of a duplicate add-on ID', () => {
   it('fails validation, checked as a new add-on', async () => {
     const { $, upload } = await uploadDuplicate();
     expect(enabled($.continue())).toBe(false);
-    expect(upload().querySelector('a')).toBeNull();
+    expect(upload().querySelector('moz-button[slot="actions"]')).toBeNull();
     const { uuid } = await lastUpload();
     expect(api.fetchUpload).toHaveBeenCalledWith(uuid, undefined);
   });
@@ -351,14 +351,16 @@ describe('addon-submission of a duplicate add-on ID', () => {
       name: 'Tab Organizer',
     });
     expect(enabled($.continue())).toBe(false);
-    const a = upload().querySelector('a');
-    expect(a?.textContent).toBe(
-      'Submit this file as a new version of Tab Organizer',
+    const [submit, view] = upload().querySelectorAll(
+      'moz-button[slot="actions"]',
     );
+    expect(submit?.textContent).toBe('Submit as new version');
     const { uuid } = await lastUpload();
-    expect(a?.getAttribute('href')).toBe(
+    expect(submit?.getAttribute('href')).toBe(
       `${link('tab-organizer/versions/submit/upload')}?upload=${uuid}`,
     );
+    expect(view?.textContent).toBe('Go to Tab Organizer');
+    expect(view?.getAttribute('href')).toBe(link('tab-organizer'));
   });
 });
 

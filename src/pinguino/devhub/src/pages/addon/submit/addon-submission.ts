@@ -251,10 +251,10 @@ export class AddonSubmission extends SubmissionFlow {
       ></theme-preview>`;
     }
     return this.channel === 'listed'
-      ? html`<message-bar
+      ? html`<moz-message-bar
           slot="preview"
           heading="Generating theme preview…"
-        ></message-bar>`
+        ></moz-message-bar>`
       : nothing;
   }
 

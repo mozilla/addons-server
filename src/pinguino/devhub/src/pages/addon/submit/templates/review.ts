@@ -4,10 +4,9 @@ import { errorStatus } from '../../../../data/http';
 import { uploadVersionNotes, versionQuery } from '../../../../data/queries';
 import type { AddonDistribution } from '../../../../data/types';
 import '../../../../components/error-page';
-import { errorBar, errorMessage, SubmissionStep } from '../submission-step';
-import '../../../../foundations/components/message-bar';
 import { DISTRIBUTION } from '../../../../foundations/badges/distribution-badge';
 import { getMarkdownSupportLink } from '../../../../utils/helper';
+import { errorBar, errorMessage, SubmissionStep } from '../submission-step';
 
 type Textarea = HTMLElement & { value: string };
 
