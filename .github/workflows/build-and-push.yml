@@ -216,7 +216,7 @@ jobs:
                 (.failures | length == 0) and (.tasks | length > 0) and
                 all(.tasks[];
                   [.containers[] | select(.lastStatus == "RUNNING" and
-                    (.image | endswith("@" + $published)) and
+                    ((.image // "") | endswith("@" + $published)) and
                     (.imageDigest == $amd64 or .imageDigest == $published)) | .name] |
                   (index($name) != null and ($name == "worker" or index("caddy") != null)))'
           done
