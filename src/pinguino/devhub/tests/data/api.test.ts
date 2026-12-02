@@ -7,21 +7,26 @@ import {
   fetchAgreement,
   fetchCategories,
   fetchEulaPolicy,
+  fetchNavAddons,
   fetchProfile,
   fetchSiteStatus,
+  fetchVersions,
   formatDate,
   localized,
   mapActivity,
   mapAddon,
   patchAddon,
   patchEulaPolicy,
+  patchPreview,
   patchVersion,
+  postAddon,
   postAgreement,
   postSupport,
   postUpload,
   postVersion,
+  VERSION_PAGE_SIZE,
 } from '../../src/data/api';
-import { ADDON_STATUS, VERSION_STATUS } from '../../src/data/statuses';
+import { ADDON_STATUS } from '../../src/data/statuses';
 import { DEFAULT_VERSION } from '../helpers/fixture';
 
 function mockJson(payload: unknown) {
@@ -55,7 +60,6 @@ describe('mapAddon', () => {
       icon: 'themes',
       status: ADDON_STATUS.public,
       visibility: 'visible',
-      version: '3.2.1',
       lastUpdated: 'May 14 2025',
       previewUrl: 'https://cdn/preview.png',
     });
@@ -125,7 +129,6 @@ describe('mapAddon', () => {
       kind: 'extension',
       visibility: 'invisible',
       status: ADDON_STATUS.nominated,
-      version: '—', // no current_version
     });
   });
 
@@ -152,12 +155,12 @@ describe('mapAddon', () => {
       is_experimental: false,
       current_version: {
         ...DEFAULT_VERSION,
+        id: 7,
         version: '1.0',
         license: {
-          id: 1,
+          slug: 'MPL-2.0',
           is_custom: false,
           name: { 'en-US': 'MPL 2.0' },
-          url: null,
         },
       },
       channels: ['listed'],
@@ -175,6 +178,7 @@ describe('mapAddon', () => {
       categories: ['alerts-updates', 'tabs'],
       flags: { hasEula: true, hasPrivacyPolicy: false, experimental: false },
       license: 'MPL 2.0',
+      currentVersion: { id: 7, version: '1.0' },
       uuid: '{tab-organizer-guid}',
     });
     // Null/absent fields stay undefined rather than empty strings.
@@ -192,53 +196,24 @@ describe('mapActivity', () => {
       comments: 'Congrats!',
       date: '2025-09-02T00:00:00Z',
       user: { name: 'Add-ons Review Team' },
-      versions: [
-        {
-          version: '3.2.1',
-          channel: 'listed',
-          file: { status: 'public' },
-          reviewed: '2025-09-01T00:00:00Z',
-        },
-      ],
+      versions: [{ ...DEFAULT_VERSION, version: '3.2.1' }],
     });
 
     expect(update).toMatchObject({
       id: '42',
-      versionStatus: VERSION_STATUS.public,
-      channel: 'listed',
-      version: '3.2.1',
+      version: {
+        channel: 'listed',
+        version: '3.2.1',
+        is_disabled: false,
+        file: {
+          status: 'public',
+        },
+      },
       date: 'Sep 2 2025',
       user: 'Add-ons Review Team',
       addonName: 'My Add-on',
       addonSlug: 'my-addon',
     });
-  });
-
-  it('reports a reviewed, disabled file as rejected', () => {
-    const update = mapActivity({
-      id: 43,
-      addon: {},
-      // Title says "approved" — the old regex would have believed it.
-      title: 'Version approved',
-      versions: [
-        {
-          version: '1.0',
-          file: { status: 'disabled' },
-          reviewed: '2025-09-01T00:00:00Z',
-        },
-      ],
-    });
-    expect(update.versionStatus?.label).toBe('Rejected');
-  });
-
-  it('leaves an activity with no version unstatused', () => {
-    const update = mapActivity({
-      id: 7,
-      addon: {},
-      title: 'Add-on disabled',
-    });
-    expect(update.versionStatus).toBeUndefined();
-    expect(update.channel).toBeUndefined();
   });
 
   it('leaves the user unset when the action had none', () => {
@@ -248,14 +223,39 @@ describe('mapActivity', () => {
 
 describe('localized / formatDate', () => {
   it('falls back across localized shapes', () => {
-    expect(localized('Plain')).toBe('Plain');
-    expect(localized({ fr: 'Bonjour' })).toBe('Bonjour'); // first value, no en-US
+    expect(localized({ 'en-US': 'Hello' })).toBe('Hello');
+    expect(localized({ fr: 'Bonjour', 'en-US': null })).toBe('Bonjour'); // first value, en-US is null
+    expect(
+      localized({
+        de: 'Guten Tag',
+        fr: 'Bonjour',
+        'en-US': null,
+        _default: 'fr',
+      }),
+    ).toBe('Bonjour'); // value from _default, en-US is null
     expect(localized(undefined)).toBe('');
   });
 
   it('returns empty string for missing or invalid dates', () => {
     expect(formatDate(undefined)).toBe('');
     expect(formatDate('not-a-date')).toBe('');
+  });
+
+  // The month is rendered in the site's display locale (<html lang>), not the
+  // API data locale, and the attribute is unset in the test env.
+  it('formats the month in the site locale and tolerates an empty <html lang>', () => {
+    const iso = '2025-05-14T10:00:00Z';
+    expect(document.documentElement.lang).toBe('');
+    expect(formatDate(iso)).toBe('May 14 2025'); // empty lang => default, no throw
+
+    const original = document.documentElement.lang;
+    try {
+      document.documentElement.lang = 'de-DE';
+      const month = new Date(iso).toLocaleString('de-DE', { month: 'short' });
+      expect(formatDate(iso)).toBe(`${month} 14 2025`);
+    } finally {
+      document.documentElement.lang = original;
+    }
   });
 });
 
@@ -286,19 +286,56 @@ describe('clearTranslations', () => {
 describe('endpoints', () => {
   it('fetchAddons maps the paginated envelope through mapAddon', async () => {
     mockJson({
+      count: 2,
       results: [
         { slug: 'a', name: 'A', type: 'extension', status: 'public' },
-        { slug: 't', name: 'T', type: 'statictheme', status: 'public' },
+        { slug: 'b', name: 'B', type: 'dictionary', status: 'public' },
       ],
     });
 
-    const addons = await fetchAddons();
-    expect(addons.map((a) => a.kind)).toEqual(['extension', 'theme']);
+    const page = await fetchAddons('extension');
+    expect(page.results.map((a) => a.kind)).toEqual(['extension', 'extension']);
+    expect(page.count).toBe(2);
   });
 
-  it('fetchAddons tolerates a missing results array', async () => {
+  it('fetchAddons asks for one kind at a time', async () => {
     mockJson({});
-    expect(await fetchAddons()).toEqual([]);
+    await fetchAddons('extension');
+    expect(lastCall()[0]).toContain('type=extension%2Cdictionary%2Clanguage');
+
+    mockJson({});
+    await fetchAddons('theme');
+    expect(lastCall()[0]).toContain('type=statictheme');
+  });
+
+  // The header renders on every page, so this is paid on every navigation.
+  it('fetchNavAddons asks for only as many as the menu shows', async () => {
+    mockJson({ results: [] });
+    await fetchNavAddons(8);
+    expect(lastCall()[0]).toContain('page_size=8');
+    expect(lastCall()[0]).not.toContain('type=');
+  });
+
+  it('fetchNavAddons maps results through mapAddon', async () => {
+    mockJson({
+      results: [
+        { slug: 'a', name: 'A', type: 'statictheme', status: 'public' },
+      ],
+    });
+    expect((await fetchNavAddons(8)).map((a) => a.kind)).toEqual(['theme']);
+  });
+
+  // The API sorts ascending unless asked otherwise, so a dropped `-` silently
+  // serves the developer their stalest add-ons.
+  it('fetchAddons asks for the most recently updated first', async () => {
+    mockJson({});
+    await fetchAddons('extension');
+    expect(lastCall()[0]).toContain('sort=-last_updated%2C-id');
+  });
+
+  it('fetchAddons falls back to the page size when count is missing', async () => {
+    mockJson({});
+    expect(await fetchAddons('theme')).toEqual({ results: [], count: 0 });
   });
 
   it('fetchActivity maps the activity feed through mapActivity', async () => {
@@ -315,7 +352,7 @@ describe('endpoints', () => {
     expect(page.items).toHaveLength(1);
     expect(page.items[0]).toMatchObject({
       id: '1',
-      versionStatus: VERSION_STATUS.public,
+      version: { file: { status: 'public' } },
     });
   });
 
@@ -339,6 +376,18 @@ describe('endpoints', () => {
     // The total is the count across all pages, not this page's length.
     expect(page).toMatchObject({ total: 42 });
     expect(page.items).toHaveLength(1);
+  });
+
+  it('fetchVersions paginates the version list, reporting the total', async () => {
+    mockJson({ results: [DEFAULT_VERSION], count: 58 });
+
+    const page = await fetchVersions('my-addon', 'en-US', 2);
+
+    const [url] = vi.mocked(fetch).mock.calls[0];
+    expect(String(url)).toContain('/addons/addon/my-addon/versions/');
+    expect(String(url)).toContain('page=2');
+    expect(String(url)).toContain(`page_size=${VERSION_PAGE_SIZE}`);
+    expect(page).toEqual({ items: [DEFAULT_VERSION], total: 58 });
   });
 
   it('fetchProfile maps the id, name, picture url and site status', async () => {
@@ -556,6 +605,18 @@ describe('endpoints', () => {
       body: JSON.stringify(payload),
     });
   });
+
+  it('patchPreview wraps the caption in the active locale and targets it', async () => {
+    mockJson({});
+    await patchPreview('x', 9, 'A screenshot');
+
+    const [url, init] = lastCall();
+    expect(url).toBe('/api/v5/addons/addon/x/previews/9/?lang=en-US');
+    expect(init?.method).toBe('PATCH');
+    expect(JSON.parse(String(init?.body))).toEqual({
+      caption: { 'en-US': 'A screenshot' },
+    });
+  });
 });
 
 describe('submission endpoints', () => {
@@ -613,6 +674,32 @@ describe('submission endpoints', () => {
     expect(init).toMatchObject({
       method: 'PATCH',
       body: JSON.stringify({ is_disabled: true }),
+    });
+  });
+
+  it('postAddon wraps a custom license name/text in the active locale', async () => {
+    mockJson({
+      slug: 'x',
+      name: { 'en-US': 'X' },
+      type: 'extension',
+      status: 'public',
+      channels: ['listed'],
+      version: { id: 1 },
+    });
+    await postAddon({
+      version: {
+        upload: 'up-1',
+        custom_license: { name: 'My License', text: 'Foo' },
+      },
+    });
+
+    const [url, init] = lastCall();
+    expect(url).toBe('/api/v5/addons/addon/?lang=en-US');
+    expect(init?.method).toBe('POST');
+    const body = JSON.parse(String(init?.body));
+    expect(body.version.custom_license).toEqual({
+      name: { 'en-US': 'My License' },
+      text: { 'en-US': 'Foo' },
     });
   });
 });

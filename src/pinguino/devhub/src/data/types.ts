@@ -1,5 +1,8 @@
 import type { AddonVisibility, StatusInfo } from './statuses';
 
+// v5 always serializes translated fields as a { lang: value } object.
+export type Localized = Record<string, string | null>;
+
 export interface SiteStatus {
   readOnly: boolean;
   siteNotice: string | null;
@@ -49,7 +52,6 @@ export interface Addon {
   kind: AddonKind;
   icon: string;
   status: StatusInfo;
-  version: string;
   // Display string ("Sep 2 2025"); the API mapper formats ISO dates to this.
   lastUpdated: string;
   visibility: AddonVisibility;
@@ -91,8 +93,18 @@ export interface Addon {
     hasPrivacyPolicy?: boolean;
   };
   currentVersion?: Version;
+  latestListedVersion?: Version;
+  latestUnlistedVersion?: Version;
+  latestEnterpriseVersion?: Version;
   // Add-on specific, per-channel submission warning.
   submissionNotice?: Partial<Record<AddonDistribution, string | null>>;
+}
+
+// `count` is the author's total for that type, which outruns `results` once
+// they own more than a page of them.
+export interface AddonPage {
+  results: Addon[];
+  count: number;
 }
 
 export interface Version {
@@ -106,18 +118,29 @@ export interface Version {
     status: FileStatus;
     created?: string;
   };
-  release_notes: Record<string, string> | string | null;
+  release_notes?: Localized;
+  is_source_editable?: boolean;
   approval_notes: string;
   source: string | null;
   edit_url: string;
   is_disabled: boolean;
-  license?: {
-    id: number;
-    is_custom: boolean;
-    name: Record<string, string> | string;
-    url: string | null;
-  } | null;
+  compatibility?: Record<string, { min: string; max: string }>;
+  license?: VersionLicense | null;
   reviewed?: string | null;
+}
+
+export interface VersionLicense {
+  slug: string | null;
+  is_custom: boolean;
+  name?: Localized;
+  text?: Localized;
+}
+
+export interface VersionEdit {
+  release_notes?: string;
+  approval_notes?: string;
+  compatibility?: Record<string, { min?: string; max?: string }>;
+  is_disabled?: boolean;
 }
 
 // The subset of listing fields editable from the manage page's Listing Details
@@ -142,6 +165,19 @@ export interface AddonListingEdit {
   is_disabled?: boolean;
 }
 
+export interface AddonCreate extends AddonListingEdit {
+  version: {
+    upload: string;
+    license?: string;
+    custom_license?: { name: string; text: string };
+  };
+}
+
+export type VersionLicenseEdit = Pick<
+  AddonCreate['version'],
+  'license' | 'custom_license'
+>;
+
 // A listing category (from /addons/categories/). `type` matches the API's
 // 'extension' | 'statictheme'.
 export interface Category {
@@ -163,14 +199,17 @@ export interface EulaPolicyEdit {
   privacyPolicy?: string | null;
 }
 
+export type VersionUpdate = Pick<
+  Version,
+  'version' | 'channel' | 'file' | 'reviewed' | 'is_disabled'
+>;
+
 export interface Update {
   id: string;
   title: string;
   message: string;
-  version: string;
-  // Both absent when the entry touches no version (e.g. an add-on-level event).
-  versionStatus?: StatusInfo;
-  channel?: AddonDistribution;
+  // Null when the entry touches no version (e.g. an add-on-level event).
+  version: VersionUpdate | null;
   date: string;
   // Absent when the action had no acting user. Reviewer actions arrive already
   // anonymised by the API, so this is safe to show to the developer as-is.
@@ -185,6 +224,11 @@ export interface ActivityPage {
   total: number;
 }
 
+export interface VersionPage {
+  items: Version[];
+  total: number;
+}
+
 export interface AgreementState {
   display_name: string | null;
   has_read_developer_agreement?: boolean;
@@ -196,9 +240,16 @@ export interface AgreementAcceptState {
   display_name?: string;
 }
 
+export interface ManifestData {
+  name: string | Record<string, string> | null;
+  summary: string | Record<string, string> | null;
+  homepage: string | Record<string, string> | null;
+}
+
 export interface FileUpload {
   uuid: string;
   channel: AddonDistribution;
+  manifest_data: ManifestData | null;
   processed: boolean;
   submitted: boolean;
   url: string;

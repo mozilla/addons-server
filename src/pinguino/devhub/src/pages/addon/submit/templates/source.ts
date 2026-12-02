@@ -1,12 +1,20 @@
+import type { InputFileRejectedDetail } from '@mozilla/lit-web-components';
 import { css, html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
+import { errorStatus } from '../../../../data/http';
 import { uploadVersionSource, versionQuery } from '../../../../data/queries';
-import { errorBar, errorMessage, SubmissionStep } from '../submission-flow';
-import '../../../../components/not-found';
+import '../../../../components/error-page';
+import { emit, formatFileSize } from '../../../../utils/helper';
+import {
+  errorBar,
+  errorMessage,
+  rejectMessage,
+  SubmissionStep,
+} from '../submission-step';
 import '../../../../foundations/components/message-bar';
-import { MAX_UPLOAD_SIZE } from '../../../../base';
+import { MAX_UPLOAD_SIZE, SOURCE_EXTENSIONS } from '../../../../base';
 
-const SOURCE_EXTENSIONS = '.zip,.tar.gz,.tgz,.tar.bz2';
+const SOURCE_HINT = `Max ${formatFileSize(MAX_UPLOAD_SIZE)} · ${SOURCE_EXTENSIONS.join(', ')}`;
 
 const TRANSFORM_TOOLS = [
   'Code minifiers or obfuscators',
@@ -27,7 +35,7 @@ export class SubmitSource extends SubmissionStep {
       gap: var(--space-medium);
       padding: var(--space-large);
       border-radius: var(--border-radius-large);
-      background-color: var(--color-gray-05);
+      background-color: var(--background-color-canvas);
     }
     ul {
       display: flex;
@@ -45,7 +53,7 @@ export class SubmitSource extends SubmissionStep {
     }
     li moz-icon {
       color: var(--color-gray-40);
-      border: var(--space-xsmall) solid var(--color-gray-10);
+      border: var(--space-xsmall) solid light-dark(var(--color-gray-10), var(--color-gray-50));
       border-radius: 50%;
     }
     moz-visual-picker-item {
@@ -74,7 +82,11 @@ export class SubmitSource extends SubmissionStep {
   }
 
   async submit(): Promise<boolean> {
-    if (!this.ready || !this.versionId) return false;
+    if (!this.ready) return false;
+    if (!this.versionId) {
+      emit(this, 'source-select', { file: this.file });
+      return true;
+    }
     if (!this.file) return true;
 
     try {
@@ -89,6 +101,11 @@ export class SubmitSource extends SubmissionStep {
   private onFileChange(e: Event) {
     [this.file] = (e.target as HTMLInputElement).files ?? [];
     this.error = undefined;
+  }
+
+  private onFileReject(e: CustomEvent<InputFileRejectedDetail>) {
+    this.file = undefined;
+    this.error = rejectMessage(e.detail);
   }
 
   private renderOption(usesTools: boolean, label: string, description: string) {
@@ -110,9 +127,12 @@ export class SubmitSource extends SubmissionStep {
   }
 
   render() {
-    const version = this.#version();
-    if (version.isPending) return nothing;
-    if (version.isError) return html`<not-found></not-found>`;
+    if (this.versionId) {
+      const version = this.#version();
+      if (version.isPending) return nothing;
+      if (version.isError)
+        return html`<error-page .code=${errorStatus(version.error)}></error-page>`;
+    }
     return html`
       <submission-header
         label="Upload source code"
@@ -138,13 +158,17 @@ export class SubmitSource extends SubmissionStep {
           this.usesTools
             ? html`<moz-input-file
               name="source"
-              accept=${SOURCE_EXTENSIONS}
+              accept=${SOURCE_EXTENSIONS.join(',')}
               max-size=${MAX_UPLOAD_SIZE}
               placeholder="Drag &amp; drop your source archive, or"
               @change=${this.onFileChange}
-            ></moz-input-file>`
+              @moz-input-file:rejected=${this.onFileReject}
+            >
+              <span slot="hint">${SOURCE_HINT}</span>
+            </moz-input-file>`
             : nothing
         }
+        ${errorBar('Could not upload source', this.error)}
       </div>
 
       <div class="subsection">
@@ -162,7 +186,6 @@ export class SubmitSource extends SubmissionStep {
               ></message-bar>`
             : nothing
         }
-        ${errorBar('Upload failed', this.error)}
       </div>
     `;
   }
@@ -171,5 +194,8 @@ export class SubmitSource extends SubmissionStep {
 declare global {
   interface HTMLElementTagNameMap {
     'submit-source': SubmitSource;
+  }
+  interface HTMLElementEventMap {
+    'source-select': CustomEvent<{ file?: File }>;
   }
 }

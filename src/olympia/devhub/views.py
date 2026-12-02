@@ -609,6 +609,12 @@ def handle_upload(
 def upload(request, channel='listed', addon=None, is_standalone=False):
     channel_as_text = channel
     channel = amo.CHANNEL_CHOICES_LOOKUP[channel]
+    if (
+        is_standalone
+        and channel == amo.CHANNEL_ENTERPRISE
+        and not waffle.switch_is_active('enterprise-channel')
+    ):
+        raise http.Http404
     filedata = request.FILES['upload']
     theme_specific = django_forms.BooleanField().to_python(
         request.POST.get('theme_specific')
@@ -2024,6 +2030,9 @@ def docs(request, doc_name=None):
         'policies/agreement': ext_url(
             '/documentation/publish/firefox-add-on-distribution-agreement'
         ),
+        'policies/enterprise': ext_url(
+            '/documentation/publish/add-on-policies-for-enterprise/'
+        ),
     }
 
     if doc_name in mdn_docs:
@@ -2412,6 +2421,7 @@ def switch_pinguino(request):
     return response
 
 
+@two_factor_auth_required
 def serve_pinguino(request):
     # Serve pinguino index.html for every path under /developers/ and let the
     # client-side router handle the urls.

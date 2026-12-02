@@ -1,30 +1,57 @@
-import { html, nothing } from 'lit';
-import { customElement } from 'lit/decorators.js';
+import { html, nothing, type PropertyValues } from 'lit';
+import { customElement, property } from 'lit/decorators.js';
 import { unsafeHTML } from 'lit/directives/unsafe-html.js';
+import { SITE_URL } from '../../base';
 import {
   type Addon,
   type AddonListingEdit,
+  addonFromUpload,
   addonSourceQuery,
   categoriesQuery,
+  createVersion,
   type EulaPolicyEdit,
   eulaPolicyQuery,
   updateAddon,
   updateEulaPolicy,
+  updateVersionLicense,
+  versionQuery,
 } from '../../data';
-import { FormController, textArea, textField } from '../../foundations/form';
-import { MARKDOWN_TAGS, sanitizeHTML } from '../../utils/sanitizeHTML';
+import { localized } from '../../data/api';
+import {
+  FieldError,
+  FormController,
+  textArea,
+  textField,
+} from '../../foundations/form';
+import {
+  emit,
+  getMarkdownSupportLink,
+  navigateTo,
+  slugify,
+} from '../../utils/helper';
+import { sanitizeUserHTML } from '../../utils/sanitizeHTML';
+import {
+  customLicenseErrors,
+  type LicenseDraft,
+  licenseChanged,
+  licenseDraft,
+  licenseEdit,
+  licenseField,
+  routeVersionErrors,
+} from './license';
 import { SectionCard } from './section-card';
 
 const MAX_CATEGORIES = 3;
 
 // The edit draft: the add-on PATCH fields (API-named, so field errors land on
-// the right input) plus the EULA/privacy text, which saves via its own endpoint.
-type ListingDraft = AddonListingEdit & {
-  has_eula?: boolean;
-  eula?: string;
-  has_privacy_policy?: boolean;
-  privacy_policy?: string;
-};
+// the right input) plus the EULA/privacy text and license, which save via their own endpoints.
+type ListingDraft = AddonListingEdit &
+  LicenseDraft & {
+    has_eula?: boolean;
+    eula?: string;
+    has_privacy_policy?: boolean;
+    privacy_policy?: string;
+  };
 
 // The listing flags, shown as (read-only) checkboxes with help text so the view
 // mirrors the edit form. `key` indexes Addon['flags'].
@@ -56,10 +83,24 @@ const FLAGS = [
   },
 ] as const;
 
+const FLAG = Object.fromEntries(FLAGS.map((f) => [f.key, f])) as Record<
+  (typeof FLAGS)[number]['key'],
+  (typeof FLAGS)[number]
+>;
+
 @customElement('listing-details-card')
 export class ListingDetailsCard extends SectionCard {
+  @property({ type: Number }) versionId?: number;
+  @property() upload?: string;
+  @property({ type: Boolean, attribute: 'new-version' }) showListing = false;
+
   #form = new FormController<ListingDraft>(this);
   #categories = categoriesQuery(this);
+  #version = versionQuery(
+    this,
+    () => this.addon?.slug ?? '',
+    () => this.versionId ?? 0,
+  );
   // Policy text for the view-mode preview; only fetched when the add-on has one.
   #eula = eulaPolicyQuery(
     this,
@@ -77,6 +118,9 @@ export class ListingDetailsCard extends SectionCard {
     () => this.addon?.slug ?? '',
     () => Boolean(this.addon?.description),
   );
+  #licenseBaseline?: LicenseDraft;
+  #startedDraftKey?: string;
+  #slugSynced = true;
 
   #hasPolicy() {
     return Boolean(
@@ -88,13 +132,67 @@ export class ListingDetailsCard extends SectionCard {
     return this.#eulaSource().data ?? { eula: '', privacyPolicy: '' };
   }
 
+  get #editing() {
+    return this.editOnly || this.#form.editing;
+  }
+
+  get #creating() {
+    return Boolean(this.upload);
+  }
+
+  get #hasLicense() {
+    return this.#creating || Boolean(this.versionId);
+  }
+
+  get #isTheme() {
+    return this.addon.kind === 'theme';
+  }
+
+  get #draftKey() {
+    return this.#creating ? this.upload : this.addon.slug;
+  }
+
+  get #licenseName() {
+    return localized(this.#version().data?.license?.name) || this.addon.license;
+  }
+
+  willUpdate(changed: PropertyValues) {
+    if (changed.has('versionId')) this.#licenseBaseline = undefined;
+    if (this.editOnly && this.#draftKey !== this.#startedDraftKey) {
+      this.#startEdit();
+    }
+    if (!this.#editing) return;
+    const source = this.#source().data;
+    if (source && this.#form.value('description') === undefined) {
+      this.#form.set('description', source.description ?? '');
+    }
+    const policy = this.#eulaSource().data;
+    if (policy && this.#form.value('eula') === undefined) {
+      this.#form.set('eula', policy.eula);
+    }
+    if (policy && this.#form.value('privacy_policy') === undefined) {
+      this.#form.set('privacy_policy', policy.privacyPolicy);
+    }
+    const version = this.#version().data;
+    if (!this.#licenseBaseline && version) {
+      this.#licenseBaseline = licenseDraft(version.license);
+      if (this.#form.value('license') === undefined) {
+        for (const [key, value] of Object.entries(this.#licenseBaseline)) {
+          this.#form.set(key as keyof LicenseDraft, value);
+        }
+      }
+    }
+  }
+
   #startEdit() {
     const a = this.addon;
+    this.#startedDraftKey = this.#draftKey;
+    this.#licenseBaseline = this.#creating ? {} : undefined;
+    this.#slugSynced = !a.slug;
     this.#form.start({
       name: a.name,
-      slug: a.slug,
+      slug: a.slug || slugify(a.name),
       summary: a.summary ?? '',
-      description: this.#source().data?.description ?? '',
       homepage: a.homepageUrl ?? '',
       support_email: a.supportEmail ?? '',
       support_url: a.supportUrl ?? '',
@@ -103,8 +201,6 @@ export class ListingDetailsCard extends SectionCard {
       requires_payment: a.flags?.requiresPayment ?? false,
       has_eula: a.flags?.hasEula ?? false,
       has_privacy_policy: a.flags?.hasPrivacyPolicy ?? false,
-      eula: this.#eulaBaseline.eula,
-      privacy_policy: this.#eulaBaseline.privacyPolicy,
     });
   }
 
@@ -132,7 +228,7 @@ export class ListingDetailsCard extends SectionCard {
       cats.some((c) => !original.includes(c));
     return {
       ...(d.name !== a.name && { name: d.name }),
-      ...(d.slug !== a.slug && { slug: d.slug }),
+      ...(!this.#slugSynced && d.slug !== a.slug && { slug: d.slug }),
       ...((d.summary ?? '') !== (a.summary ?? '') && { summary: d.summary }),
       ...((d.description ?? '') !==
         (this.#source().data?.description ?? '') && {
@@ -176,32 +272,115 @@ export class ListingDetailsCard extends SectionCard {
     return Object.keys(out).length ? out : null;
   }
 
-  #save() {
-    const previousSlug = this.addon.slug;
-    return this.#form.submit(async (d) => {
-      const listing = this.#changedListing(d);
-      const eula = this.#changedEula(d);
-      if (Object.keys(listing).length) {
-        await updateAddon(this.addon.slug, listing);
+  #checkRequired(d: ListingDraft) {
+    const errors: Record<string, string> = {};
+    if (this.#creating) {
+      if (!d.name?.trim()) errors.name = 'Enter a name for your add-on.';
+      if (!d.summary?.trim()) {
+        errors.summary = 'Enter a summary of your add-on.';
       }
-      if (eula) {
-        await updateEulaPolicy(this.addon.slug, eula);
+      if (!d.categories?.length) {
+        errors.categories = 'Choose at least one category.';
       }
-      // The slug lives in the page URL, so a changed slug leaves the current
-      // URL pointing at a now-missing add-on. Point the router at the new slug
-      // (the add-on list has already refetched via updateAddon).
-      if (listing.slug && listing.slug !== previousSlug) {
-        history.pushState(
-          {},
-          '',
-          location.pathname.replace(
-            `/addon/${previousSlug}`,
-            `/addon/${listing.slug}`,
-          ),
-        );
-        dispatchEvent(new PopStateEvent('popstate'));
-      }
+      if (!d.license) errors.license = 'Choose a license for your add-on.';
+    }
+    Object.assign(errors, customLicenseErrors(d));
+    if (Object.keys(errors).length) throw new FieldError(errors);
+  }
+
+  #licenseOf(d: LicenseDraft): LicenseDraft {
+    const { license, license_name, license_text } = d;
+    return { license, license_name, license_text };
+  }
+
+  async save() {
+    let saved = false;
+    await this.#form.submit(async (d) => {
+      await (this.#creating ? this.#create(d) : this.#update(d));
+      saved = true;
     });
+    return saved;
+  }
+
+  async #create(d: ListingDraft) {
+    this.#checkRequired(d);
+    if (this.showListing) return this.#createVersion(d);
+    const { addon, version } = await addonFromUpload({
+      ...this.#changedListing(d),
+      version: { upload: this.upload ?? '', ...licenseEdit(d) },
+    }).catch((e: unknown) => {
+      throw routeVersionErrors(e, true);
+    });
+    this.#startedDraftKey = addon.slug;
+    this.#licenseBaseline = this.#licenseOf(d);
+    emit(this, 'addon-create', { addon, version });
+    const eula = this.#changedEula(d);
+    if (eula) {
+      await updateEulaPolicy(addon.slug, eula);
+    }
+  }
+
+  async #createVersion(d: ListingDraft) {
+    const previousSlug = this.addon.slug;
+    const listing = this.#changedListing(d);
+    if (Object.keys(listing).length) {
+      await updateAddon(previousSlug, listing);
+    }
+    const slug = listing.slug || previousSlug;
+    if (slug !== previousSlug) emit(this, 'addon-slug-change', { slug });
+    const version = await createVersion(
+      slug,
+      this.upload ?? '',
+      licenseEdit(d),
+    ).catch((e: unknown) => {
+      throw routeVersionErrors(e);
+    });
+    this.#startedDraftKey = slug;
+    this.#licenseBaseline = this.#licenseOf(d);
+    emit(this, 'version-create', { slug, version });
+    const eula = this.#changedEula(d);
+    if (eula) {
+      await updateEulaPolicy(slug, eula);
+    }
+  }
+
+  async #update(d: ListingDraft) {
+    const previousSlug = this.addon.slug;
+    const listing = this.#changedListing(d);
+    const eula = this.#changedEula(d);
+    const license = licenseChanged(d, this.#licenseBaseline) && licenseEdit(d);
+    const { versionId } = this;
+    if (license) this.#checkRequired(d);
+    if (Object.keys(listing).length) {
+      await updateAddon(previousSlug, listing);
+    }
+    const slug = listing.slug || previousSlug;
+    if (license && versionId) {
+      await updateVersionLicense(
+        slug,
+        versionId,
+        license.license,
+        license.custom_license,
+      ).catch((e: unknown) => {
+        throw routeVersionErrors(e);
+      });
+      this.#licenseBaseline = this.#licenseOf(d);
+    }
+    if (eula) {
+      await updateEulaPolicy(slug, eula);
+    }
+    // The slug lives in the page URL. On the edit page, point the router at
+    // the new slug; in a submission flow, the flow moves to its next step under
+    // it instead.
+    if (slug !== previousSlug) {
+      this.#startedDraftKey = slug;
+      emit(this, 'addon-slug-change', { slug });
+      if (!this.embedded) {
+        navigateTo(
+          location.pathname.replace(`/addon/${previousSlug}`, `/addon/${slug}`),
+        );
+      }
+    }
   }
 
   // Readable name for a category slug, via the fetched list (falls back to the
@@ -219,13 +398,11 @@ export class ListingDetailsCard extends SectionCard {
   }
 
   // "Add-on URL" edit: the listing-URL base shown as static text with the slug
-  // input inline beside it. The base is the add-on's listing URL minus its
-  // current slug (its last path segment), so the host/locale aren't hard-coded.
+  // input inline beside it.
   #urlField() {
     const form = this.#form;
-    const base = (this.addon.listingUrl ?? '')
-      .replace(/\/?$/, '')
-      .replace(/[^/]*$/, '');
+    // Path varies.
+    const base = `${SITE_URL}/…/`;
     return html`<div class="url-field">
       <span class="url-label">Add-on URL</span>
       <div class="url-row">
@@ -236,11 +413,28 @@ export class ListingDetailsCard extends SectionCard {
           full-width
           error=${form.fieldError('slug')}
           .value=${form.value('slug') ?? ''}
-          @input=${(e: Event) =>
-            form.set('slug', (e.target as HTMLInputElement).value)}
+          @input=${(e: Event) => {
+            this.#slugSynced = false;
+            form.set('slug', (e.target as HTMLInputElement).value);
+          }}
         ></moz-input-text>
       </div>
     </div>`;
+  }
+
+  #nameField() {
+    const form = this.#form;
+    return html`<moz-input-text
+      label="Add-on name"
+      full-width
+      error=${form.fieldError('name')}
+      .value=${form.value('name') ?? ''}
+      @input=${(e: Event) => {
+        const name = (e.target as HTMLInputElement).value;
+        form.set('name', name);
+        if (this.#slugSynced) form.set('slug', slugify(name));
+      }}
+    ></moz-input-text>`;
   }
 
   #editForm() {
@@ -248,48 +442,65 @@ export class ListingDetailsCard extends SectionCard {
     return html`
       <div class="form">
         ${this.errorBar(form.error)}
-        ${textField(form, 'name', 'Add-on name')}
+        ${this.#nameField()}
         ${this.#urlField()}
         ${textField(form, 'homepage', 'Homepage of the add-on', 'url')}
         ${textField(form, 'support_url', 'Support Website', 'url')}
         ${textField(form, 'support_email', 'Support Email', 'email')}
         ${textArea(form, 'summary', 'Summary')}
-        ${textArea(form, 'description', 'Description')}
+        <div class="syntax-support">
+          ${textArea(form, 'description', 'Description')}
+          ${getMarkdownSupportLink()}
+        </div>
         ${this.#categoriesField()}
-        <hr class="divider" />
-        <moz-checkbox
-          label="Experimental"
-          ?checked=${form.value('is_experimental')}
-          @change=${(e: Event) =>
-            form.set('is_experimental', (e.target as HTMLInputElement).checked)}
-        ></moz-checkbox>
-        <moz-checkbox
-          label="This add-on requires payment, non-free services or software, or additional hardware"
-          ?checked=${form.value('requires_payment')}
-          @change=${(e: Event) =>
-            form.set(
-              'requires_payment',
-              (e.target as HTMLInputElement).checked,
-            )}
-        ></moz-checkbox>
-        ${this.#policyField({
-          label: 'This add-on has an End-User License Agreement',
-          hasKey: 'has_eula',
-          textKey: 'eula',
-        })}
-        ${this.#policyField({
-          label: 'This add-on has a Privacy Policy',
-          hasKey: 'has_privacy_policy',
-          textKey: 'privacy_policy',
-        })}
+        ${this.#isTheme ? nothing : this.#flagFields()}
+        ${this.#licenseField()}
       </div>
     `;
+  }
+
+  #flagFields() {
+    const form = this.#form;
+    return html`
+      <hr class="divider" />
+      <moz-checkbox
+        label=${FLAG.experimental.label}
+        description=${FLAG.experimental.description}
+        ?checked=${form.value('is_experimental')}
+        @change=${(e: Event) =>
+          form.set('is_experimental', (e.target as HTMLInputElement).checked)}
+      ></moz-checkbox>
+      <moz-checkbox
+        label=${FLAG.requiresPayment.label}
+        description=${FLAG.requiresPayment.description}
+        ?checked=${form.value('requires_payment')}
+        @change=${(e: Event) =>
+          form.set('requires_payment', (e.target as HTMLInputElement).checked)}
+      ></moz-checkbox>
+      ${this.#policyField({
+        flag: FLAG.hasEula,
+        hasKey: 'has_eula',
+        textKey: 'eula',
+      })}
+      ${this.#policyField({
+        flag: FLAG.hasPrivacyPolicy,
+        hasKey: 'has_privacy_policy',
+        textKey: 'privacy_policy',
+      })}
+    `;
+  }
+
+  #licenseField() {
+    if (!this.#hasLicense) return nothing;
+    return html`<hr class="divider" />
+      ${licenseField(this.#form, this.#isTheme)}`;
   }
 
   #categoriesField() {
     const choices = this.#categoryChoices();
     const selected = this.#form.value('categories') ?? [];
     const atMax = selected.length >= MAX_CATEGORIES;
+    const error = this.#form.fieldError('categories');
     return html`<div class="cat-field">
       <p class="cat-label">Categories</p>
       <p class="cat-help">
@@ -310,12 +521,15 @@ export class ListingDetailsCard extends SectionCard {
           ></moz-checkbox>`;
         })}
       </div>
+      ${
+        error ? html`<p class="group-error" role="alert">${error}</p>` : nothing
+      }
     </div>`;
   }
 
   // A policy toggle (EULA / privacy) that reveals a textarea when checked.
   #policyField(opts: {
-    label: string;
+    flag: { label: string; description: string };
     hasKey: 'has_eula' | 'has_privacy_policy';
     textKey: 'eula' | 'privacy_policy';
   }) {
@@ -323,12 +537,22 @@ export class ListingDetailsCard extends SectionCard {
     const checked = Boolean(form.value(opts.hasKey));
     return html`<div class="policy">
       <moz-checkbox
-        label=${opts.label}
+        label=${opts.flag.label}
+        description=${opts.flag.description}
         ?checked=${checked}
         @change=${(e: Event) =>
           form.set(opts.hasKey, (e.target as HTMLInputElement).checked)}
       ></moz-checkbox>
-      ${checked ? textArea(form, opts.textKey) : nothing}
+      ${
+        checked
+          ? html`
+            <div class="syntax-support">
+              ${textArea(form, opts.textKey)}
+              ${getMarkdownSupportLink()}
+            </div>
+        `
+          : nothing
+      }
     </div>`;
   }
 
@@ -340,7 +564,7 @@ export class ListingDetailsCard extends SectionCard {
     const text = key === 'hasEula' ? data?.eula : data?.privacyPolicy;
     if (!text) return nothing;
     return html`<moz-details heading=${heading} class="policy-preview">
-      ${unsafeHTML(sanitizeHTML(text, MARKDOWN_TAGS))}
+      ${unsafeHTML(sanitizeUserHTML(text))}
     </moz-details>`;
   }
 
@@ -349,12 +573,12 @@ export class ListingDetailsCard extends SectionCard {
     return html`
       <dl>
         ${this.row('Add-on name', a.name)}
-        ${this.row('Add-on URL', this.link(a.listingUrl))}
+        ${this.row('Add-on URL', `${SITE_URL}/…/${a.slug}`)}
         ${this.row('Homepage of the add-on', this.link(a.homepageUrl))}
         ${this.row('Support Website', this.link(a.supportUrl))}
         ${this.row('Support Email', a.supportEmail)}
         ${this.row('Summary', a.summary)}
-        ${this.row('Description', unsafeHTML(sanitizeHTML(a.description, MARKDOWN_TAGS)))}
+        ${this.row('Description', unsafeHTML(sanitizeUserHTML(a.description)))}
         ${this.row(
           'Categories',
           a.categories?.length
@@ -368,7 +592,14 @@ export class ListingDetailsCard extends SectionCard {
               </div>`
             : null,
         )}
+        ${this.#hasLicense ? this.row('License', this.#licenseName) : nothing}
       </dl>
+      ${this.#isTheme ? nothing : this.#flagsView(flags)}
+    `;
+  }
+
+  #flagsView(flags: NonNullable<Addon['flags']>) {
+    return html`
       <div class="flags">
         ${FLAGS.map(
           (f) => html`<moz-checkbox
@@ -390,21 +621,18 @@ export class ListingDetailsCard extends SectionCard {
   }
 
   render() {
-    return html`<moz-card
-      appearance="outline"
-      spacing="spacious"
-      id="listing-details"
-    >
-      ${this.cardHead(
-        'listing-details',
+    return this.frame(
+      'details',
+      html`${this.cardHead(
+        'details',
         this.draftActions(
           this.#form,
           () => this.#startEdit(),
-          () => this.#save(),
+          () => this.save(),
         ),
       )}
-      ${this.#form.editing ? this.#editForm() : this.#view(this.addon)}
-    </moz-card>`;
+      ${this.#editing ? this.#editForm() : this.#view(this.addon)}`,
+    );
   }
 }
 

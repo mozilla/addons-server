@@ -1,9 +1,16 @@
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DevhubAddon } from '../../src/pages/addon/templates/devhub-addon';
 import '../../src/pages/addon/templates/devhub-addon';
 import type { Addon } from '../../src/data';
 import { ADDON_STATUS, queryClient, queryKeys } from '../../src/data';
-import { DEFAULT_VERSION, mount, settle } from '../helpers/fixture';
+import {
+  addonPageRequests,
+  DEFAULT_VERSION,
+  mount,
+  seedAddons,
+  settle,
+  stubRequests,
+} from '../helpers/fixture';
 
 const addon: Addon = {
   slug: 'ad-blocker',
@@ -11,16 +18,32 @@ const addon: Addon = {
   kind: 'extension',
   icon: 'extension',
   status: ADDON_STATUS.public,
-  version: '3.2.1',
   lastUpdated: 'Aug 18 2025',
   visibility: 'visible',
   canChangeVisibility: true,
   channels: ['listed'],
 };
 
+beforeEach(() => {
+  stubRequests(addonPageRequests('ad-blocker'));
+});
+
+// The page fetches authors and categories too; report only add-on requests.
+function mockDetail(response: object) {
+  const calls = { detail: [] as string[], list: [] as string[] };
+  const fetchMock = vi.fn(async (url: string) => {
+    const href = String(url);
+    if (/\/addons\/addon\/\?/.test(href)) calls.list.push(href);
+    else if (/\/addons\/addon\/[^/]+\/\?/.test(href)) calls.detail.push(href);
+    return response;
+  });
+  vi.stubGlobal('fetch', fetchMock);
+  return calls;
+}
+
 describe('devhub-addon', () => {
   it('defaults to the listing editor tab and renders the shell', async () => {
-    queryClient.setQueryData(queryKeys.addons, [addon]);
+    seedAddons([addon]);
     const el = await mount<DevhubAddon>('devhub-addon', { slug: 'ad-blocker' });
     await settle(el);
     const root = el.shadowRoot as ShadowRoot;
@@ -41,7 +64,7 @@ describe('devhub-addon', () => {
   });
 
   it('stubs (not the listing) for a non-edit tab', async () => {
-    queryClient.setQueryData(queryKeys.addons, [addon]);
+    seedAddons([addon]);
     const el = await mount<DevhubAddon>('devhub-addon', {
       slug: 'ad-blocker',
       tab: 'statistics',
@@ -57,10 +80,11 @@ describe('devhub-addon', () => {
   });
 
   it('renders the versions panel for the add-on on the versions tab', async () => {
-    queryClient.setQueryData(queryKeys.addons, [addon]);
-    queryClient.setQueryData(queryKeys.versions('ad-blocker'), [
-      DEFAULT_VERSION,
-    ]);
+    seedAddons([addon]);
+    queryClient.setQueryData([...queryKeys.versions('ad-blocker'), 1], {
+      items: [DEFAULT_VERSION],
+      total: 1,
+    });
     const el = await mount<DevhubAddon>('devhub-addon', {
       slug: 'ad-blocker',
       tab: 'versions',
@@ -75,7 +99,7 @@ describe('devhub-addon', () => {
   });
 
   it('stubs an unimplemented Django tab', async () => {
-    queryClient.setQueryData(queryKeys.addons, [addon]);
+    seedAddons([addon]);
     const el = await mount<DevhubAddon>('devhub-addon', {
       slug: 'ad-blocker',
       tab: 'invitation',
@@ -88,7 +112,7 @@ describe('devhub-addon', () => {
   });
 
   it('selecting a tab navigates to its sub-URL', async () => {
-    queryClient.setQueryData(queryKeys.addons, [addon]);
+    seedAddons([addon]);
     const el = await mount<DevhubAddon>('devhub-addon', { slug: 'ad-blocker' });
     await settle(el);
     const root = el.shadowRoot as ShadowRoot;
@@ -101,20 +125,133 @@ describe('devhub-addon', () => {
     expect(location.pathname).toBe('/developers/addon/ad-blocker/statistics');
   });
 
-  it('shows a not-found message when no add-on matches the slug', async () => {
-    queryClient.setQueryData(queryKeys.addons, [addon]);
+  it('fetches an add-on missing from the cached lists', async () => {
+    const calls = mockDetail({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        slug: 'hidden-gem',
+        name: { 'en-US': 'Hidden Gem' },
+        type: 'extension',
+        status: 'public',
+        channels: ['listed'],
+      }),
+    });
+    seedAddons([addon]);
+
+    const el = await mount<DevhubAddon>('devhub-addon', { slug: 'hidden-gem' });
+    await vi.waitFor(async () => {
+      await settle(el);
+      const header = (el.shadowRoot as ShadowRoot).querySelector(
+        'addon-manage-header',
+      );
+      expect((header as unknown as { addon: Addon })?.addon.name).toBe(
+        'Hidden Gem',
+      );
+    });
+    expect(calls.detail).toHaveLength(1);
+    expect(calls.detail[0]).toContain('/addons/addon/hidden-gem/');
+    expect(calls.list).toEqual([]);
+  });
+
+  it('asks for nothing when the slug is already in the cached lists', async () => {
+    const calls = mockDetail({
+      ok: true,
+      status: 200,
+      json: async () => ({}),
+    });
+    seedAddons([addon]);
+
+    const el = await mount<DevhubAddon>('devhub-addon', { slug: 'ad-blocker' });
+    await settle(el);
+
+    expect(calls.detail).toEqual([]);
+    expect(calls.list).toEqual([]);
+  });
+
+  it('shows a not-found message when the API has no such add-on either', async () => {
+    mockDetail({ ok: false, status: 404, json: async () => ({}) });
+    seedAddons([addon]);
+
     const el = await mount<DevhubAddon>('devhub-addon', { slug: 'unknown' });
+    await vi.waitFor(async () => {
+      await settle(el);
+      expect(el.shadowRoot?.textContent).toContain("couldn't find that add-on");
+    });
+    expect(el.shadowRoot?.querySelector('addon-manage-header')).toBeNull();
+  });
+});
+
+describe('devhub-addon page title', () => {
+  async function titleFor(props: Partial<DevhubAddon>): Promise<string> {
+    seedAddons([addon]);
+    const el = await mount<DevhubAddon>('devhub-addon', {
+      slug: 'ad-blocker',
+      ...props,
+    });
+    await settle(el);
+    return document.title;
+  }
+
+  it('titles the edit tab "Edit Listing details" under the add-on name', async () => {
+    expect(await titleFor({})).toBe(
+      'Edit Listing details :: Ad Blocker :: Add-ons for Firefox',
+    );
+  });
+
+  it('titles the edit tab by its active section', async () => {
+    expect(await titleFor({ tab: 'edit', section: 'authors' })).toBe(
+      'Edit Authors :: Ad Blocker :: Add-ons for Firefox',
+    );
+  });
+
+  it('passes the page parameter to the versions panel', async () => {
+    seedAddons([addon]);
+    const el = await mount<DevhubAddon>('devhub-addon', {
+      slug: 'ad-blocker',
+      tab: 'versions',
+      page: 2,
+    });
     await settle(el);
     const root = el.shadowRoot as ShadowRoot;
 
-    expect(root.querySelector('addon-manage-header')).toBeNull();
-    expect(root.textContent).toContain("couldn't find that add-on");
+    expect(root.querySelector('addon-version')?.page).toBe(2);
+  });
+
+  it('titles the versions tab', async () => {
+    queryClient.setQueryData([...queryKeys.versions('ad-blocker'), 1], {
+      items: [DEFAULT_VERSION],
+      total: 1,
+    });
+    expect(await titleFor({ tab: 'versions' })).toBe(
+      'Versions :: Ad Blocker :: Add-ons for Firefox',
+    );
+  });
+
+  it('titles the feed tab', async () => {
+    expect(await titleFor({ tab: 'feed' })).toBe(
+      'Activity & Notification :: Ad Blocker :: Add-ons for Firefox',
+    );
+  });
+
+  it('drops the page segment for a not-yet-implemented tab', async () => {
+    expect(await titleFor({ tab: 'statistics' })).toBe(
+      'Ad Blocker :: Add-ons for Firefox',
+    );
+  });
+
+  it('drops the page segment for a non-TabValue tab too (e.g. invitation)', async () => {
+    // invitation isn't a real tab, so it must behave like statistics rather
+    // than inheriting the edit title via the #activeTab fallback.
+    expect(await titleFor({ tab: 'invitation' })).toBe(
+      'Ad Blocker :: Add-ons for Firefox',
+    );
   });
 });
 
 describe('devhub-addon feed tab', () => {
   it('renders the activity feed for the add-on and page', async () => {
-    queryClient.setQueryData(queryKeys.addons, [addon]);
+    seedAddons([addon]);
     const el = await mount<DevhubAddon>('devhub-addon', {
       slug: 'ad-blocker',
       tab: 'feed',

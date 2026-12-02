@@ -2,11 +2,17 @@ import type { IconName } from '@mozilla/lit-web-components';
 import { css, html, LitElement, nothing, type TemplateResult } from 'lit';
 import { customElement } from 'lit/decorators.js';
 import { BASE, LOCALE } from '../base';
-import { type Addon, addonsQuery, profileQuery } from '../data';
+import { type Addon, navAddonsQuery, profileQuery } from '../data';
 import { panelPointer } from '../foundations/panel';
-import { ADDONS_BLOG, ADDONS_FORUM, extensionWorkshop } from '../links';
-import { switchBackPath } from '../switch-back';
+import {
+  ADDONS_BLOG,
+  ADDONS_FORUM,
+  extensionWorkshop,
+  PREVIEW_BLOG_POST,
+} from '../links';
+import { switchToClassic } from '../switch-back';
 import './devhub-account-menu';
+import './switch-back-link';
 
 interface NavItem {
   label: string;
@@ -113,6 +119,18 @@ export class DevhubHeader extends LitElement {
         padding-block: var(--space-large);
         padding-inline: var(--space-large) var(--space-xlarge);
       }
+      .start {
+        display: flex;
+        align-items: center;
+        gap: var(--space-small);
+      }
+      .preview {
+        display: flex;
+      }
+      .preview moz-badge {
+        font-size: var(--font-size-small);
+        block-size: var(--icon-size-medium);
+      }
       .brand {
         display: flex;
         align-items: center;
@@ -155,12 +173,14 @@ export class DevhubHeader extends LitElement {
         padding-inline: var(--space-small);
         font-weight: 400;
       }
-      a {
+      a,
+      ::part(link) {
         color: var(--text-color, CanvasText);
         text-decoration: none;
         font-size: var(--font-size-root);
       }
-      a:hover {
+      a:hover,
+      ::part(link):hover {
         text-decoration: underline;
       }
       /* Holds the row's height steady while the profile loads, so the bar doesn't
@@ -179,15 +199,10 @@ export class DevhubHeader extends LitElement {
   // session.
   #profile = profileQuery(this);
 
-  #addons = addonsQuery(this, () => Boolean(this.#profile().data));
-
-  // Switch to the classic devhub via the Django endpoint that flips the PINGUINO
-  // cookie; the bare href is a no-JS fallback (view defaults to the index).
-  #switchToClassic = (event: Event) => {
-    event.preventDefault();
-    const path = switchBackPath();
-    location.href = `${BASE}/switch-pinguino?path=${encodeURIComponent(path)}`;
-  };
+  // One past what the menu lists, which is how we know to offer "More".
+  #addons = navAddonsQuery(this, MAX_ADDONS + 1, () =>
+    Boolean(this.#profile().data),
+  );
 
   // Navigate to the login flow, using the current location.
   #login = (event: Event) => {
@@ -250,7 +265,7 @@ export class DevhubHeader extends LitElement {
   // same way. Sorted by name to match the classic devhub's my_addons().
   #myAddons(): NavMenu {
     const addons: Addon[] = [...(this.#addons().data ?? [])].sort((a, b) =>
-      a.name.localeCompare(b.name, LOCALE ?? undefined),
+      a.name.localeCompare(b.name, LOCALE),
     );
     const listed: NavItem[] = addons.slice(0, MAX_ADDONS).map((addon) => ({
       label: addon.name,
@@ -282,16 +297,6 @@ export class DevhubHeader extends LitElement {
     };
   }
 
-  #switchBackLink() {
-    // href carries the path for no-JS / copy / middle-click
-    return html`<a
-      rel="external"
-      href="${BASE}/switch-pinguino"
-      @click=${this.#switchToClassic}
-      >Switch back to the old Developer Hub</a
-    >`;
-  }
-
   // Every menu's sections end to end behind one trigger. Flattened rather than
   // nested so each link stays one tap away.
   #collapsedNav(menus: NavMenu[]) {
@@ -306,7 +311,7 @@ export class DevhubHeader extends LitElement {
       <moz-panel-list id="nav-collapsed" type="menu" label="Menu">
         ${this.#sections(menus.flatMap((m) => m.sections))}
         <hr />
-        <moz-panel-item @click=${this.#switchToClassic}
+        <moz-panel-item @click=${switchToClassic}
           >Switch back to the old Developer Hub</moz-panel-item
         >
       </moz-panel-list>
@@ -318,12 +323,18 @@ export class DevhubHeader extends LitElement {
     const menus = profile.data ? [this.#myAddons(), ...MENUS] : MENUS;
     return html`
       <div class="bar">
-        <a class="brand" href="${BASE}">
-          <moz-icon name="logo-firefox"></moz-icon>
-          Add-ons
-        </a>
+        <div class="start">
+          <a class="brand" href="${BASE}">
+            <moz-icon name="logo-firefox"></moz-icon>
+            Add-ons
+          </a>
+          <a class="preview" href="${PREVIEW_BLOG_POST}" target="external">
+            <moz-badge type="new">Preview</moz-badge>
+          </a>
+        </div>
         <nav class="full">
-          ${menus.map((menu) => this.#menu(menu))} ${this.#switchBackLink()}
+          ${menus.map((menu) => this.#menu(menu))}
+          <switch-back-link>Switch back to the old Developer Hub</switch-back-link>
         </nav>
         <nav class="collapsed">${this.#collapsedNav(menus)}</nav>
         <span class="account">

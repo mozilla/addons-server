@@ -1,5 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { queryClient, queryKeys, removeAddon } from '../../src/data';
+import type { Addon, AddonPage } from '../../src/data';
+import {
+  getAddon,
+  getVersion,
+  queryClient,
+  queryKeys,
+  removeAddon,
+} from '../../src/data';
+import { DEFAULT_VERSION, seedAddons } from '../helpers/fixture';
 
 function mockDelete(listAfter: unknown[]) {
   const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
@@ -31,17 +39,22 @@ describe('removeAddon', () => {
   // renders the add-on we just deleted.
   it('leaves the cached list without the deleted add-on', async () => {
     mockDelete([{ slug: 'kept', name: 'Kept', type: 'extension' }]);
-    queryClient.setQueryData(queryKeys.addons, [
-      { slug: 'doomed', name: 'Doomed' },
-      { slug: 'kept', name: 'Kept' },
-    ]);
+    seedAddons(
+      [
+        { slug: 'doomed', name: 'Doomed', kind: 'extension' },
+        { slug: 'kept', name: 'Kept', kind: 'extension' },
+      ] as Addon[],
+      { extension: 9 },
+    );
 
     await removeAddon('doomed');
 
-    const cached = queryClient.getQueryData(queryKeys.addons) as {
-      slug: string;
-    }[];
-    expect(cached.map((a) => a.slug)).toEqual(['kept']);
+    const cached = queryClient.getQueryData(
+      queryKeys.addonList('extension'),
+    ) as AddonPage;
+    expect(cached.results.map((a) => a.slug)).toEqual(['kept']);
+    // The author's total drops with it, not just the page we hold.
+    expect(cached.count).toBe(8);
   });
 
   // The dashboard names the add-on in its activity feed as well as its cards,
@@ -81,7 +94,7 @@ describe('removeAddon', () => {
 
   it('spends the delete token before touching the cache', async () => {
     const fetchMock = mockDelete([]);
-    queryClient.setQueryData(queryKeys.addons, [{ slug: 'doomed' }]);
+    seedAddons([{ slug: 'doomed', kind: 'extension' }] as Addon[]);
 
     await removeAddon('doomed');
 
@@ -96,6 +109,70 @@ describe('removeAddon', () => {
   it('keeps an empty cache empty rather than inventing a list', async () => {
     mockDelete([]);
     await removeAddon('doomed');
-    expect(queryClient.getQueryData(queryKeys.addons)).toBeUndefined();
+    expect(
+      queryClient.getQueryData(queryKeys.addonList('extension')),
+    ).toBeUndefined();
+  });
+});
+
+describe('getAddon', () => {
+  beforeEach(() => queryClient.clear());
+
+  it('fetches an add-on the one-page lists do not reach', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => ({
+        ok: true,
+        status: 200,
+        json: async () =>
+          String(url).includes('/addons/addon/hidden-gem/')
+            ? { slug: 'hidden-gem', name: { 'en-US': 'Hidden Gem' } }
+            : { results: [], count: 80 },
+      })),
+    );
+
+    expect((await getAddon('hidden-gem'))?.name).toBe('Hidden Gem');
+  });
+
+  it('resolves undefined when the API has no such add-on', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => ({
+        ok: !String(url).includes('/addons/addon/nope/'),
+        status: String(url).includes('/addons/addon/nope/') ? 404 : 200,
+        json: async () => ({ results: [] }),
+      })),
+    );
+
+    await expect(getAddon('nope')).resolves.toBeUndefined();
+  });
+});
+
+describe('getVersion', () => {
+  beforeEach(() => queryClient.clear());
+
+  it('takes the version from the loaded page without asking', async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+
+    const loaded = [{ ...DEFAULT_VERSION, id: 7 }];
+    expect(await getVersion('ad-blocker', 7, loaded)).toBe(loaded[0]);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('fetches a version older than the loaded page', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => ({
+        ok: true,
+        status: 200,
+        json: async () => ({ ...DEFAULT_VERSION, id: 3, channel: 'unlisted' }),
+      })),
+    );
+
+    const current = await getVersion('ad-blocker', 3, [
+      { ...DEFAULT_VERSION, id: 7 },
+    ]);
+    expect(current?.channel).toBe('unlisted');
   });
 });

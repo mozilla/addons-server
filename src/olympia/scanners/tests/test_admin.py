@@ -392,23 +392,26 @@ class TestScannerResultAdmin(TestCase):
             ('Show counts', '?_facets=True'),
             ('All', '?'),
             ('customs (legacy)', '?scanner=1'),
-            ('wat', '?scanner=2'),
-            ('yara', '?scanner=3'),
-            ('mad', '?scanner=4'),
+            ('wat (legacy)', '?scanner=2'),
+            ('yara (legacy)', '?scanner=3'),
+            ('mad (legacy)', '?scanner=4'),
             ('narc', '?scanner=5'),
             ('some-webhook', f'?scanner=6_{webhook.id}'),
             ('All', '?has_matched_rules=all'),
             (' With matched rules only', '?'),
             ('All', '?'),
-            ('bar (yara)', f'?matched_rules__id__exact={rule_bar.pk}'),
-            ('Pretty Hello (yara)', f'?matched_rules__id__exact={rule_hello.pk}'),
+            ('bar (yara (legacy))', f'?matched_rules__id__exact={rule_bar.pk}'),
+            (
+                'Pretty Hello (yara (legacy))',
+                f'?matched_rules__id__exact={rule_hello.pk}',
+            ),
             ('foo (narc)', f'?matched_rules__id__exact={rule_foo.pk}'),
             (
                 f'{ANNOTATIONS_RULE_NAME} (webhook)',
                 f'?matched_rules__id__exact={rule_annotations.pk}',
             ),
             (
-                f'{rule_missing_results.pretty_name} (webhook)',
+                f'{SCANNER_RESULTS_MISSING_RULE_NAME} (webhook)',
                 f'?matched_rules__id__exact={rule_missing_results.pk}',
             ),
             ('All', '?has_version=all'),
@@ -424,12 +427,12 @@ class TestScannerResultAdmin(TestCase):
 
         # Exclude rules is a form, needs a separate check.
         expected = [
-            ('bar (yara)', str(rule_bar.pk)),
-            ('Pretty Hello (yara)', str(rule_hello.pk)),
+            ('bar (yara (legacy))', str(rule_bar.pk)),
+            ('Pretty Hello (yara (legacy))', str(rule_hello.pk)),
             ('foo (narc)', str(rule_foo.pk)),
             (f'{ANNOTATIONS_RULE_NAME} (webhook)', str(rule_annotations.pk)),
             (
-                f'{rule_missing_results.pretty_name} (webhook)',
+                f'{SCANNER_RESULTS_MISSING_RULE_NAME} (webhook)',
                 str(rule_missing_results.pk),
             ),
         ]
@@ -539,7 +542,7 @@ class TestScannerResultAdmin(TestCase):
         doc = pq(response.content)
         assert doc('#result_list tbody > tr').length == 1
         assert doc('.field-formatted_matched_rules').text() == (
-            'bar (yara), hello (yara)'
+            'bar (yara (legacy)), hello (yara (legacy))'
         )
 
     def test_list_filter_results(self):
@@ -843,7 +846,7 @@ class TestScannerResultAdmin(TestCase):
 
     def test_formatted_scanner(self):
         result = ScannerResult(scanner=YARA)
-        assert self.admin.formatted_scanner(result) == 'yara'
+        assert self.admin.formatted_scanner(result) == 'yara (legacy)'
 
         event = ScannerWebhookEvent.objects.create(
             event=WEBHOOK_DURING_VALIDATION,
@@ -959,7 +962,7 @@ class TestScannerRuleAdmin(TestCase):
         select = pq(response.content)('#id_scanner')
         assert [pq(opt).text() for opt in select.children()] == [
             '---------',
-            'yara',
+            'yara (legacy)',
             'narc',
             'webhook',
         ]
@@ -991,10 +994,12 @@ class TestScannerRuleAdmin(TestCase):
         response = self.client.get(url)
         assert response.status_code == 200
         admin_form = response.context_data['adminform']
+        assert 'pretty_name' not in admin_form.fields
         assert 'description' not in admin_form.fields
         assert 'definition' not in admin_form.fields
         assert 'configuration' not in admin_form.fields
         doc = pq(response.content)
+        assert not doc('.field-pretty_name')
         assert not doc('.field-description')
         assert not doc('.field-definition')
         assert not doc('.field-configuration')
@@ -1002,23 +1007,26 @@ class TestScannerRuleAdmin(TestCase):
         response = self.client.post(
             url,
             {
-                'pretty_name': 'Bar',
                 'action': NO_ACTION,
-                'is_active': True,
+                'is_active': False,
             },
         )
         assert response.status_code == 302
         rule.reload()
-        assert rule.pretty_name == 'Bar'
+        assert not rule.is_active
 
-    def test_change_view_shows_non_empty_description_for_webhook(self):
+    def test_change_view_shows_non_empty_pretty_name_and_description_for_webhook(self):
         rule = ScannerRule.objects.create(
-            name='bar', scanner=WEBHOOK, description='Some description'
+            name='bar',
+            scanner=WEBHOOK,
+            pretty_name='Bar',
+            description='Some description',
         )
         url = reverse('admin:scanners_scannerrule_change', args=(rule.pk,))
         response = self.client.get(url)
         assert response.status_code == 200
         admin_form = response.context_data['adminform']
+        assert 'pretty_name' in admin_form.fields
         assert 'description' in admin_form.fields
         assert 'definition' not in admin_form.fields
         assert 'configuration' not in admin_form.fields
@@ -2316,7 +2324,7 @@ class FormattedMatchedRulesWithFilesAndData(TestCase):
             result, display_scanner=True
         )
         doc = pq(content)
-        assert doc('.scanner-result').text() == 'yara'
+        assert doc('.scanner-result').text() == 'yara (legacy)'
         assert doc('.scanner-result a')[0].attrib['href'] == (
             '/en-US/admin/models/scanners/scannerresult/42/change/'
         )

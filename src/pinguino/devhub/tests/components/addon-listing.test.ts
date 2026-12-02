@@ -21,6 +21,8 @@ vi.mock('../../src/data', () => {
     pendingAuthorsQuery: () => reader([]),
     eulaPolicyQuery: () => reader({ eula: '', privacyPolicy: '' }),
     addonSourceQuery: () => reader({}),
+    versionQuery: () => reader(undefined),
+    updateVersionLicense: vi.fn(async () => {}),
   };
 });
 
@@ -36,16 +38,15 @@ const base: Addon = {
   kind: 'extension',
   icon: 'extension',
   status: ADDON_STATUS.public,
-  version: '3.2.1',
   lastUpdated: 'Aug 18 2025',
   visibility: 'visible',
   canChangeVisibility: true,
   channels: ['listed'],
 };
 
-async function shell(section?: string) {
+async function shell(section?: string, addon?: Partial<Addon>) {
   const el = await mount<AddonListing>('addon-listing', {
-    addon: base,
+    addon: { ...base, ...addon },
     ...(section ? { section } : {}),
   });
   return el.shadowRoot as ShadowRoot;
@@ -63,8 +64,26 @@ describe('addon-listing', () => {
       (b) => b.getAttribute('href'),
     );
     expect(navTargets).toEqual([
-      '/developers/addon/ad-blocker/edit/listing-details',
-      '/developers/addon/ad-blocker/edit/graphic-assets',
+      '/developers/addon/ad-blocker/edit/details',
+      '/developers/addon/ad-blocker/edit/graphics',
+      '/developers/addon/ad-blocker/edit/authors',
+      '/developers/addon/ad-blocker/edit/technical-details',
+    ]);
+  });
+
+  it('renders similarly for themes, but does not show an icon nor graphics section', async () => {
+    const root = await shell(undefined, { kind: 'theme' });
+    expect(root.querySelector('listing-details-card')).not.toBeNull();
+    expect(root.querySelector('graphic-assets-card')).toBeNull();
+    expect(root.querySelector('authors-card')).toBeNull();
+    expect(root.querySelector('technical-details-card')).toBeNull();
+    expect(root.querySelector('.logo')).toBeNull();
+
+    const navTargets = [...root.querySelectorAll('moz-page-nav-button')].map(
+      (b) => b.getAttribute('href'),
+    );
+    expect(navTargets).toEqual([
+      '/developers/addon/ad-blocker/edit/details',
       '/developers/addon/ad-blocker/edit/authors',
       '/developers/addon/ad-blocker/edit/technical-details',
     ]);
@@ -83,6 +102,6 @@ describe('addon-listing', () => {
     const root = await shell('nope');
     expect(root.querySelector('listing-details-card')).not.toBeNull();
     const nav = root.querySelector('moz-page-nav') as { current?: string };
-    expect(nav.current).toBe('listing-details');
+    expect(nav.current).toBe('details');
   });
 });

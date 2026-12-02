@@ -2714,7 +2714,6 @@ class TestSurvey(TestCase):
         instance.date_responded = timezone.now() - timedelta(days=181)
         instance.save()
         response = self.client.post(self.url, follow=True)
-        print(response.content)
         assert b'Take our quick survey' in response.content
 
     @override_switch('enable_dev_experience_survey', active=False)
@@ -2724,6 +2723,72 @@ class TestSurvey(TestCase):
         self.addon = addon_factory(users=[self.user])
         response = self.client.post(self.url, follow=True)
         assert b'Take our quick survey' not in response.content
+
+    @override_flag('pinguino-switch', active=True)
+    def test_pinguino_switch_back_survey_not_shown_if_cookie_is_enabled_or_missing(
+        self,
+    ):
+        self.survey_id = amo.PINGUINO_SWITCH_BACK_SURVEY_ALCHEMER_ID
+        self.client.force_login(self.user)
+        response = self.client.get(self.url)
+        assert str(
+            amo.ACTIVE_SURVEYS[self.survey_id].callout_text
+        ) not in response.content.decode('utf-8')
+
+        self.client.cookies['PINGUINO'] = '1'
+        response = self.client.get(self.url)
+        assert str(
+            amo.ACTIVE_SURVEYS[self.survey_id].callout_text
+        ) not in response.content.decode('utf-8')
+
+    @override_flag('pinguino-switch', active=True)
+    def test_pinguino_switch_back_survey_shown_if_cookie_is_disabled(self):
+        self.survey_id = amo.PINGUINO_SWITCH_BACK_SURVEY_ALCHEMER_ID
+        self.client.force_login(self.user)
+        self.client.cookies['PINGUINO'] = '0'
+        response = self.client.get(self.url)
+        assert str(
+            amo.ACTIVE_SURVEYS[self.survey_id].callout_text
+        ) in response.content.decode('utf-8')
+
+        # Also shown on landing page
+        self.url = reverse('devhub.index')
+        response = self.client.get(self.url)
+        assert str(
+            amo.ACTIVE_SURVEYS[self.survey_id].callout_text
+        ) in response.content.decode('utf-8')
+
+    @override_flag('pinguino-switch', active=True)
+    def test_pinguino_switch_back_survey_not_shown_if_response_exists(self):
+        self.survey_id = amo.PINGUINO_SWITCH_BACK_SURVEY_ALCHEMER_ID
+        self.client.force_login(self.user)
+        self.client.cookies['PINGUINO'] = '0'
+
+        # A response to the base developer experience survey doesn't matter.
+        SurveyResponse.objects.create(
+            user=self.user, survey_id=amo.DEV_EXP_SURVEY_ALCHEMER_ID
+        )
+        response = self.client.get(self.url)
+        assert str(
+            amo.ACTIVE_SURVEYS[self.survey_id].callout_text
+        ) in response.content.decode('utf-8')
+
+        # A response to the switch back survey does.
+        SurveyResponse.objects.create(user=self.user, survey_id=self.survey_id)
+        response = self.client.get(self.url)
+        assert str(
+            amo.ACTIVE_SURVEYS[self.survey_id].callout_text
+        ) not in response.content.decode('utf-8')
+
+    def test_pinguino_switch_back_survey_not_shown_if_flag_is_off(self):
+        self.survey_id = amo.PINGUINO_SWITCH_BACK_SURVEY_ALCHEMER_ID
+        self.client.force_login(self.user)
+        # Cookie set to '0' would show the banner but the pinguino flag is off.
+        self.client.cookies['PINGUINO'] = '0'
+        response = self.client.get(self.url)
+        assert str(
+            amo.ACTIVE_SURVEYS[self.survey_id].callout_text
+        ) not in response.content.decode('utf-8')
 
 
 class TestRequestContentReview(TestCase):
@@ -3349,11 +3414,18 @@ class TestServePinguino(TestCase):
         b'</body></html>'
     )
 
-    def _request(self, path='/developers/', *, session_key=None):
+    def _request(self, path='/developers/', *, has_two_factor_authentication=True):
         # The view reads request.session.session_key; a bare RequestFactory
         # request has no session (middleware adds it), so supply one.
         request = RequestFactory().get(path)
-        request.session = mock.Mock(session_key=session_key)
+        request.user = user_factory()
+        self.initialize_session(
+            {
+                'has_two_factor_authentication': has_two_factor_authentication,
+                'fxa_auth_at': int(datetime.now().timestamp()),
+            },
+            request=request,
+        )
         return request
 
     @override_settings(DEV_MODE=True)
@@ -3412,13 +3484,18 @@ class TestServePinguino(TestCase):
             content_type='text/html',
             status=200,
         )
-        response = serve_pinguino(self._request(session_key='sess-abc'))
-        assert b'<pinguino-app token="sess-abc"></pinguino-app>' in response.content
+        request = self._request()
+        response = serve_pinguino(request)
+        assert request.session.session_key
+        assert (
+            f'<pinguino-app token="{request.session.session_key}"></pinguino-app>'
+            in str(response.content)
+        )
         assert b'INSERT_TOKEN_HERE' not in response.content
 
     @override_settings(DEV_MODE=True)
     @responses.activate
-    def test_anonymous_request_injects_empty_token(self):
+    def test_2fa_required(self):
         responses.add(
             responses.GET,
             self.dev_server_url,
@@ -3426,8 +3503,17 @@ class TestServePinguino(TestCase):
             content_type='text/html',
             status=200,
         )
-        response = serve_pinguino(self._request(session_key=None))
-        assert b'<pinguino-app token=""></pinguino-app>' in response.content
+        request = self._request(has_two_factor_authentication=False)
+        response = serve_pinguino(request)
+        assert response.status_code == 302
+        expected_url = fxa_login_url(
+            config=settings.FXA_CONFIG['default'],
+            state=request.session['fxa_state'],
+            next_path=request.path,
+            enforce_2fa=True,
+            login_hint=request.user.email,
+        )
+        self.assert3xx(response, expected_url)
 
 
 @override_flag('pinguino-switch', active=True)
@@ -3447,6 +3533,7 @@ class TestPinguinoRouting(TestCase):
             body='<pinguino-app></pinguino-app>',
             content_type='text/html',
         )
+        self.client.force_login_with_2fa(user_factory())
         self.client.cookies['PINGUINO'] = '1'
         response = self.client.get('/en-US/developers/addon/5')
         assert response.status_code == 200
@@ -3454,6 +3541,7 @@ class TestPinguinoRouting(TestCase):
         assert b'<pinguino-app>' in response.content
 
     def test_developers_routed_to_classic_devhub_without_cookie(self):
+        self.client.force_login_with_2fa(user_factory())
         response = self.client.get('/en-US/developers/')
         # No urlconf switch happened, so the classic devhub handles it - not the
         # Pinguino shell view.

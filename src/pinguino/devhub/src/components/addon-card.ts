@@ -1,8 +1,9 @@
-import { css, html, LitElement } from 'lit';
+import { css, html, LitElement, nothing } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
 import { BASE } from '../base';
-import type { Addon } from '../data';
+import { type Addon, resolveListingState } from '../data';
 import '../foundations/badges';
+import './theme-preview';
 
 @customElement('addon-card')
 export class AddonCard extends LitElement {
@@ -26,107 +27,107 @@ export class AddonCard extends LitElement {
       display: flex;
       flex-direction: column;
       gap: var(--space-small);
+      justify-content: space-between;
     }
     .top {
       display: flex;
-      align-items: center;
-      justify-content: space-between;
       gap: var(--space-small);
+      flex-grow: 2;
+    }
+    .title {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-small);
+      flex-grow: 1;
     }
     .kind {
       font-size: 0.75rem;
       color: var(--text-color-deemphasized, GrayText);
     }
-    .title {
-      display: flex;
-      align-items: center;
-      gap: var(--space-xsmall);
-    }
     .name {
       margin: 0;
+      font-size: var(--font-size-large);
       font-weight: 600;
-    }
-    .bar {
-      height: 10px;
-      border-radius: 999px;
     }
     .logo {
       width: 32px;
       height: 32px;
+      padding: 12px;
+      background: var(--background-color-canvas);
       border-radius: var(--border-radius-small, 4px);
     }
-    .preview {
-      width: 100%;
-      height: 96px;
-      object-fit: cover;
-      border-radius: var(--border-radius-medium, 8px);
+    .version {
+      vertical-align: middle;
     }
-    .meta {
+    .bottom {
+      border-top: 1px solid color-mix(in srgb, var(--color-violet-10) 50%, transparent);
+      padding-top: var(--space-medium);
+    }
+    .upcoming {
       display: flex;
       align-items: center;
       gap: var(--space-xsmall);
-      font-size: 0.85rem;
+      font-size: 0.9rem; /* --font-size-small is too small */
       color: var(--text-color-deemphasized, GrayText);
     }
-    .tags {
-      display: flex;
-      flex-wrap: wrap;
-      gap: var(--space-xsmall);
-      margin-bottom: auto;
+    .pending-review {
+      color: var(--icon-color-warning);
+    }
+    listing-status-badge::part(badge) {
+      font-size: var(--font-size-small);
+      min-block-size: 24px;
+      padding-inline: var(--space-medium);
     }
   `;
 
   render() {
     const a = this.addon;
     const isTheme = a.kind === 'theme';
+    const mostRelevantVersion =
+      a.currentVersion || a.latestUnlistedVersion || a.latestEnterpriseVersion;
+    const state = resolveListingState(a.status, a.visibility);
+
     return html`
       <moz-card appearance="outline">
         <div class="body">
           <div class="top">
-          <span class="kind">${isTheme ? 'Theme' : 'Extension'}</span>
-          <moz-button size="small" href="${BASE}/addon/${a.slug}">
-            Manage
-          </moz-button>
-        </div>
-
-        ${
-          isTheme
-            ? html`
+            ${
+              !isTheme && a.iconUrl
+                ? html`<img class="logo" src=${a.iconUrl} alt="" />`
+                : nothing
+            }
+            <div class="title">
               <h2 class="name">${a.name}</h2>
-              ${
-                a.previewUrl
-                  ? html`<img class="preview" src=${a.previewUrl} alt="" />`
-                  : html`<div class="bar" style="background: ${a.gradient};"></div>`
-              }
-            `
-            : html`
-              <div class="title">
-                ${
-                  a.iconUrl
-                    ? html`<img class="logo" src=${a.iconUrl} alt="" />`
-                    : undefined
-                }
-                <h2 class="name">${a.name}</h2>
-              </div>
-            `
-        }
+              <listing-status-badge type=${state.badge}>
+                ${state.label}
+              </listing-status-badge>
+            </div>
+            <moz-button size="small" href="${BASE}/addon/${a.slug}">
+              Manage
+            </moz-button>
+          </div>
 
-        <div class="meta">
-          <span>Status</span>
-          <moz-status-badge type=${a.status.badge}>${a.status.label}</moz-status-badge>
-        </div>
-        <div class="meta">Current version: ${a.version}</div>
-        <div class="meta">Last updated: ${a.lastUpdated}</div>
+          ${
+            mostRelevantVersion
+              ? html`<div class="middle">
+                <span class="version">Version: ${mostRelevantVersion.version}</span>
+                <distribution-badge distribution=${mostRelevantVersion.channel}></distribution-badge>
+              </div>`
+              : nothing
+          }
 
-        <div class="tags">
-          <visibility-badge visibility=${a.visibility}></visibility-badge>
-          ${a.channels?.map(
-            (channel) =>
-              html`<distribution-badge
-                distribution=${channel}
-              ></distribution-badge>`,
-          )}
-        </div>
+          <div class="bottom">
+            ${
+              isTheme
+                ? html`<theme-preview .addon=${a}></theme-preview>`
+                : html`<div class="upcoming">Upcoming version: ${
+                    a.latestListedVersion &&
+                    a.latestListedVersion.version !== a.currentVersion?.version
+                      ? html`${a.latestListedVersion?.version} <span class="pending-review">Pending review</span>`
+                      : '—'
+                  }</div>`
+            }
+          </div>
         </div>
       </moz-card>
     `;

@@ -2,23 +2,9 @@
 // JSON parsing, and error typing — endpoint functions in ./api stay one-liners.
 // Auth is the AMO session id (sent as `Authorization: Session <id>`).
 
+import { session } from './session';
+
 const BASE = import.meta.env.VITE_AMO_API_BASE ?? '/api/v5';
-
-// src/olympia/developers/views.py::serve_pinguino injects the AMO session id into
-// the html, setting the `token` attribute of the <pinguino-app> element in index.html.
-// Read it once at startup, hold it in memory for the session, and immediately strip it
-// from the DOM so other scripts (extensions, injected code) can't scrape it afterwards.
-function takeSessionToken(): string {
-  const el =
-    typeof document === 'undefined'
-      ? null
-      : document.querySelector('pinguino-app');
-  const token = el?.getAttribute('token') ?? '';
-  el?.removeAttribute('token');
-  return token && token !== 'INSERT_TOKEN_HERE' ? token : '';
-}
-
-const session = takeSessionToken();
 
 // Carries the HTTP status and any validation errors so callers can branch (a
 // future 401 interceptor) or map errors onto the inputs that caused them.
@@ -36,10 +22,32 @@ export class ApiError extends Error {
   }
 }
 
-// Parse a failed response. DRF validation errors come back as
-// { field: ["msg", …] } (plus { detail } / { non_field_errors } for general
-// ones); split the field errors out so forms can attach them to inputs, and
-// build a readable summary for anywhere that only shows a message.
+// Anything that isn't an ApiError never reached the API, so it's our fault
+// rather than a status the server chose.
+export function errorStatus(e: unknown): number {
+  return e instanceof ApiError ? e.status : 500;
+}
+
+function collectErrors(
+  value: unknown,
+  key: string,
+  out: Record<string, string[]>,
+) {
+  if (Array.isArray(value)) {
+    for (const item of value) collectErrors(item, key, out);
+  } else if (value && typeof value === 'object') {
+    for (const [name, inner] of Object.entries(value)) {
+      const general = name === 'detail' || name === 'non_field_errors';
+      collectErrors(inner, general ? key : key ? `${key}.${name}` : name, out);
+    }
+  } else if (value != null && value !== '') {
+    out[key] = [...(out[key] ?? []), String(value)];
+  }
+}
+
+// Parse a failed response: split the field errors out so forms can attach them
+// to inputs, and build a readable summary for anywhere that only shows a
+// message.
 async function parseError(res: Response): Promise<{
   message: string;
   fields: Record<string, string>;
@@ -47,18 +55,12 @@ async function parseError(res: Response): Promise<{
 }> {
   const fallback = `AMO API responded ${res.status}`;
   try {
-    const body = await res.json();
-    if (typeof body === 'string')
-      return { message: body || fallback, fields: {}, detail: body };
-    const fields: Record<string, string> = {};
-    const general: string[] = [];
-    for (const [key, value] of Object.entries(
-      body as Record<string, unknown>,
-    )) {
-      const text = Array.isArray(value) ? value.join(' ') : String(value);
-      if (key === 'detail' || key === 'non_field_errors') general.push(text);
-      else fields[key] = text;
-    }
+    const errors: Record<string, string[]> = {};
+    collectErrors(await res.json(), '', errors);
+    const { '': general = [], ...byField } = errors;
+    const fields = Object.fromEntries(
+      Object.entries(byField).map(([k, texts]) => [k, texts.join(' ')]),
+    );
     const detail = general.join(' • ');
     const message =
       [

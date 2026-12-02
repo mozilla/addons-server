@@ -2,11 +2,11 @@
 // the v5 response onto our domain types. Caching, dedup, and lifetime live in
 // the query layer (./queries), not here.
 
+import { LOCALE } from '../base';
 import { apiFetch } from './http';
 import {
   canChangeVisibility,
   resolveAddonStatus,
-  resolveVersionStatus,
   resolveVisibility,
 } from './statuses';
 import type {
@@ -15,9 +15,11 @@ import type {
   AddonAuthor,
   AddonAuthorAdd,
   AddonAuthorRole,
+  AddonCreate,
   AddonDistribution,
   AddonKind,
   AddonListingEdit,
+  AddonPage,
   AgreementAcceptState,
   AgreementState,
   Category,
@@ -25,9 +27,13 @@ import type {
   EulaPolicy,
   EulaPolicyEdit,
   FileUpload,
+  Localized,
   SiteStatus,
   Update,
   Version,
+  VersionLicenseEdit,
+  VersionPage,
+  VersionUpdate,
 } from './types';
 
 // Paginated envelope shared by the AMO v5 list endpoints.
@@ -35,9 +41,6 @@ interface Paginated<T> {
   results?: T[];
   count?: number;
 }
-
-// v5 always serializes translated fields as a { lang: value } object.
-type Localized = Record<string, string>;
 
 // AMO wraps external links as an "outgoing URL" object; its `url`/`outgoing`
 // are themselves translated. We want the plain destination URL.
@@ -73,7 +76,10 @@ interface ApiAddon {
     thumbnail_url?: string;
     caption?: Localized | null;
   }[];
-  current_version?: Version;
+  current_version?: Version | null;
+  latest_listed_version?: Version | null;
+  latest_unlisted_version?: Version | null;
+  latest_enterprise_version?: Version | null;
   channels: AddonDistribution[];
   submit_notification_warning?: Partial<
     Record<AddonDistribution, string | null>
@@ -88,12 +94,7 @@ interface ApiActivity {
   comments?: string;
   date?: string;
   user?: { name?: string } | null;
-  versions?: {
-    version?: string;
-    channel?: AddonDistribution;
-    file?: { status?: string };
-    reviewed?: string | null;
-  }[];
+  versions?: VersionUpdate[];
 }
 
 interface ApiSiteStatus {
@@ -113,12 +114,14 @@ interface ApiProfile {
   site_status?: ApiSiteStatus;
 }
 
-export function localized(
-  value: string | Record<string, string> | null | undefined,
-): string {
+export function localized(value: Localized | null | undefined): string {
   if (!value) return '';
-  if (typeof value === 'string') return value;
-  return value['en-US'] ?? Object.values(value)[0] ?? '';
+  // TODO: this logic only works when a single locale is requested with ?lang=<LOCALE>
+  // in the request. Without that, all locales are returned in a nondeterminist order,
+  // so a fallback to Addon.default_locale or DEFAULT_LOCALE is necessary.
+  return (
+    value[LOCALE] ?? value[value._default || 0] ?? Object.values(value)[0] ?? ''
+  );
 }
 
 // Resolve an AMO outgoing-URL field to its (translated) destination URL.
@@ -146,7 +149,12 @@ export function formatDate(iso: string | null | undefined): string {
   if (!iso) return '';
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return '';
-  const month = date.toLocaleString('en-US', { month: 'short' });
+  const month = date.toLocaleString(
+    document.documentElement.lang || undefined,
+    {
+      month: 'short',
+    },
+  );
   return `${month} ${date.getUTCDate()} ${date.getUTCFullYear()}`;
 }
 
@@ -160,7 +168,6 @@ export function mapAddon(a: ApiAddon): Addon {
     kind,
     icon: kind === 'theme' ? 'themes' : 'extension',
     status: resolveAddonStatus(a.status),
-    version: a.current_version?.version ?? '—',
     lastUpdated: formatDate(a.last_updated),
     visibility: resolveVisibility(a.is_disabled ?? false),
     canChangeVisibility: canChangeVisibility(a.status),
@@ -198,7 +205,10 @@ export function mapAddon(a: ApiAddon): Addon {
     },
     license: undefinedIfEmpty(localized(a.current_version?.license?.name)),
     uuid: a.guid,
-    currentVersion: a.current_version,
+    latestListedVersion: a.latest_listed_version ?? undefined,
+    latestUnlistedVersion: a.latest_unlisted_version ?? undefined,
+    latestEnterpriseVersion: a.latest_enterprise_version ?? undefined,
+    currentVersion: a.current_version ?? undefined,
     submissionNotice: a.submit_notification_warning,
   };
 }
@@ -211,13 +221,7 @@ export function mapActivity(a: ApiActivity): Update {
     id: String(a.id),
     title: a.title ?? 'Update',
     message: a.comments ?? '',
-    version: version?.version ?? '',
-    versionStatus: version?.file?.status
-      ? resolveVersionStatus(version.file.status, {
-          reviewed: version.reviewed,
-        })
-      : undefined,
-    channel: version?.channel,
+    version: version ?? null,
     date: formatDate(a.date),
     user: undefinedIfEmpty(decodeEntities(a.user?.name ?? '')),
     addonName: decodeEntities(localized(a.addon?.name)),
@@ -248,23 +252,40 @@ export async function fetchSiteStatus(): Promise<SiteStatus> {
   return mapSiteStatus(data);
 }
 
-// Lists the add-ons the authenticated session owns; no author param needed.
-export async function fetchAddons(): Promise<Addon[]> {
-  const data = await apiFetch<Paginated<ApiAddon>>(
-    '/addons/addon/?lang=en-US&page_size=50&sort=last_updated',
-  );
-  return (data.results ?? []).map(mapAddon);
+// Dictionaries and language packs are extensions to us, as they are to
+// mapAddon and to the classic devhub's dashboard.
+const KIND_TYPES: Record<AddonKind, string> = {
+  extension: 'extension,dictionary,language',
+  theme: 'statictheme',
+};
+
+// Newest activity first. The leading `-` is load-bearing: the API sorts
+// ascending by default, so dropping it buries the add-ons a developer is
+// actually working on. `last_updated` covers "added" too — the server falls
+// back to the creation date for an add-on that has never shipped a version.
+// `-id` only breaks ties, so paging can't reshuffle same-timestamp rows.
+const SORT = '-last_updated,-id';
+
+// Lists one kind of the add-ons the authenticated session owns; no author
+// param needed.
+export async function fetchAddons(kind: AddonKind): Promise<AddonPage> {
+  const params = new URLSearchParams({
+    lang: LOCALE,
+    page_size: '50',
+    sort: SORT,
+    type: KIND_TYPES[kind],
+  });
+  const data = await apiFetch<Paginated<ApiAddon>>(`/addons/addon/?${params}`);
+  const results = (data.results ?? []).map(mapAddon);
+  return { results, count: data.count ?? results.length };
 }
 
-// Builds the add-on PATCH body from the edit fields. Keys already match the
+// Builds an add-on request body from the edit fields. Keys already match the
 // API; only keys present on `edit` are sent (so callers PATCH just what
 // changed), and the translated fields are wrapped as { lang: value } objects
 // (bare strings are rejected) targeting the default locale (en-US for now).
-export async function patchAddon(
-  slug: string,
-  edit: AddonListingEdit,
-): Promise<Addon> {
-  const t = (value: string | undefined) => ({ 'en-US': value ?? '' });
+function addonBody(edit: AddonListingEdit): Record<string, unknown> {
+  const t = (value: string | undefined) => ({ [LOCALE]: value ?? '' });
   const TRANSLATED = [
     'name',
     'summary',
@@ -280,12 +301,68 @@ export async function patchAddon(
       ? t(value as string | undefined)
       : value;
   }
+  return body;
+}
 
-  const data = await apiFetch<ApiAddon>(`/addons/addon/${slug}/?lang=en-US`, {
-    method: 'PATCH',
-    body,
+// Unfiltered by type, so one request covers both kinds: the header's menu
+// needs each add-on's own kind for its icon, not a count per kind.
+export async function fetchNavAddons(limit: number): Promise<Addon[]> {
+  const params = new URLSearchParams({
+    lang: LOCALE,
+    page_size: String(limit),
+    sort: SORT,
   });
+  const data = await apiFetch<Paginated<ApiAddon>>(`/addons/addon/?${params}`);
+  return (data.results ?? []).map(mapAddon);
+}
+
+export async function patchAddon(
+  slug: string,
+  edit: AddonListingEdit,
+): Promise<Addon> {
+  const data = await apiFetch<ApiAddon>(
+    `/addons/addon/${slug}/?lang=${LOCALE}`,
+    {
+      method: 'PATCH',
+      body: addonBody(edit),
+    },
+  );
   return mapAddon(data);
+}
+
+function buildLicense(
+  license: string | undefined,
+  custom: { name: string; text: string } | undefined,
+): Record<string, unknown> {
+  if (custom) {
+    return {
+      custom_license: {
+        name: { [LOCALE]: custom.name },
+        text: { [LOCALE]: custom.text },
+      },
+    };
+  }
+  return license ? { license } : {};
+}
+
+export async function postAddon(
+  create: AddonCreate,
+): Promise<{ addon: Addon; version: Version }> {
+  const { version, ...listing } = create;
+  const data = await apiFetch<ApiAddon & { version: Version }>(
+    `/addons/addon/?lang=${LOCALE}`,
+    {
+      method: 'POST',
+      body: {
+        ...addonBody(listing),
+        version: {
+          upload: version.upload,
+          ...buildLicense(version.license, version.custom_license),
+        },
+      },
+    },
+  );
+  return { addon: mapAddon(data), version: data.version };
 }
 
 // --- Authors (ownership) ---
@@ -300,7 +377,7 @@ interface ApiAuthor {
 
 export async function fetchAuthors(slug: string): Promise<AddonAuthor[]> {
   const data = await apiFetch<ApiAuthor[]>(
-    `/addons/addon/${slug}/authors/?lang=en-US`,
+    `/addons/addon/${slug}/authors/?lang=${LOCALE}`,
   );
   return data.map((a) => ({
     userId: a.user_id,
@@ -317,7 +394,7 @@ export async function fetchPendingAuthors(
   slug: string,
 ): Promise<AddonAuthor[]> {
   const data = await apiFetch<ApiAuthor[]>(
-    `/addons/addon/${slug}/pending-authors/?lang=en-US`,
+    `/addons/addon/${slug}/pending-authors/?lang=${LOCALE}`,
   );
   return data.map((a) => ({
     userId: a.user_id,
@@ -378,10 +455,13 @@ export async function addAuthor(
 export async function uploadIcon(slug: string, file: File): Promise<Addon> {
   const form = new FormData();
   form.append('icon', file);
-  const data = await apiFetch<ApiAddon>(`/addons/addon/${slug}/?lang=en-US`, {
-    method: 'PATCH',
-    body: form,
-  });
+  const data = await apiFetch<ApiAddon>(
+    `/addons/addon/${slug}/?lang=${LOCALE}`,
+    {
+      method: 'PATCH',
+      body: form,
+    },
+  );
   return mapAddon(data);
 }
 
@@ -401,10 +481,13 @@ export async function patchPreview(
   previewId: number,
   caption: string,
 ): Promise<void> {
-  await apiFetch(`/addons/addon/${slug}/previews/${previewId}/?lang=en-US`, {
-    method: 'PATCH',
-    body: { caption: { 'en-US': caption } },
-  });
+  await apiFetch(
+    `/addons/addon/${slug}/previews/${previewId}/?lang=${LOCALE}`,
+    {
+      method: 'PATCH',
+      body: { caption: { [LOCALE]: caption } },
+    },
+  );
 }
 
 export async function deletePreview(
@@ -423,9 +506,16 @@ export async function fetchCategories(): Promise<Category[]> {
   return data.map((c) => ({ slug: c.slug, name: c.name, type: c.type }));
 }
 
+export async function fetchAddon(slug: string): Promise<Addon> {
+  const data = await apiFetch<ApiAddon>(
+    `/addons/addon/${slug}/?lang=${LOCALE}`,
+  );
+  return mapAddon(data);
+}
+
 export async function fetchAddonSource(slug: string): Promise<Addon> {
   const data = await apiFetch<ApiAddon>(
-    `/addons/addon/${slug}/?lang=en-US&show_source=true`,
+    `/addons/addon/${slug}/?lang=${LOCALE}&show_source=true`,
   );
   return mapAddon(data);
 }
@@ -440,7 +530,7 @@ export async function fetchEulaPolicy(
     eula?: Localized | null;
     privacy_policy?: Localized | null;
   }>(
-    `/addons/addon/${slug}/eula_policy/?lang=en-US${showSource ? '&show_source=true' : ''}`,
+    `/addons/addon/${slug}/eula_policy/?lang=${LOCALE}${showSource ? '&show_source=true' : ''}`,
   );
   return {
     eula: localized(data.eula ?? undefined),
@@ -459,7 +549,7 @@ export function clearTranslations(
     (locale) => !locale.startsWith('_'),
   );
   return Object.fromEntries(
-    [...new Set([...locales, 'en-US'])].map((locale) => [locale, null]),
+    [...new Set([...locales, LOCALE])].map((locale) => [locale, null]),
   );
 }
 
@@ -467,8 +557,8 @@ export async function patchEulaPolicy(
   slug: string,
   edit: EulaPolicyEdit,
 ): Promise<void> {
-  // We only ever edit en-US, so clearing needs the full locale set: fetch it
-  // without `lang` rather than trusting the en-US view of the policy.
+  // We only ever edit one locale, so clearing needs the full locale set: fetch it
+  // without `lang` rather than trusting one locales view of the policy.
   const current =
     ('eula' in edit && edit.eula == null) ||
     ('privacyPolicy' in edit && edit.privacyPolicy == null)
@@ -483,15 +573,15 @@ export async function patchEulaPolicy(
     body.eula =
       edit.eula == null
         ? clearTranslations(current?.eula)
-        : { 'en-US': edit.eula };
+        : { [LOCALE]: edit.eula };
   }
   if ('privacyPolicy' in edit) {
     body.privacy_policy =
       edit.privacyPolicy == null
         ? clearTranslations(current?.privacy_policy)
-        : { 'en-US': edit.privacyPolicy };
+        : { [LOCALE]: edit.privacyPolicy };
   }
-  await apiFetch(`/addons/addon/${slug}/eula_policy/?lang=en-US`, {
+  await apiFetch(`/addons/addon/${slug}/eula_policy/?lang=${LOCALE}`, {
     method: 'PATCH',
     body,
   });
@@ -504,14 +594,18 @@ export const ACTIVITY_PAGE_SIZE = 20;
 export async function fetchActivity(
   slug: string | undefined,
   page: number,
+  version?: number,
 ): Promise<ActivityPage> {
   const params = new URLSearchParams({
-    lang: 'en-US',
+    lang: LOCALE,
     page: String(page),
     page_size: String(ACTIVITY_PAGE_SIZE),
   });
   if (slug) {
     params.set('addon', slug);
+  }
+  if (version) {
+    params.set('version', String(version));
   }
   const data = await apiFetch<Paginated<ApiActivity>>(`/activity/?${params}`);
   return {
@@ -571,17 +665,36 @@ const versionPath = (slug: string, id?: number) => {
   return `/addons/addon/${encodeURIComponent(slug)}/versions/${id ? `${id}/` : ''}`;
 };
 
-export async function fetchVersion(slug: string, id: number): Promise<Version> {
-  return await apiFetch<Version>(versionPath(slug, id));
+export async function fetchVersion(
+  slug: string,
+  id: number,
+  showSource = false,
+): Promise<Version> {
+  return await apiFetch<Version>(
+    `${versionPath(slug, id)}${showSource ? '?show_source=true' : ''}`,
+  );
+}
+
+export async function fetchLatestVersion(
+  slug: string,
+): Promise<Version | null> {
+  const data = await apiFetch<Paginated<Version>>(
+    `${versionPath(slug)}?filter=all_with_unlisted&page_size=1`,
+  );
+  return data.results?.[0] ?? null;
 }
 
 export async function postVersion(
   slug: string,
   uploadUuid: string,
+  license: VersionLicenseEdit = {},
 ): Promise<Version> {
   return await apiFetch<Version>(versionPath(slug), {
     method: 'POST',
-    body: { upload: uploadUuid },
+    body: {
+      upload: uploadUuid,
+      ...buildLicense(license.license, license.custom_license),
+    },
   });
 }
 
@@ -596,18 +709,53 @@ export async function patchVersion(
   });
 }
 
+export const VERSION_PAGE_SIZE = 20;
+
+export async function deleteVersion(slug: string, id: number): Promise<void> {
+  await apiFetch(versionPath(slug, id), { method: 'DELETE' });
+}
+
+export async function postReviewNote(
+  slug: string,
+  id: number,
+  comments: string,
+): Promise<void> {
+  await apiFetch(`${versionPath(slug, id)}reviewnotes/`, {
+    method: 'POST',
+    body: { comments },
+  });
+}
+
+export async function fetchAppVersions(app: string): Promise<string[]> {
+  const data = await apiFetch<{ versions: string[] }>(`/applications/${app}/`);
+  return data.versions;
+}
+
 export async function fetchVersions(
   slug: string,
   lang: string,
-): Promise<Version[]> {
+  page?: number,
+): Promise<VersionPage> {
   const data = await apiFetch<Paginated<Version>>(
     `${versionPath(slug)}?${new URLSearchParams({
-      filter: 'all_without_unlisted',
+      filter: 'all_with_unlisted',
       lang,
-      page_size: '50',
+      ...(page && { page: String(page), page_size: String(VERSION_PAGE_SIZE) }),
     })}`,
   );
-  return data.results ?? [];
+  return {
+    items: data.results ?? [],
+    total: data.count ?? 0,
+  };
+}
+
+export async function patchVersionLicense(
+  slug: string,
+  id: number,
+  license: string | undefined,
+  custom?: { name: string; text: string },
+): Promise<Version> {
+  return await patchVersion(slug, id, buildLicense(license, custom));
 }
 
 // Ends the current session server-side.

@@ -3,7 +3,8 @@ import { customElement } from 'lit/decorators.js';
 import { unsafeHTML } from 'lit/directives/unsafe-html.js';
 import { addonSourceQuery, updateAddon } from '../../data';
 import { FormController, textArea } from '../../foundations/form';
-import { MARKDOWN_TAGS, sanitizeHTML } from '../../utils/sanitizeHTML';
+import { getMarkdownSupportLink } from '../../utils/helper';
+import { sanitizeUserHTML } from '../../utils/sanitizeHTML';
 import { SectionCard } from './section-card';
 
 type TechnicalDraft = { developer_comments?: string };
@@ -40,12 +41,9 @@ export class TechnicalDetailsCard extends SectionCard {
   render() {
     const a = this.addon;
     const form = this.#form;
-    return html`<moz-card
-      appearance="outline"
-      spacing="spacious"
-      id="technical-details"
-    >
-      ${this.cardHead(
+    return this.frame(
+      'technical-details',
+      html`${this.cardHead(
         'technical-details',
         this.draftActions(
           form,
@@ -57,17 +55,20 @@ export class TechnicalDetailsCard extends SectionCard {
         form.editing
           ? html`<div class="form">
             ${this.errorBar(form.error)}
-            ${textArea(form, 'developer_comments', 'Developer comments')}
+            <div class="syntax-support">
+              ${textArea(form, 'developer_comments', 'Developer comments')}
+              ${getMarkdownSupportLink()}
+            </div>
             <dl>
               ${this.row('UUID', a.uuid)} ${this.row('Whiteboard', a.whiteboard)}
             </dl>
           </div>`
           : html`<dl>
-            ${this.row('Developer comments', unsafeHTML(sanitizeHTML(a.developerComments, MARKDOWN_TAGS)))}
+            ${this.row('Developer comments', unsafeHTML(sanitizeUserHTML(a.developerComments)))}
             ${this.row('UUID', a.uuid)} ${this.row('Whiteboard', a.whiteboard)}
           </dl>`
-      }
-    </moz-card>`;
+      }`,
+    );
   }
 }
 

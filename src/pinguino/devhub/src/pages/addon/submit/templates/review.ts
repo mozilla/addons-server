@@ -1,11 +1,13 @@
 import { css, html, nothing } from 'lit';
 import { customElement, property, query, state } from 'lit/decorators.js';
+import { errorStatus } from '../../../../data/http';
 import { uploadVersionNotes, versionQuery } from '../../../../data/queries';
 import type { AddonDistribution } from '../../../../data/types';
-import { errorBar, errorMessage, SubmissionStep } from '../submission-flow';
-import '../../../../components/not-found';
+import '../../../../components/error-page';
+import { errorBar, errorMessage, SubmissionStep } from '../submission-step';
 import '../../../../foundations/components/message-bar';
 import { DISTRIBUTION } from '../../../../foundations/badges/distribution-badge';
+import { getMarkdownSupportLink } from '../../../../utils/helper';
 
 type Textarea = HTMLElement & { value: string };
 
@@ -33,12 +35,20 @@ export class ReviewSubmit extends SubmissionStep {
       flex-direction: column;
       gap: var(--space-large);
     }
+    .syntax-support {
+      display: flex;
+      flex-direction: column;
+      align-items: end;
+      gap: var(--space-xsmall);
+    }
   `,
   ];
 
   @property() slug = '';
   @property({ type: Number }) versionId?: number;
   @property() distribution!: AddonDistribution;
+  @property({ type: Boolean }) theme = false;
+  @property({ type: Boolean, attribute: 'new-addon' }) newAddon = false;
   @state() private error?: string;
 
   @query('#release-notes') private releaseNotes?: Textarea;
@@ -56,12 +66,15 @@ export class ReviewSubmit extends SubmissionStep {
 
   async submit(): Promise<boolean> {
     if (!this.versionId) return false;
+    const releaseNotes = this.releaseNotes?.value.trim();
+    const reviewerNotes = this.reviewerNotes?.value;
+    if (!releaseNotes && !reviewerNotes) return true;
     try {
       await uploadVersionNotes(
         this.slug,
         this.versionId,
-        this.releaseNotes?.value.trim(),
-        this.reviewerNotes?.value,
+        releaseNotes,
+        reviewerNotes,
       );
       return true;
     } catch (err) {
@@ -70,45 +83,25 @@ export class ReviewSubmit extends SubmissionStep {
     }
   }
 
-  render() {
-    const query = this.#version();
-    if (query.isPending) return nothing;
-    if (query.isError) return html`<not-found></not-found>`;
-    const version = query.data;
-    const packageName = version.file.url.split('/').pop() ?? '';
-    const distribution = DISTRIBUTION[this.distribution];
+  private renderNotes() {
     return html`
-      <submission-header
-        label="Review before submit"
-      ></submission-header>
-
-      <dl>
-        <div>
-          <dt>Package</dt>
-          <dd>${packageName}</dd>
-        </div>
-        <div>
-          <dt>Version number</dt>
-          <dd>${version.version}</dd>
-        </div>
-        <div>
-          <dt>Distribution</dt>
-          <dd>
-            <moz-status-badge icon-start=${distribution.icon}
-              >${distribution.label}</moz-status-badge
-            >
-          </dd>
-        </div>
-      </dl>
-
       <moz-card heading="Notes" appearance="outline">
         <div class="notes">
-          <moz-textarea
-            id="release-notes"
-            label="Release notes"
-            rows="2"
-            full-width
-          ></moz-textarea>
+          ${
+            this.newAddon
+              ? nothing
+              : html`
+              <div class="syntax-support">
+                <moz-textarea
+                  id="release-notes"
+                  label="Release notes"
+                  rows="2"
+                  full-width
+                ></moz-textarea>
+                ${getMarkdownSupportLink()}
+              </div>
+                `
+          }
           <moz-textarea
             id="reviewer-notes"
             label="Notes for reviewer"
@@ -117,6 +110,52 @@ export class ReviewSubmit extends SubmissionStep {
           ></moz-textarea>
         </div>
       </moz-card>
+    `;
+  }
+
+  render() {
+    const query = this.#version();
+    if (query.isPending) return nothing;
+    if (query.isError)
+      return html`<error-page .code=${errorStatus(query.error)}></error-page>`;
+    const version = query.data;
+    const packageName = version.file.url.split('/').pop() ?? '';
+    const distribution = DISTRIBUTION[this.distribution];
+    return html`
+      <submission-header
+        label="Review before submitting"
+      ></submission-header>
+
+      <slot name="preview"></slot>
+
+      ${
+        !(this.newAddon && this.distribution === 'listed')
+          ? html`
+          <dl>
+            <div>
+              <dt>Package</dt>
+              <dd>${packageName}</dd>
+            </div>
+            <div>
+              <dt>Version number</dt>
+              <dd>${version.version}</dd>
+            </div>
+            <div>
+              <dt>Distribution</dt>
+              <dd>
+                <moz-status-badge icon-start=${distribution.icon}
+                  >${distribution.label}</moz-status-badge
+                >
+              </dd>
+            </div>
+          </dl>
+        `
+          : nothing
+      }
+
+      ${this.theme ? nothing : this.renderNotes()}
+
+      <slot></slot>
 
       ${errorBar('Could not save notes.', this.error)}
     `;

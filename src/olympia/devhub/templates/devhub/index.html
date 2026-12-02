@@ -1,3 +1,4 @@
+{% from "devhub/includes/macros.html" import developer_survey with context %}
 {# Our new DevHub landing page represents an entirely different and new design
    which is why this page doesn't inherit any of our base templates. #}
 <!DOCTYPE html>
@@ -30,7 +31,9 @@
 
     {% block extrahead %}{% endblock %}
 
-    {% if request.user.is_authenticated %}
+    {% set user_authenticated = request.user.is_authenticated %}
+
+    {% if user_authenticated %}
       <meta name="csrf" content="{{ csrf_token }}">
     {% endif %}
 
@@ -40,12 +43,18 @@
 
     {{ vite_asset('js/preload.js') }}
   </head>
-  {% set user_authenticated = request.user.is_authenticated %}
 
   <body class="html-{{ DIR }} {{ amo.FIREFOX.short }} {% if user_authenticated %}user-signedin{% endif %} {% block bodyclass %}{% endblock %}"
         {% block bodyattrs %}{% endblock %}>
 
     {% block site_notice %}
+      {% if user_authenticated and switch_is_active('enable_dev_experience_survey') %}
+        {% if request.COOKIES.get('PINGUINO') == '0' and flag_is_active('pinguino-switch') and user.is_survey_eligible(survey_id=amo.PINGUINO_SWITCH_BACK_SURVEY_ALCHEMER_ID) %}
+          {{ developer_survey(amo.PINGUINO_SWITCH_BACK_SURVEY_ALCHEMER_ID) }}
+        {% elif user.is_survey_eligible(survey_id=amo.DEV_EXP_SURVEY_ALCHEMER_ID) %}
+          {{ developer_survey(amo.DEV_EXP_SURVEY_ALCHEMER_ID) }}
+        {% endif %}
+      {% endif %}
       {% set admin_message = get_config(amo.config_keys.SITE_NOTICE) %}
       {% if admin_message or settings.READ_ONLY %}
         <div id="site-notice">
@@ -58,6 +67,7 @@
         </div>
       {% endif %}
     {% endblock %}
+
     {% include 'devhub/new-landing/components/navigation.html' %}
 
     {% if not user_authenticated %}

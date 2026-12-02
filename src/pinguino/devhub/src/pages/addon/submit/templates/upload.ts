@@ -1,23 +1,23 @@
+import type { InputFileRejectedDetail } from '@mozilla/lit-web-components';
 import { css, html, nothing } from 'lit';
 import { customElement, property, query, state } from 'lit/decorators.js';
-import {
-  createUpload,
-  createVersion,
-  uploadQuery,
-} from '../../../../data/queries';
+import { createUpload, uploadQuery } from '../../../../data/queries';
 import type {
   AddonDistribution,
   FileUpload,
   ValidationMessage,
 } from '../../../../data/types';
+import { emit, formatFileSize } from '../../../../utils/helper';
 import {
-  emit,
   errorBar,
   errorMessage,
+  rejectMessage,
   SubmissionStep,
-} from '../submission-flow';
+} from '../submission-step';
 import '../../../../foundations/components/message-bar';
-import { MAX_UPLOAD_SIZE } from '../../../../base';
+import { MAX_UPLOAD_SIZE, PACKAGE_EXTENSIONS } from '../../../../base';
+
+const PACKAGE_HINT = `Max ${formatFileSize(MAX_UPLOAD_SIZE)} · ${PACKAGE_EXTENSIONS.join(', ')}`;
 
 @customElement('submit-upload')
 export class SubmitUpload extends SubmissionStep {
@@ -37,6 +37,9 @@ export class SubmitUpload extends SubmissionStep {
         font-size: var(--font-size-small);
         margin: var(--space-xsmall) 0 0 0;
       }
+      moz-details::part(content){
+        padding: var(--space-small) 0 0 0;
+      }
     `,
   ];
 
@@ -44,8 +47,9 @@ export class SubmitUpload extends SubmissionStep {
     clear(): void;
   };
 
-  @property() slug = '';
   @property() channel: AddonDistribution = 'listed';
+  @property({ attribute: false }) create: (uuid: string) => Promise<void> =
+    async () => {};
   @property() uuid?: string;
   @state() private uploading = false;
   @state() private uploadError?: string;
@@ -79,14 +83,20 @@ export class SubmitUpload extends SubmissionStep {
       return false;
     }
     try {
-      const version = await createVersion(this.slug, this.uuid);
-      emit(this, 'version-create', { id: version.id });
+      await this.create(this.uuid);
       return true;
     } catch (err) {
       this.input?.clear();
       this.submitError = errorMessage(err);
       return false;
     }
+  }
+
+  // Clearing fires a change, which resets the step and wipes any earlier
+  // error, so the rejection has to be recorded after that.
+  private onFileReject(e: CustomEvent<InputFileRejectedDetail>) {
+    this.input?.clear();
+    this.uploadError = rejectMessage(e.detail);
   }
 
   private async onFileChange() {
@@ -143,10 +153,39 @@ export class SubmitUpload extends SubmissionStep {
         heading="Validating..."
       ></message-bar>`;
     }
+
+    const messages = upload.validation?.messages ?? [];
+    const errors = messages.filter((m) => m.type === 'error');
+    const others = messages.filter((m) => m.type !== 'error');
+
+    // Show the first 3 if no errors.
+    const [primarySection, secondarySection] = errors.length
+      ? [errors, others]
+      : [others.slice(0, 3), others.slice(3)];
+
     return html`
       <submission-header label="Validation"></submission-header>
       <div class="messages">
-        ${upload.validation ? upload.validation.messages.map((m) => this.renderMessage(m)) : 'No errors found.'}
+        ${
+          messages.length
+            ? nothing
+            : html`<message-bar
+              type="info"
+              heading="Your add-on was validated with no errors or warnings."
+            ></message-bar>`
+        }
+        ${primarySection.map((m) => this.renderMessage(m))}
+        ${
+          secondarySection.length
+            ? html`
+            <moz-details heading="Show more">
+              <div class="messages">
+                ${secondarySection.map((m) => this.renderMessage(m))}
+              </div>
+            </moz-details>
+            `
+            : nothing
+        }
       </div>
     `;
   }
@@ -159,12 +198,15 @@ export class SubmitUpload extends SubmissionStep {
       ></submission-header>
       <moz-input-file
         name="package"
-        accept=".zip,.xpi"
+        accept=${PACKAGE_EXTENSIONS.join(',')}
         max-size=${MAX_UPLOAD_SIZE}
         placeholder="Drag &amp; drop your package, or"
         ?disabled=${this.uploading}
         @change=${this.onFileChange}
-      ></moz-input-file>
+        @moz-input-file:rejected=${this.onFileReject}
+      >
+        <span slot="hint">${PACKAGE_HINT}</span>
+      </moz-input-file>
 
       ${errorBar('Could not upload version', this.submitError)}
       ${this.renderValidation()}
@@ -177,7 +219,6 @@ declare global {
     'submit-upload': SubmitUpload;
   }
   interface HTMLElementEventMap {
-    'version-create': CustomEvent<{ id: number }>;
     'upload-change': CustomEvent<{
       upload: FileUpload | undefined;
       uploading: boolean;

@@ -17,8 +17,16 @@ const MOUNT_RE = new RegExp(
   `^(?:/(\\w{2,3}(?:-\\w{2,6})?))?/${DEVHUB_SEGMENT}(?=/|$)`,
 );
 
+export const SITE_URL = typeof location === 'undefined' ? '' : location.origin;
+
 // Mirrors settings_base.py.
 export const MAX_UPLOAD_SIZE = 200 * 1000 * 1000;
+
+// Mirrors VALID_SOURCE_EXTENSIONS in versions/models.py.
+export const SOURCE_EXTENSIONS = ['.zip', '.tar.gz', '.tgz', '.tar.bz2'];
+
+// Mirrors VALID_ADDON_FILE_EXTENSIONS in constants/base.py.
+export const PACKAGE_EXTENSIONS = ['.zip', '.xpi', '.crx'];
 
 export interface Mount {
   /** The app's base path, locale prefix included, without a trailing slash. */
@@ -54,6 +62,8 @@ const mount: Mount =
 // hard-coding the path in routes and links.
 export const BASE = mount.base;
 
-// The active locale code (e.g. "en-US"), or null if the URL had no locale
-// prefix. The app will eventually use this to drive localisation.
-export const LOCALE = mount.locale;
+export const DEFAULT_LOCALE = 'en-US';
+
+// The active locale code (e.g. "de-DE"), or DEFAULT_LOCALE if the URL had no locale
+// prefix.
+export const LOCALE = mount.locale || DEFAULT_LOCALE;

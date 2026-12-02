@@ -230,6 +230,8 @@ This endpoint allows you to fetch a specific add-on by id, slug or guid.
     :>json boolean|null is_noindexed: Whether the add-on should be indexed or not indexed for SEO. Note that the search endpoint will always return a ``null`` value.
     :>json object|null name: The add-on name (See :ref:`translated fields <api-overview-translations>`).
     :>json string last_updated: The date of the last time the add-on was updated by its author(s) (developers)
+    :>json object|null latest_enterprise_version: Object holding the latest enterprise :ref:`version <version-detail-object>` of the add-on. This field is only present if the user is listed as a author (developer) of the add-on.
+    :>json object|null latest_listed_version: Object holding the latest listed :ref:`version <version-detail-object>` of the add-on. This field is only present if the user is listed as a author (developer) of the add-on.
     :>json object|null latest_unlisted_version: Object holding the latest unlisted :ref:`version <version-detail-object>` of the add-on. This field is only present if the user has unlisted reviewer permissions, or is listed as a author (developer) of the add-on.
     :>json array previews: Array holding information about the previews for the add-on.
     :>json int previews[].id: The id for a preview.
@@ -621,6 +623,7 @@ This endpoint allows you to fetch a single version belonging to a specific add-o
     :>json string|null license.slug: The license :ref:`slug <license-list>`, for non-custom (predefined) licenses.
     :>json object|null release_notes: The release notes for this version (See :ref:`translated fields <api-overview-translations>`).
     :>json string reviewed: The date the version was reviewed at.
+    :>json boolean is_source_editable: Whether the source for this version can still be changed. This field is only present for authenticated users, for their own add-ons.
     :>json boolean is_strict_compatibility_enabled: Whether or not this version has `strictCompatibility <https://developer.mozilla.org/en-US/Add-ons/Install_Manifests#strictCompatibility>`_. set.
     :>json string|null source: The (absolute) URL to download the submitted source for this version. This field is only present for authenticated users, for their own add-ons.
     :>json string version: The version number string for the version.
@@ -746,11 +749,14 @@ or ``custom_license`` can not, so separate API calls are needed.
 Note: as form-data can not be nested as objects it's not possible to set ``source`` as part of the
 ``version`` object defined during an :ref:`Add-on create <addon-create>`.
 
+The source file must be an archive in one of the following formats, and its contents must match
+its extension: ``.zip``, ``.tar.gz``, ``.tgz``, or ``.tar.bz2``.
+
 .. http:post:: /api/v5/addons/addon/(int:addon_id|string:addon_slug|string:addon_guid)/versions/
 
     .. _version-sources-request-create:
 
-    :form source: The add-on file being uploaded, or an empty value to clear.
+    :form source: The add-on source archive being uploaded (``.zip``, ``.tar.gz``, ``.tgz``, or ``.tar.bz2``), or an empty value to clear.
     :form upload: The uuid for the xpi upload to create this version with.
     :form license: The :ref:`slug of a non-custom license <license-list>` (optional).
     :reqheader Content-Type: multipart/form-data
@@ -760,7 +766,7 @@ Note: as form-data can not be nested as objects it's not possible to set ``sourc
 
     .. _version-sources-request-edit:
 
-    :form source: The add-on file being uploaded.
+    :form source: The add-on source archive being uploaded (``.zip``, ``.tar.gz``, ``.tgz``, or ``.tar.bz2``).
     :form license: The :ref:`slug of a non-custom license <license-list>` (optional).
     :reqheader Content-Type: multipart/form-data
 
@@ -961,6 +967,10 @@ This endpoint is for fetching a single previous upload by uuid.
 
     :>json string uuid: The upload id.
     :>json string channel: The version channel, which determines its visibility on the site. Can be either ``unlisted``, ``listed``, or ``enterprise``.
+    :>json object|null manifest_data: The listing details read from the manifest, if the upload is valid.
+    :>json string|object|null manifest_data.name: The add-on name.
+    :>json string|object|null manifest_data.summary: The add-on summary.
+    :>json string|object|null manifest_data.homepage: The add-on homepage.
     :>json boolean processed: If the version has been processed by the validator.
     :>json boolean submitted: If this upload has been submitted as a new add-on or version already. An upload can only be submitted once.
     :>json string url: URL to check the status of this upload.

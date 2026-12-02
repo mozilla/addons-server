@@ -2,13 +2,8 @@ import { describe, expect, it, vi } from 'vitest';
 import type { DevhubHome } from '../../src/pages/devhub-home';
 import '../../src/pages/devhub-home';
 import type { Addon, Update } from '../../src/data';
-import {
-  ADDON_STATUS,
-  queryClient,
-  queryKeys,
-  VERSION_STATUS,
-} from '../../src/data';
-import { mount, settle } from '../helpers/fixture';
+import { ADDON_STATUS, queryClient, queryKeys } from '../../src/data';
+import { DEFAULT_VERSION, mount, seedAddons, settle } from '../helpers/fixture';
 
 // Seeded cache data is fresh, so the query controllers read it on first paint
 // without refetching.
@@ -18,7 +13,6 @@ const ext = (slug: string): Addon => ({
   kind: 'extension',
   icon: 'extension',
   status: ADDON_STATUS.public,
-  version: '1.0.0',
   lastUpdated: 'Aug 18 2025',
   visibility: 'visible',
   canChangeVisibility: true,
@@ -34,18 +28,20 @@ const update: Update = {
   id: 'u1',
   title: 'Approved',
   message: 'Congrats!',
-  version: '1.0.0',
-  versionStatus: VERSION_STATUS.public,
+  version: { ...DEFAULT_VERSION },
   addonName: 'Ad Blocker',
-  channel: 'listed',
   date: 'Sep 2 2025',
   user: 'Kate',
   addonSlug: 'a',
 };
 
-function seed(addons: Addon[], updates: Update[]) {
+function seed(
+  addons: Addon[],
+  updates: Update[],
+  counts?: Partial<Record<Addon['kind'], number>>,
+) {
   queryClient.setQueryData(queryKeys.profile, { name: 'Kate' });
-  queryClient.setQueryData(queryKeys.addons, addons);
+  seedAddons(addons, counts);
   // The dashboard feed is the all-add-ons infinite activity query (no slug); its
   // cache holds an InfiniteData of ActivityPages.
   queryClient.setQueryData(['activity', 'infinite', null], {
@@ -72,6 +68,18 @@ describe('devhub-home', () => {
     expect(root.querySelectorAll('submit-card')).toHaveLength(2); // one per group
   });
 
+  it('counts every add-on the developer owns, not just the page it holds', async () => {
+    seed([ext('a'), ext('b'), theme('t')], [], { extension: 71, theme: 12 });
+    const el = await mount<DevhubHome>('devhub-home');
+    await settle(el);
+    const root = el.shadowRoot as ShadowRoot;
+
+    const counts = [...root.querySelectorAll('.count')].map(text);
+    expect(counts).toContain('71 Extensions');
+    expect(counts).toContain('12 Themes');
+    expect(root.querySelectorAll('addon-card')).toHaveLength(3);
+  });
+
   it('shows the empty-updates illustration when the feed is empty', async () => {
     seed([ext('a')], []);
     const el = await mount<DevhubHome>('devhub-home');
@@ -89,15 +97,17 @@ describe('devhub-home', () => {
     const el = await mount<DevhubHome>('devhub-home');
     await settle(el);
     const root = el.shadowRoot as ShadowRoot;
+    const list = root.querySelector('app-infinite-list');
+    await list?.updateComplete;
 
-    expect(root.querySelectorAll('update-card')).toHaveLength(2);
+    expect(list?.shadowRoot?.querySelectorAll('update-card')).toHaveLength(2);
     expect(root.querySelector('.empty-updates')).toBeNull();
   });
 
   it('counts the server total, not just the rows loaded so far', async () => {
     // Two rows loaded, but the server reports 50 in total.
     queryClient.setQueryData(queryKeys.profile, { name: 'Kate' });
-    queryClient.setQueryData(queryKeys.addons, [ext('a')]);
+    seedAddons([ext('a')]);
     queryClient.setQueryData(['activity', 'infinite', null], {
       pages: [{ items: [update, { ...update, id: 'u2' }], total: 50 }],
       pageParams: [1],
@@ -109,12 +119,12 @@ describe('devhub-home', () => {
     expect(text(root.querySelector('.feed .count'))).toBe('50 Updates');
   });
 
-  // The feed is virtualized infinite scroll: as the last loaded rows come into
-  // view it pulls the next page, provided the server has more.
-  it('fetches the next page when the end of the feed scrolls into view', async () => {
+  // The feed is an app-infinite-list, which asks for more as its last loaded
+  // rows come into view (covered by its own tests); the page fetches it.
+  it('fetches the next page when the list asks for more', async () => {
     // One page loaded, but the server reports more rows than are loaded.
     queryClient.setQueryData(queryKeys.profile, { name: 'Kate' });
-    queryClient.setQueryData(queryKeys.addons, [ext('a')]);
+    seedAddons([ext('a')]);
     queryClient.setQueryData(['activity', 'infinite', null], {
       pages: [{ items: [update], total: 2 }],
       pageParams: [1],
@@ -128,10 +138,9 @@ describe('devhub-home', () => {
     await settle(el);
     const root = el.shadowRoot as ShadowRoot;
 
-    const event = new Event('visibilityChanged');
-    // Last visible row is the final loaded one, so the threshold is crossed.
-    (event as Event & { last: number }).last = 0;
-    root.querySelector('lit-virtualizer')?.dispatchEvent(event);
+    const list = root.querySelector('app-infinite-list');
+    expect(list?.hasMore).toBe(true);
+    list?.dispatchEvent(new Event('load-more'));
 
     await settle(el);
     const fetchedPage2 = fetchMock.mock.calls.some(([url]) =>
@@ -143,7 +152,7 @@ describe('devhub-home', () => {
   it('does not page past the last entry', async () => {
     // Everything the server has is already loaded: total matches the row count.
     queryClient.setQueryData(queryKeys.profile, { name: 'Kate' });
-    queryClient.setQueryData(queryKeys.addons, [ext('a')]);
+    seedAddons([ext('a')]);
     queryClient.setQueryData(['activity', 'infinite', null], {
       pages: [{ items: [update], total: 1 }],
       pageParams: [1],
@@ -157,23 +166,17 @@ describe('devhub-home', () => {
     await settle(el);
     const root = el.shadowRoot as ShadowRoot;
 
-    const event = new Event('visibilityChanged');
-    (event as Event & { last: number }).last = 0;
-    root.querySelector('lit-virtualizer')?.dispatchEvent(event);
-
-    await settle(el);
+    expect(root.querySelector('app-infinite-list')?.hasMore).toBe(false);
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it('greets the signed-in developer by name in the header', async () => {
+  it('renders the home banner at the top of the dashboard', async () => {
     seed([ext('a')], []);
     const el = await mount<DevhubHome>('devhub-home');
     await settle(el);
     const root = el.shadowRoot as ShadowRoot;
 
-    expect(root.querySelector('moz-page-header')?.getAttribute('heading')).toBe(
-      'Welcome to the Developer Hub, Kate',
-    );
+    expect(root.querySelector('devhub-home-banner')).not.toBeNull();
   });
 
   it('shows only the submit card in an empty group', async () => {

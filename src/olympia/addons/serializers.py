@@ -483,6 +483,7 @@ class DeveloperVersionSerializer(VersionSerializer):
         validators=(CreateOnlyValidator(),),
     )
     release_notes = SourceTranslationSerializerField(required=False)
+    is_source_editable = serializers.SerializerMethodField()
 
     class Meta:
         model = Version
@@ -500,6 +501,7 @@ class DeveloperVersionSerializer(VersionSerializer):
             'edit_url',
             'file',
             'is_disabled',
+            'is_source_editable',
             'is_strict_compatibility_enabled',
             'license',
             'release_notes',
@@ -528,6 +530,10 @@ class DeveloperVersionSerializer(VersionSerializer):
         for name in fields:
             fields[name].read_only = name in self.Meta.read_only_fields
         return fields
+
+    def get_is_source_editable(self, instance):
+        # Mirrors ReviewedSourceFileValidator.
+        return not instance.human_review_date or bool(instance.pending_rejection)
 
     def to_representation(self, instance):
         # SourceFileField needs the version id to build the url.
@@ -820,6 +826,7 @@ class SimpleDeveloperVersionSerializer(DeveloperVersionSerializer):
         fields = (
             'id',
             'approval_notes',
+            'channel',
             'compatibility',
             'edit_url',
             'file',
@@ -1345,6 +1352,10 @@ class AddonSerializer(AMOModelSerializer):
     def _save_icon(self, uploaded_icon):
         # This is only used during update. For create it's impossible to send the icon
         # as formdata while also sending json for `version`.
+
+        if self.instance.type == amo.ADDON_STATICTHEME:
+            raise exceptions.ValidationError(gettext('Themes do not support icons.'))
+
         if uploaded_icon:
             original = self.instance.get_icon_path('original')
 
@@ -1478,14 +1489,18 @@ class DeveloperAddonSerializer(AddonSerializer):
     current_version = SimpleDeveloperVersionSerializer(read_only=True)
     description = SourceTranslationSerializerField(required=False)
     developer_comments = SourceTranslationSerializerField(required=False)
+    latest_listed_version = SimpleDeveloperVersionSerializer(read_only=True)
     latest_unlisted_version = SimpleDeveloperVersionSerializer(read_only=True)
+    latest_enterprise_version = SimpleDeveloperVersionSerializer(read_only=True)
     channels = serializers.SerializerMethodField()
     submit_notification_warning = serializers.SerializerMethodField()
 
     class Meta(AddonSerializer.Meta):
         fields = AddonSerializer.Meta.fields + (
             'channels',
+            'latest_listed_version',
             'latest_unlisted_version',
+            'latest_enterprise_version',
             'submit_notification_warning',
         )
         read_only_fields = tuple(

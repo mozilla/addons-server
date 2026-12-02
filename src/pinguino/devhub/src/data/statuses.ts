@@ -1,3 +1,5 @@
+import type { Addon } from './types';
+
 // AMO serializes `addon.status` and `version.file.status` through one map
 // (amo.STATUS_CHOICES_API), so the strings share a namespace although each
 // field only uses the subset documented in docs/topics/api/addons.rst.
@@ -69,9 +71,12 @@ export function resolveVersionStatus(
   if (isDisabled) {
     return { label: 'Deactivated by developer', badge: 'warning' };
   }
+  // If we've reached this point, the version is in disabled status, so it
+  // either has been Rejected following a review, or automatically Deactivated
+  // by Mozilla.
   return reviewed
     ? { label: 'Rejected', badge: 'critical' }
-    : VERSION_STATUS.unreviewed;
+    : VERSION_STATUS.disabled;
 }
 
 export type AddonVisibility = 'visible' | 'invisible';
@@ -105,4 +110,25 @@ export function resolveListingState(
 // (devhub/includes/listing_visibility.html)
 export function canChangeVisibility(status: string | undefined): boolean {
   return status !== 'disabled' && status !== 'deleted';
+}
+
+export function canSubmitListed(addon: Addon): boolean {
+  const { status } = addon;
+  if (
+    addon.visibility === 'invisible' ||
+    status === ADDON_STATUS.disabled ||
+    status === ADDON_STATUS.deleted ||
+    status === ADDON_STATUS.rejected
+  ) {
+    return false;
+  }
+  return !hasIncompleteListing(addon);
+}
+
+export function hasIncompleteListing(addon: Addon): boolean {
+  return (
+    addon.status === ADDON_STATUS.incomplete &&
+    !!addon.channels?.includes('listed') &&
+    !(addon.name && addon.summary && addon.categories?.length)
+  );
 }
