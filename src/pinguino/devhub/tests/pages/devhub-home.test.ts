@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { DevhubHome } from '../../src/pages/devhub-home';
 import '../../src/pages/devhub-home';
-import type { Addon, Update } from '../../src/data';
+import type { Addon, AddonKind, Update } from '../../src/data';
 import { ADDON_STATUS, queryClient, queryKeys } from '../../src/data';
 import { DEFAULT_VERSION, mount, seedAddons, settle } from '../helpers/fixture';
 
@@ -10,7 +10,7 @@ import { DEFAULT_VERSION, mount, seedAddons, settle } from '../helpers/fixture';
 const ext = (slug: string): Addon => ({
   slug,
   name: slug,
-  kind: 'extension',
+  type: 'extension',
   icon: 'extension',
   status: ADDON_STATUS.public,
   lastUpdated: 'Aug 18 2025',
@@ -20,7 +20,7 @@ const ext = (slug: string): Addon => ({
 });
 const theme = (slug: string): Addon => ({
   ...ext(slug),
-  kind: 'theme',
+  type: 'statictheme',
   icon: 'themes',
 });
 
@@ -38,7 +38,7 @@ const update: Update = {
 function seed(
   addons: Addon[],
   updates: Update[],
-  counts?: Partial<Record<Addon['kind'], number>>,
+  counts?: Partial<Record<AddonKind, number>>,
 ) {
   queryClient.setQueryData(queryKeys.profile, { name: 'Kate' });
   seedAddons(addons, counts);

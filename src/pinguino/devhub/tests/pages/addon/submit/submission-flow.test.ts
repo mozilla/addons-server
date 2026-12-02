@@ -13,12 +13,21 @@ import type {
   Addon,
   AddonDistribution,
   FileUpload,
+  ManifestData,
   ValidationMessage,
   Version,
 } from '../../../../src/data/types';
 import type { SubmitListing } from '../../../../src/pages/addon/submit/templates/listing';
 import '../../../../src/pages/addon/versions/submit/main';
-import { DEFAULT_VERSION, mount, settle } from '../../../helpers/fixture';
+import {
+  chooseFiles,
+  DEFAULT_VERSION,
+  makeManifest,
+  makeUpload,
+  mount,
+  settle,
+  stubInput,
+} from '../../../helpers/fixture';
 
 vi.mock('../../../../src/data/api');
 
@@ -69,7 +78,7 @@ const VERSION: Version = {
 const ADDON: Addon = {
   slug: 'my-addon',
   name: 'My add-on',
-  kind: 'extension',
+  type: 'extension',
   icon: 'extension',
   status: ADDON_STATUS.public,
   lastUpdated: '',
@@ -79,19 +88,6 @@ const ADDON: Addon = {
   summary: 'Does things',
   categories: ['tabs'],
 };
-
-const makeUpload = (args: Partial<FileUpload> = {}): FileUpload => ({
-  uuid: crypto.randomUUID(),
-  channel: 'listed',
-  manifest_data: null,
-  processed: true,
-  submitted: false,
-  url: '',
-  valid: true,
-  validation: null,
-  version: '1.0.0',
-  ...args,
-});
 
 // The submit notice only reads the add-on's per-channel submissionNotice, so a
 // slug + that map is enough; the rest of Addon is irrelevant here.
@@ -149,30 +145,6 @@ async function mountFlow(path: string) {
     .toBeTruthy();
   await settle(el);
   return ui(el);
-}
-
-// moz-input-file isn't registered here. clear() has to report a change like
-// the real control's does, or the steps never see the selection drop.
-type StubInput = Element & { files: File[]; clear(): void };
-
-function stubInput(input: Element | null): StubInput {
-  if (!input) throw new Error('expected moz-input-file in the DOM');
-  const stub = input as StubInput;
-  if (typeof stub.clear !== 'function') {
-    stub.files = [];
-    stub.clear = () => {
-      if (!stub.files.length) return;
-      stub.files = [];
-      stub.dispatchEvent(new Event('change'));
-    };
-  }
-  return stub;
-}
-
-function chooseFiles(input: Element | null, ...files: File[]) {
-  const stub = stubInput(input);
-  stub.files = files;
-  stub.dispatchEvent(new Event('change'));
 }
 
 function rejectFile(input: Element | null, reason: 'type' | 'size') {
@@ -317,7 +289,9 @@ describe('version-submission', () => {
         .toBe(false);
       $.continue()?.click();
       await expect.poll(() => $.source()).toBeTruthy();
-      expect(api.postVersion).toHaveBeenLastCalledWith('my-addon', valid.uuid);
+      expect(api.postVersion).toHaveBeenLastCalledWith('my-addon', valid.uuid, {
+        compatibility: undefined,
+      });
       expect($.submit()?.hasAttribute('disabled')).toBe(true);
 
       // Uploading source code patches the version.
@@ -557,6 +531,140 @@ describe('version-submission', () => {
     });
   });
 
+  describe('compatibility', () => {
+    const upload = (manifest: Partial<ManifestData> = {}) =>
+      makeUpload({
+        channel: 'unlisted',
+        manifest_data: makeManifest(manifest),
+      });
+
+    // An unlisted latest version keeps the flow unlisted, so Continue on the
+    // validation step creates the version.
+    function latestCompatibleWith(...apps: string[]) {
+      vi.mocked(api.fetchVersions).mockResolvedValue({
+        items: [
+          {
+            ...VERSION,
+            channel: 'unlisted',
+            compatibility: Object.fromEntries(
+              apps.map((app) => [app, { min: '60.0', max: '*' }]),
+            ),
+          },
+        ],
+        total: 1,
+      });
+    }
+
+    async function uploadFile(file: FileUpload) {
+      vi.mocked(api.postUpload).mockResolvedValue(file);
+      const $ = await mountFlow('upload');
+      chooseFiles($.fileInput(), new File(['xpi'], 'my-addon.xpi'));
+      await expect.poll(() => $.validation()).not.toBeNull();
+      return $;
+    }
+
+    const apps = ($: ReturnType<typeof ui>) =>
+      [...$.upload().querySelectorAll('.apps moz-checkbox')].map(
+        (box) =>
+          `${box.getAttribute('label')}:${box.hasAttribute('checked') ? 'on' : 'off'}${box.hasAttribute('disabled') ? ':locked' : ''}`,
+      );
+
+    function toggle($: ReturnType<typeof ui>, label: string, checked: boolean) {
+      const box = $.upload().querySelector(
+        `.apps moz-checkbox[label="${label}"]`,
+      );
+      Object.assign(box as Element, { checked });
+      box?.dispatchEvent(new Event('change'));
+    }
+
+    async function continueAndCreate($: ReturnType<typeof ui>) {
+      await expect
+        .poll(() => $.continue()?.hasAttribute('disabled'))
+        .toBe(false);
+      $.continue()?.click();
+      await expect.poll(() => api.postVersion).toHaveBeenCalled();
+    }
+
+    it("starts from the latest version's apps and sends the choice", async () => {
+      latestCompatibleWith('firefox', 'android');
+      const file = upload();
+      const $ = await uploadFile(file);
+
+      await expect
+        .poll(() => apps($))
+        .toEqual(['Firefox:on', 'Firefox for Android:on']);
+      toggle($, 'Firefox for Android', false);
+      await expect
+        .poll(() => apps($))
+        .toEqual(['Firefox:on', 'Firefox for Android:off']);
+
+      await continueAndCreate($);
+      expect(api.postVersion).toHaveBeenCalledWith('my-addon', file.uuid, {
+        compatibility: ['firefox'],
+      });
+    });
+
+    it('locks Android on when the manifest declares it', async () => {
+      latestCompatibleWith('firefox');
+      const file = upload({ explicitly_compatible_with_android: true });
+      const $ = await uploadFile(file);
+
+      await expect
+        .poll(() => apps($))
+        .toEqual(['Firefox:on', 'Firefox for Android:on:locked']);
+      expect(
+        $.upload()
+          .querySelector('.apps moz-checkbox[label="Firefox for Android"]')
+          ?.getAttribute('description'),
+      ).toBe(
+        'Explicitly marked as compatible with Firefox for Android in the manifest.',
+      );
+
+      await continueAndCreate($);
+      expect(api.postVersion).toHaveBeenCalledWith('my-addon', file.uuid, {
+        compatibility: ['firefox', 'android'],
+      });
+    });
+
+    it('needs at least one application', async () => {
+      latestCompatibleWith('firefox');
+      const $ = await uploadFile(upload());
+
+      await expect
+        .poll(() => apps($))
+        .toEqual(['Firefox:on', 'Firefox for Android:off']);
+      toggle($, 'Firefox', false);
+      await expect
+        .poll(() => $.upload().querySelector('.apps .error')?.textContent)
+        .toBe('Select at least one application.');
+      expect($.continue()?.hasAttribute('disabled')).toBe(true);
+    });
+
+    it('defaults to Firefox when the latest version has no known apps', async () => {
+      latestCompatibleWith();
+      const $ = await uploadFile(upload());
+
+      await expect
+        .poll(() => apps($))
+        .toEqual(['Firefox:on', 'Firefox for Android:off']);
+    });
+
+    it.each(['dictionary', 'language', 'statictheme'] as const)(
+      'is not asked for a %s',
+      async (type) => {
+        latestCompatibleWith('firefox');
+        const file = upload({ type });
+        const $ = await uploadFile(file);
+
+        expect($.upload().querySelector('.apps')).toBeNull();
+        await continueAndCreate($);
+        expect(api.postVersion).toHaveBeenCalledWith('my-addon', file.uuid, {
+          compatibility: undefined,
+        });
+      },
+    );
+  });
+
   describe('upload carried over from a new add-on', () => {
     it('picks up the upload, checked as a version of this add-on', async () => {
       const upload = makeUpload({ channel: 'unlisted' });
@@ -575,7 +683,9 @@ describe('version-submission', () => {
       $.continue()?.click();
       await expect
         .poll(() => api.postVersion)
-        .toHaveBeenCalledWith('my-addon', upload.uuid);
+        .toHaveBeenCalledWith('my-addon', upload.uuid, {
+          compatibility: undefined,
+        });
     });
 
     it("shows why the upload can't be a version either", async () => {

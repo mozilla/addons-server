@@ -1,7 +1,13 @@
 import type { LitElement } from 'lit';
 import { vi } from 'vitest';
-import { queryClient, queryKeys } from '../../src/data';
-import type { Addon, AddonKind, Version } from '../../src/data/types';
+import { addonKind, queryClient, queryKeys } from '../../src/data';
+import type {
+  Addon,
+  AddonKind,
+  FileUpload,
+  ManifestData,
+  Version,
+} from '../../src/data/types';
 
 // Mount a Lit element, apply props, and wait for its first render. Returns the
 // element so tests can read `el.shadowRoot`. Props are applied before connection
@@ -49,12 +55,64 @@ export function seedAddons(
   counts: Partial<Record<AddonKind, number>> = {},
 ) {
   for (const kind of ['extension', 'theme'] as const) {
-    const results = addons.filter((addon) => addon.kind === kind);
+    const results = addons.filter((addon) => addonKind(addon.type) === kind);
     queryClient.setQueryData(queryKeys.addonList(kind), {
       results,
       count: counts[kind] ?? results.length,
     });
   }
+}
+
+export function makeManifest(
+  overrides: Partial<ManifestData> = {},
+): ManifestData {
+  return {
+    name: null,
+    summary: null,
+    homepage: null,
+    type: 'extension',
+    explicitly_compatible_with_android: false,
+    ...overrides,
+  };
+}
+
+export function makeUpload(overrides: Partial<FileUpload> = {}): FileUpload {
+  return {
+    uuid: crypto.randomUUID(),
+    channel: 'listed',
+    manifest_data: null,
+    processed: true,
+    submitted: false,
+    url: '',
+    valid: true,
+    validation: null,
+    version: '1.0.0',
+    ...overrides,
+  };
+}
+
+// moz-input-file isn't registered here. clear() has to report a change like
+// the real control's does, or the steps never see the selection drop.
+type StubInput = Element & { files: File[]; clear(): void };
+
+export function stubInput(input: Element | null): StubInput {
+  if (!input) throw new Error('expected moz-input-file in the DOM');
+  const stub = input as StubInput;
+  if (typeof stub.clear !== 'function') {
+    stub.files = [];
+    stub.clear = () => {
+      if (!stub.files.length) return;
+      stub.files = [];
+      stub.dispatchEvent(new Event('change'));
+    };
+  }
+  return stub;
+}
+
+export function chooseFiles(input: Element | null, ...files: File[]) {
+  const stub = stubInput(input);
+  stub.files = files;
+  stub.dispatchEvent(new Event('change'));
 }
 
 export const PROFILE = { id: 1, name: 'Dev' };

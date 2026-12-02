@@ -82,7 +82,7 @@ export class AddonCard extends LitElement {
 
   render() {
     const a = this.addon;
-    const isTheme = a.kind === 'theme';
+    const isTheme = a.type === 'statictheme';
     const mostRelevantVersion =
       a.currentVersion || a.latestUnlistedVersion || a.latestEnterpriseVersion;
     const state = resolveListingState(a.status, a.visibility);

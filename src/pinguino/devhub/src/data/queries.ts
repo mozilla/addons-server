@@ -64,8 +64,8 @@ import type {
   EulaPolicyEdit,
   FileUpload,
   Version,
+  VersionCreate,
   VersionEdit,
-  VersionLicenseEdit,
 } from './types';
 
 // Keys identify cache entries. Every add-on entry hangs off the `addons`
@@ -676,11 +676,9 @@ export function uploadQuery(
 export async function createVersion(
   slug: string,
   uuid: string,
-  license?: VersionLicenseEdit,
+  create: VersionCreate,
 ): Promise<Version> {
-  const version = await (license
-    ? postVersion(slug, uuid, license)
-    : postVersion(slug, uuid));
+  const version = await postVersion(slug, uuid, create);
   queryClient.setQueryData(queryKeys.version(slug, version.id), version);
   await Promise.all([
     queryClient.invalidateQueries({ queryKey: queryKeys.upload(uuid) }),

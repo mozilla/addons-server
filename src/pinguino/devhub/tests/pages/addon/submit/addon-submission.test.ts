@@ -11,10 +11,18 @@ import type {
   Addon,
   AddonDistribution,
   FileUpload,
+  ManifestData,
   Version,
 } from '../../../../src/data/types';
 import '../../../../src/pages/addon/main';
-import { DEFAULT_VERSION, mount, settle } from '../../../helpers/fixture';
+import {
+  chooseFiles,
+  DEFAULT_VERSION,
+  makeManifest,
+  makeUpload,
+  mount,
+  settle,
+} from '../../../helpers/fixture';
 
 vi.mock('../../../../src/data/api');
 
@@ -35,7 +43,7 @@ class TestRouter extends LitElement {
 const ADDON: Addon = {
   slug: 'tab-organizer',
   name: 'Tab Organizer',
-  kind: 'extension',
+  type: 'extension',
   icon: 'extension',
   status: ADDON_STATUS.incomplete,
   lastUpdated: '',
@@ -48,7 +56,7 @@ const THEME: Addon = {
   ...ADDON,
   slug: 'night-sky',
   name: 'Night Sky',
-  kind: 'theme',
+  type: 'statictheme',
   icon: 'themes',
   previewUrl: 'https://example.com/previews/night-sky.png',
 };
@@ -66,21 +74,19 @@ const makeVersion = (channel: AddonDistribution): Version => ({
   },
 });
 
-const makeUpload = (channel: AddonDistribution): FileUpload => ({
-  uuid: crypto.randomUUID(),
-  channel,
-  manifest_data: {
-    name: { 'en-US': 'Tab Organizer' },
-    summary: { 'en-US': 'Organize tabs' },
-    homepage: { 'en-US': 'https://example.com/tab-organizer' },
-  },
-  processed: true,
-  submitted: false,
-  url: '',
-  valid: true,
-  validation: null,
-  version: '1.0.0',
-});
+const tabOrganizerUpload = (
+  channel: AddonDistribution,
+  manifest: Partial<ManifestData> = {},
+) =>
+  makeUpload({
+    channel,
+    manifest_data: makeManifest({
+      name: { 'en-US': 'Tab Organizer' },
+      summary: { 'en-US': 'Organize tabs' },
+      homepage: { 'en-US': 'https://example.com/tab-organizer' },
+      ...manifest,
+    }),
+  });
 
 const link = (path: string) => `${BASE}/addon/${path}`;
 
@@ -100,7 +106,7 @@ beforeEach(() => {
     last_developer_agreement_change: '2026-01-01',
   });
   vi.mocked(api.postUpload).mockImplementation(async (_, channel) =>
-    makeUpload(channel),
+    tabOrganizerUpload(channel),
   );
   vi.mocked(api.fetchUpload).mockImplementation(
     () => vi.mocked(api.postUpload).mock.results.at(-1)?.value,
@@ -173,15 +179,15 @@ async function continueOn($: UI) {
   $.continue()?.click();
 }
 
-async function uploadValid($: UI) {
+async function chooseUpload($: UI) {
   const fileInput = () =>
     $.step('submit-upload')?.querySelector('moz-input-file');
   await expect.poll(fileInput).toBeTruthy();
-  const input = fileInput();
-  Object.assign(input as Element, {
-    files: [new File(['xpi'], 'tab-organizer.xpi')],
-  });
-  input?.dispatchEvent(new Event('change'));
+  chooseFiles(fileInput(), new File(['xpi'], 'tab-organizer.xpi'));
+}
+
+async function uploadValid($: UI) {
+  await chooseUpload($);
   await continueOn($);
 }
 
@@ -237,14 +243,13 @@ describe('addon-submission', () => {
     // manifest.json name/summary/homepage are bare strings when the add-on is
     // not localized; manifestText must pass those through unwrapped (rather than
     // feeding them to localized(), which would read them char-by-char).
-    vi.mocked(api.postUpload).mockImplementation(async (_, channel) => ({
-      ...makeUpload(channel),
-      manifest_data: {
+    vi.mocked(api.postUpload).mockImplementation(async (_, channel) =>
+      tabOrganizerUpload(channel, {
         name: 'Plain Organizer',
         summary: 'Plain summary',
         homepage: 'https://example.com/plain',
-      },
-    }));
+      }),
+    );
 
     const $ = await mountFlow('submit/distribution');
     await continueOn($);
@@ -290,7 +295,11 @@ describe('addon-submission', () => {
     await at('tab-organizer/submit/graphics');
     expect(api.postAddon).toHaveBeenCalledWith({
       categories: ['tabs'],
-      version: { upload: (await lastUpload()).uuid, license: 'MPL-2.0' },
+      version: {
+        upload: (await lastUpload()).uuid,
+        license: 'MPL-2.0',
+        compatibility: ['firefox'],
+      },
     });
     await continueOn($);
 
@@ -299,13 +308,60 @@ describe('addon-submission', () => {
     await at('tab-organizer/submit/finish');
   });
 
+  it('creates a listed add-on with the apps picked on the upload step', async () => {
+    const $ = await mountFlow('submit/upload-listed');
+    const upload = () => $.step('submit-upload');
+    await chooseUpload($);
+    const android = () =>
+      upload()?.querySelector(
+        '.apps moz-checkbox[label="Firefox for Android"]',
+      );
+    await expect.poll(android).toBeTruthy();
+    Object.assign(android() as Element, { checked: true });
+    android()?.dispatchEvent(new Event('change'));
+    await continueOn($);
+
+    await at('submit/source-listed');
+    await noSource($);
+    await at('submit/details');
+    await fillListing($, 'Tabs', 'MPL-2.0');
+
+    await at('tab-organizer/submit/graphics');
+    expect(api.postAddon).toHaveBeenCalledWith({
+      categories: ['tabs'],
+      version: {
+        upload: (await lastUpload()).uuid,
+        license: 'MPL-2.0',
+        compatibility: ['firefox', 'android'],
+      },
+    });
+  });
+
+  it('only enters steps a Continue has reached', async () => {
+    const $ = await mountFlow('submit/upload-listed');
+    await uploadValid($);
+    await at('submit/source-listed');
+
+    // e.g. browser forward after going back, or editing the address bar.
+    window.history.pushState({}, '', link('submit/details'));
+    window.dispatchEvent(new PopStateEvent('popstate'));
+    await at('submit/source-listed');
+    expect($.step('submit-listing')).toBeFalsy();
+
+    await noSource($);
+    await at('submit/details');
+  });
+
   it('creates an unlisted add-on from its upload and skips the listing', async () => {
     const $ = await mountFlow('submit/upload-unlisted');
     await uploadValid($);
 
     await at('tab-organizer/submit/source-unlisted');
     expect(api.postAddon).toHaveBeenCalledWith({
-      version: { upload: (await lastUpload()).uuid },
+      version: {
+        upload: (await lastUpload()).uuid,
+        compatibility: ['firefox'],
+      },
     });
     await noSource($);
 
@@ -348,19 +404,12 @@ describe('addon-submission of a duplicate add-on ID', () => {
     name: string;
   }) {
     vi.mocked(api.postUpload).mockImplementation(async (_, channel) => ({
-      ...makeUpload(channel),
+      ...tabOrganizerUpload(channel),
       ...duplicate(addon),
     }));
     const $ = await mountFlow('submit/upload-listed');
     const upload = () => $.step('submit-upload');
-    await expect
-      .poll(() => upload()?.querySelector('moz-input-file'))
-      .toBeTruthy();
-    const input = upload().querySelector('moz-input-file');
-    Object.assign(input as Element, {
-      files: [new File(['xpi'], 'tab-organizer.xpi')],
-    });
-    input?.dispatchEvent(new Event('change'));
+    await chooseUpload($);
     await expect
       .poll(() =>
         upload()?.querySelector(
@@ -401,6 +450,9 @@ describe('addon-submission of a duplicate add-on ID', () => {
 
 describe('addon-submission of a theme', () => {
   beforeEach(() => {
+    vi.mocked(api.postUpload).mockImplementation(async (_, channel) =>
+      tabOrganizerUpload(channel, { type: 'statictheme' }),
+    );
     vi.mocked(api.postAddon).mockImplementation(async () => ({
       addon: THEME,
       version: makeVersion('listed'),

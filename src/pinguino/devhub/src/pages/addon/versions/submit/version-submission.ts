@@ -2,6 +2,7 @@ import type { RouteConfig, Routes } from '@lit-labs/router';
 import { customElement, state } from 'lit/decorators.js';
 import { BASE } from '../../../../base';
 import {
+  addonKind,
   canSubmitListed,
   createVersion,
   getAddon,
@@ -9,6 +10,7 @@ import {
   getVersion,
   getVersions,
   hasIncompleteListing,
+  isCompatibleApp,
 } from '../../../../data';
 import type { Addon, Version } from '../../../../data/types';
 import { createRoutes, navigateTo } from '../../../../utils/helper';
@@ -38,7 +40,7 @@ export class VersionSubmission extends SubmissionFlow {
   #adopting?: Promise<void>;
 
   protected get kind() {
-    return this.addon?.kind ?? 'extension';
+    return this.addon ? addonKind(this.addon.type) : 'extension';
   }
 
   protected get canSubmitListed() {
@@ -78,7 +80,11 @@ export class VersionSubmission extends SubmissionFlow {
   );
 
   protected async createFromUpload(uuid: string) {
-    this.onCreate(await createVersion(this.addonSlug, uuid));
+    this.onCreate(
+      await createVersion(this.addonSlug, uuid, {
+        compatibility: this.compatibility,
+      }),
+    );
   }
 
   private pendingRoute(id: VersionStep, render: () => unknown): RouteConfig {
@@ -110,6 +116,10 @@ export class VersionSubmission extends SubmissionFlow {
       ? await getVersion(this.addonSlug, versionId, versions)
       : undefined;
     this.hadListed = this.#hadListed(versions, current);
+    const latestApps = Object.keys(versions[0]?.compatibility ?? {}).filter(
+      isCompatibleApp,
+    );
+    if (latestApps.length) this.defaultApps = latestApps;
     if (current) {
       this.channel = current.channel;
       return;

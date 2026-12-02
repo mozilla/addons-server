@@ -35,7 +35,7 @@ import { mount } from '../helpers/fixture';
 const base: Addon = {
   slug: 'ad-blocker',
   name: 'Ad Blocker',
-  kind: 'extension',
+  type: 'extension',
   icon: 'extension',
   status: ADDON_STATUS.public,
   lastUpdated: 'Aug 18 2025',
@@ -72,7 +72,7 @@ describe('addon-listing', () => {
   });
 
   it('renders similarly for themes, but does not show an icon nor graphics section', async () => {
-    const root = await shell(undefined, { kind: 'theme' });
+    const root = await shell(undefined, { type: 'statictheme' });
     expect(root.querySelector('listing-details-card')).not.toBeNull();
     expect(root.querySelector('graphic-assets-card')).toBeNull();
     expect(root.querySelector('authors-card')).toBeNull();

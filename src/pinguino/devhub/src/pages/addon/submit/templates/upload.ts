@@ -3,8 +3,10 @@ import { css, html, nothing } from 'lit';
 import { customElement, property, query, state } from 'lit/decorators.js';
 import { BASE, MAX_UPLOAD_SIZE, PACKAGE_EXTENSIONS } from '../../../../base';
 import { createUpload, uploadQuery } from '../../../../data/queries';
+import { APP_NAMES, compatibleApps } from '../../../../data/statuses';
 import type {
   AddonDistribution,
+  CompatibleApp,
   FileUpload,
   ValidationMessage,
 } from '../../../../data/types';
@@ -39,6 +41,15 @@ export class SubmitUpload extends SubmissionStep {
       moz-details::part(content){
         padding: var(--space-small) 0 0 0;
       }
+      .apps {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-small);
+      }
+      .apps .error {
+        color: var(--text-color-error);
+        margin: 0;
+      }
     `,
   ];
 
@@ -53,6 +64,8 @@ export class SubmitUpload extends SubmissionStep {
   @property() addon?: string;
   // Why an upload handed over from elsewhere couldn't be used.
   @property() notice?: string;
+  @property({ attribute: false }) defaultApps: CompatibleApp[] = ['firefox'];
+  @state() private apps?: CompatibleApp[];
   @state() private uploading = false;
   @state() private uploadError?: string;
   @state() private submitError?: string;
@@ -68,6 +81,7 @@ export class SubmitUpload extends SubmissionStep {
   }
 
   reset() {
+    this.apps = undefined;
     this.uploading = false;
     this.uploadError = undefined;
     this.submitError = undefined;
@@ -77,13 +91,48 @@ export class SubmitUpload extends SubmissionStep {
   protected get ready() {
     const upload = this.#upload().data;
     return Boolean(
-      this.uuid && !this.uploading && upload?.processed && upload.valid,
+      this.uuid &&
+        !this.uploading &&
+        upload?.processed &&
+        upload.valid &&
+        this.compatibility?.length !== 0,
+    );
+  }
+
+  // Undefined unless the upload's type leaves a choice of apps; otherwise the
+  // API takes them from the manifest.
+  get compatibility(): CompatibleApp[] | undefined {
+    const apps = this.#apps;
+    if (apps.length < 2) return undefined;
+    return apps.filter(
+      (app) =>
+        this.#picked.includes(app) ||
+        (app === 'android' && this.#androidLocked),
+    );
+  }
+
+  get #apps() {
+    const type = this.#upload().data?.manifest_data?.type;
+    return type ? compatibleApps(type) : [];
+  }
+
+  get #picked() {
+    return this.apps ?? this.defaultApps;
+  }
+
+  get #androidLocked() {
+    return Boolean(
+      this.#upload().data?.manifest_data?.explicitly_compatible_with_android,
     );
   }
 
   async submit(): Promise<boolean> {
     const upload = this.#upload().data;
     if (upload?.submitted) return true;
+    if (this.compatibility?.length === 0) {
+      this.submitError = 'Select at least one application.';
+      return false;
+    }
     if (!this.ready || !this.uuid || !upload) {
       this.submitError = 'Cannot upload invalid package.';
       return false;
@@ -107,6 +156,7 @@ export class SubmitUpload extends SubmissionStep {
 
   private async onFileChange() {
     const [file] = this.input?.files ?? [];
+    this.apps = undefined;
     this.uploadError = undefined;
     this.submitError = undefined;
     emit(this, 'upload-change', {
@@ -170,6 +220,45 @@ export class SubmitUpload extends SubmissionStep {
         >Go to ${addon.name}</moz-button
       >
     `;
+  }
+
+  private renderCompatibility() {
+    const selected = this.compatibility;
+    if (!selected) return nothing;
+    return html`
+      <submission-header
+        label="Compatibility"
+        description="Which applications is this version compatible with?"
+      ></submission-header>
+      <div class="apps">
+        ${this.#apps.map((app) => {
+          const locked = app === 'android' && this.#androidLocked;
+          return html`<moz-checkbox
+            label=${APP_NAMES[app]}
+            description=${
+              locked
+                ? 'Explicitly marked as compatible with Firefox for Android in the manifest.'
+                : nothing
+            }
+            ?checked=${selected.includes(app)}
+            ?disabled=${locked}
+            @change=${(e: Event) =>
+              this.toggleApp(app, (e.target as HTMLInputElement).checked)}
+          ></moz-checkbox>`;
+        })}
+        ${
+          selected.length
+            ? nothing
+            : html`<p class="error">Select at least one application.</p>`
+        }
+      </div>
+    `;
+  }
+
+  private toggleApp(app: CompatibleApp, checked: boolean) {
+    this.apps = checked
+      ? [...this.#picked, app]
+      : this.#picked.filter((other) => other !== app);
   }
 
   private renderValidation() {
@@ -240,6 +329,7 @@ export class SubmitUpload extends SubmissionStep {
       ${errorBar('Could not use that upload', this.notice)}
       ${errorBar('Could not upload version', this.submitError)}
       ${this.renderValidation()}
+      ${this.renderCompatibility()}
     `;
   }
 }

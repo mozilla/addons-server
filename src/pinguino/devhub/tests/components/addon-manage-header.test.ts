@@ -9,7 +9,7 @@ import { mount, PROFILE, stubRequests } from '../helpers/fixture';
 const base: Addon = {
   slug: 'ad-blocker',
   name: 'Ad Blocker',
-  kind: 'extension',
+  type: 'extension',
   icon: 'extension',
   status: ADDON_STATUS.public,
   lastUpdated: 'Aug 18 2025',

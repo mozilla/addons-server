@@ -33,7 +33,7 @@ beforeEach(() => {
 const addon: Addon = {
   slug: 'ad-blocker',
   name: 'Ad Blocker',
-  kind: 'extension',
+  type: 'extension',
   icon: 'extension',
   status: ADDON_STATUS.public,
   lastUpdated: 'Aug 18 2025',
@@ -150,9 +150,51 @@ describe('version-detail', () => {
   it('renders only relevant fields for themes', async () => {
     const { root } = await mountDetail(version, [], undefined, {
       ...addon,
-      kind: 'theme',
+      type: 'statictheme',
     });
     expect(fieldLabels(root)).toEqual(['License', 'Approval status']);
+  });
+
+  it('hides compatibility for dictionaries', async () => {
+    const { root } = await mountDetail(version, [], undefined, {
+      ...addon,
+      type: 'dictionary',
+    });
+    expect(fieldLabels(root)).toEqual([
+      'Release notes',
+      'Notes for reviewers',
+      'License',
+      'Approval status',
+      'Source code',
+    ]);
+  });
+
+  it.each([
+    ['extension', true],
+    ['language', false],
+  ] as const)('lets a %s add Android: %s', async (type, offered) => {
+    queryClient.setQueryData(queryKeys.appVersions('firefox'), ['60.0', '*']);
+    const firefoxOnly: Version = {
+      ...version,
+      compatibility: { firefox: { min: '60.0', max: '*' } },
+    };
+    queryClient.setQueryData(
+      [...queryKeys.version('ad-blocker', version.id), 'source'],
+      firefoxOnly,
+    );
+    const { el, root } = await mountDetail(firefoxOnly, [], undefined, {
+      ...addon,
+      type,
+    });
+    [...root.querySelectorAll<HTMLElement>('.card-actions moz-button')]
+      .find((b) => b.textContent?.trim() === 'Edit')
+      ?.click();
+    await el.updateComplete;
+
+    const add = [...root.querySelectorAll('a.link-button')].some(
+      (a) => a.textContent?.trim() === 'Add another application',
+    );
+    expect(add).toBe(offered);
   });
 
   it('shows an error page when the version fails to load', async () => {

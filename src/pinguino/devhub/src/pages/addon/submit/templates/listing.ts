@@ -11,6 +11,7 @@ import { ADDON_STATUS } from '../../../../data/statuses';
 import type {
   Addon,
   AddonKind,
+  CompatibleApp,
   FileUpload,
   Version,
 } from '../../../../data/types';
@@ -29,7 +30,7 @@ function newAddon(kind: AddonKind, upload?: FileUpload): Addon {
   const manifest = upload?.manifest_data;
   return {
     slug: '',
-    kind,
+    type: manifest?.type ?? (kind === 'theme' ? 'statictheme' : 'extension'),
     icon: kind === 'theme' ? 'themes' : 'extension',
     name: manifestText(manifest?.name),
     summary: manifestText(manifest?.summary),
@@ -46,6 +47,7 @@ export class SubmitListing extends SubmissionStep {
   @property() slug = '';
   @property({ type: Number }) versionId?: number;
   @property() upload?: string;
+  @property({ attribute: false }) compatibility?: CompatibleApp[];
   @property({ attribute: false }) source?: File;
   @property() kind: AddonKind = 'extension';
 
@@ -101,6 +103,7 @@ export class SubmitListing extends SubmissionStep {
         .addon=${addon}
         .versionId=${this.versionId}
         .upload=${this.versionId ? undefined : this.upload}
+        .compatibility=${this.compatibility}
         ?new-version=${Boolean(this.slug)}
         @addon-create=${(
           e: CustomEvent<{ addon: Addon; version: Version }>,

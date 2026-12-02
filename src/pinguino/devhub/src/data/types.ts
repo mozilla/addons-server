@@ -17,6 +17,9 @@ export interface Developer {
 }
 
 export type AddonKind = 'extension' | 'theme';
+// The API's add-on types. AddonKind groups them the way devhub lists and
+// submits them: dictionaries and language packs count as extensions.
+export type AddonType = 'extension' | 'statictheme' | 'dictionary' | 'language';
 export type AddonDistribution = 'listed' | 'unlisted' | 'enterprise';
 export type FileStatus = 'public' | 'disabled' | 'unreviewed';
 
@@ -49,7 +52,7 @@ export interface AddonScreenshot {
 export interface Addon {
   slug: string;
   name: string;
-  kind: AddonKind;
+  type: AddonType;
   icon: string;
   status: StatusInfo;
   // Display string ("Sep 2 2025"); the API mapper formats ISO dates to this.
@@ -170,6 +173,7 @@ export interface AddonCreate extends AddonListingEdit {
     upload: string;
     license?: string;
     custom_license?: { name: string; text: string };
+    compatibility?: CompatibleApp[];
   };
 }
 
@@ -178,12 +182,13 @@ export type VersionLicenseEdit = Pick<
   'license' | 'custom_license'
 >;
 
-// A listing category (from /addons/categories/). `type` matches the API's
-// 'extension' | 'statictheme'.
+export type VersionCreate = Omit<AddonCreate['version'], 'upload'>;
+
+// A listing category (from /addons/categories/).
 export interface Category {
   slug: string;
   name: string;
-  type: string;
+  type: AddonType;
 }
 
 // EULA and privacy-policy text live on a separate endpoint from the rest of the
@@ -244,7 +249,11 @@ export interface ManifestData {
   name: string | Record<string, string> | null;
   summary: string | Record<string, string> | null;
   homepage: string | Record<string, string> | null;
+  type: AddonType | null;
+  explicitly_compatible_with_android: boolean;
 }
+
+export type CompatibleApp = 'firefox' | 'android';
 
 export interface FileUpload {
   uuid: string;
