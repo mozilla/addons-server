@@ -34,5 +34,6 @@ export default defineConfig({
       ],
       reporter: ['text', 'html'],
     },
+    pool: 'vmThreads',
   },
 });
