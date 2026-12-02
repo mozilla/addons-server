@@ -27,6 +27,7 @@ export class SubmitFinish extends LitElement {
     }
     #survey-iframe {
       border: none;
+      border-top: 1px solid var(--border-color, #e4d7fc);
       overflow: hidden;
       width: 100%;
       height: 480px;
