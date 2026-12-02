@@ -251,7 +251,7 @@ class RestrictionChecker:
         statsd.incr(f'RestrictionChecker.is_{action_type}_allowed.%s' % suffix)
         return not self.failed_restrictions
 
-    def is_submission_allowed(self, check_dev_agreement=True):
+    def is_submission_allowed(self, check_dev_agreement=True, restriction_classes=None):
         """
         Check whether the `request` passed to the instance is allowed to submit add-ons.
         Will check all classes declared in self.restriction_classes, but ignore those
@@ -261,6 +261,8 @@ class RestrictionChecker:
         DeveloperAgreementRestriction class, which is useful only for the
         developer agreement page itself, where the developer hasn't validated
         the agreement yet but we want to do the other checks anyway.
+
+        Pass restriction_classes to only check that subset of restriction classes.
         """
         from olympia.users.models import (
             DeveloperAgreementRestriction,
@@ -273,13 +275,20 @@ class RestrictionChecker:
         if self.user and self.user.bypass_upload_restrictions:
             return True
 
+        restriction_choices = None
+        if restriction_classes is not None:
+            restriction_choices = filter(
+                lambda item: item[1] in restriction_classes,
+                UserRestrictionHistory.RESTRICTION_CLASSES_CHOICES,
+            )
         if check_dev_agreement is False:
             restriction_choices = filter(
                 lambda item: item[1] != DeveloperAgreementRestriction,
-                UserRestrictionHistory.RESTRICTION_CLASSES_CHOICES,
+                restriction_choices
+                if restriction_choices
+                else UserRestrictionHistory.RESTRICTION_CLASSES_CHOICES,
             )
-        else:
-            restriction_choices = None
+
         return self._is_action_allowed(
             'submission', restriction_choices=restriction_choices
         )
