@@ -17,7 +17,7 @@ const { profileState, addonsState } = vi.hoisted(() => ({
   },
   // What the "My Add-ons" menu lists.
   addonsState: {
-    data: [] as { slug: string; name: string; kind: string }[],
+    data: [] as { slug: string; name: string; type: string }[],
     isPending: false,
     isError: false,
   },
@@ -233,8 +233,8 @@ describe('devhub-header', () => {
     it('lists the developer\u2019s add-ons, typed by kind, above the submit links', async () => {
       signedIn();
       addonsState.data = [
-        { slug: 'ad-blocker', name: 'Ad Blocker', kind: 'extension' },
-        { slug: 'dark-mode', name: 'Dark Mode', kind: 'theme' },
+        { slug: 'ad-blocker', name: 'Ad Blocker', type: 'extension' },
+        { slug: 'dark-mode', name: 'Dark Mode', type: 'statictheme' },
       ];
       const { panel } = await menuFor('My Add-ons');
 
@@ -257,9 +257,9 @@ describe('devhub-header', () => {
     it('orders add-ons by name, as the classic devhub does', async () => {
       signedIn();
       addonsState.data = [
-        { slug: 'zebra', name: 'Zebra Tabs', kind: 'extension' },
-        { slug: 'ad-blocker', name: 'Ad Blocker', kind: 'extension' },
-        { slug: 'dark-mode', name: 'Dark Mode', kind: 'theme' },
+        { slug: 'zebra', name: 'Zebra Tabs', type: 'extension' },
+        { slug: 'ad-blocker', name: 'Ad Blocker', type: 'extension' },
+        { slug: 'dark-mode', name: 'Dark Mode', type: 'statictheme' },
       ];
       const { panel } = await menuFor('My Add-ons');
 
@@ -275,7 +275,7 @@ describe('devhub-header', () => {
       addonsState.data = Array.from({ length: 9 }, (_, i) => ({
         slug: `addon-${i}`,
         name: `Add-on ${i}`,
-        kind: 'extension',
+        type: 'extension',
       }));
       const { panel } = await menuFor('My Add-ons');
 
@@ -398,7 +398,7 @@ describe('devhub-header', () => {
     it('has a closed section for each menu the full nav shows', async () => {
       signedIn();
       addonsState.data = [
-        { slug: 'ad-blocker', name: 'Ad Blocker', kind: 'extension' },
+        { slug: 'ad-blocker', name: 'Ad Blocker', type: 'extension' },
       ];
       const { sections } = await drawer();
 

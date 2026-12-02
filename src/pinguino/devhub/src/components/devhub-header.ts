@@ -359,12 +359,12 @@ export class DevhubHeader extends LitElement {
   // same way. Sorted by name to match the classic devhub's my_addons().
   #myAddons(): NavMenu {
     const addons: Addon[] = [...(this.#addons().data ?? [])].sort((a, b) =>
-      a.name.localeCompare(b.name, LOCALE ?? undefined),
+      a.name.localeCompare(b.name, LOCALE),
     );
     const listed: NavItem[] = addons.slice(0, MAX_ADDONS).map((addon) => ({
       label: addon.name,
       href: `${BASE}/addon/${addon.slug}`,
-      icon: addon.kind === 'theme' ? 'themes' : 'extension',
+      icon: addon.type === 'statictheme' ? 'themes' : 'extension',
     }));
     if (addons.length > MAX_ADDONS) {
       listed.push({ label: 'More add-ons\u2026', href: `${BASE}/` });

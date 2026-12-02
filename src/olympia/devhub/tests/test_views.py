@@ -2714,7 +2714,6 @@ class TestSurvey(TestCase):
         instance.date_responded = timezone.now() - timedelta(days=181)
         instance.save()
         response = self.client.post(self.url, follow=True)
-        print(response.content)
         assert b'Take our quick survey' in response.content
 
     @override_switch('enable_dev_experience_survey', active=False)
@@ -2724,6 +2723,72 @@ class TestSurvey(TestCase):
         self.addon = addon_factory(users=[self.user])
         response = self.client.post(self.url, follow=True)
         assert b'Take our quick survey' not in response.content
+
+    @override_flag('pinguino-switch', active=True)
+    def test_pinguino_switch_back_survey_not_shown_if_cookie_is_enabled_or_missing(
+        self,
+    ):
+        self.survey_id = amo.PINGUINO_SWITCH_BACK_SURVEY_ALCHEMER_ID
+        self.client.force_login(self.user)
+        response = self.client.get(self.url)
+        assert str(
+            amo.ACTIVE_SURVEYS[self.survey_id].callout_text
+        ) not in response.content.decode('utf-8')
+
+        self.client.cookies['PINGUINO'] = '1'
+        response = self.client.get(self.url)
+        assert str(
+            amo.ACTIVE_SURVEYS[self.survey_id].callout_text
+        ) not in response.content.decode('utf-8')
+
+    @override_flag('pinguino-switch', active=True)
+    def test_pinguino_switch_back_survey_shown_if_cookie_is_disabled(self):
+        self.survey_id = amo.PINGUINO_SWITCH_BACK_SURVEY_ALCHEMER_ID
+        self.client.force_login(self.user)
+        self.client.cookies['PINGUINO'] = '0'
+        response = self.client.get(self.url)
+        assert str(
+            amo.ACTIVE_SURVEYS[self.survey_id].callout_text
+        ) in response.content.decode('utf-8')
+
+        # Also shown on landing page
+        self.url = reverse('devhub.index')
+        response = self.client.get(self.url)
+        assert str(
+            amo.ACTIVE_SURVEYS[self.survey_id].callout_text
+        ) in response.content.decode('utf-8')
+
+    @override_flag('pinguino-switch', active=True)
+    def test_pinguino_switch_back_survey_not_shown_if_response_exists(self):
+        self.survey_id = amo.PINGUINO_SWITCH_BACK_SURVEY_ALCHEMER_ID
+        self.client.force_login(self.user)
+        self.client.cookies['PINGUINO'] = '0'
+
+        # A response to the base developer experience survey doesn't matter.
+        SurveyResponse.objects.create(
+            user=self.user, survey_id=amo.DEV_EXP_SURVEY_ALCHEMER_ID
+        )
+        response = self.client.get(self.url)
+        assert str(
+            amo.ACTIVE_SURVEYS[self.survey_id].callout_text
+        ) in response.content.decode('utf-8')
+
+        # A response to the switch back survey does.
+        SurveyResponse.objects.create(user=self.user, survey_id=self.survey_id)
+        response = self.client.get(self.url)
+        assert str(
+            amo.ACTIVE_SURVEYS[self.survey_id].callout_text
+        ) not in response.content.decode('utf-8')
+
+    def test_pinguino_switch_back_survey_not_shown_if_flag_is_off(self):
+        self.survey_id = amo.PINGUINO_SWITCH_BACK_SURVEY_ALCHEMER_ID
+        self.client.force_login(self.user)
+        # Cookie set to '0' would show the banner but the pinguino flag is off.
+        self.client.cookies['PINGUINO'] = '0'
+        response = self.client.get(self.url)
+        assert str(
+            amo.ACTIVE_SURVEYS[self.survey_id].callout_text
+        ) not in response.content.decode('utf-8')
 
 
 class TestRequestContentReview(TestCase):

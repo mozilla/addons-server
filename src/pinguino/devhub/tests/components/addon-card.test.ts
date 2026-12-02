@@ -10,7 +10,7 @@ import { DEFAULT_VERSION, mount } from '../helpers/fixture';
 const baseAddon: Addon = {
   slug: 'ad-blocker',
   name: 'Ad Blocker',
-  kind: 'extension',
+  type: 'extension',
   icon: 'extension',
   status: ADDON_STATUS.public,
   lastUpdated: 'Aug 18 2025',
@@ -30,13 +30,33 @@ async function card(addon: Partial<Addon>) {
 describe('addon-card', () => {
   it('renders an extension title', async () => {
     const root = await card({
-      kind: 'extension',
+      type: 'extension',
     });
 
     // No iconUrl and no theme preview — just the name in the title row.
     expect(root.querySelector('.logo')).toBeNull();
     expect(root.querySelector('theme-preview')).toBeNull();
     expect(root.querySelector('.name')?.textContent?.trim()).toBe('Ad Blocker');
+  });
+
+  it('renders a listing status badge', async () => {
+    const root = await card({});
+    expect(
+      root.querySelector('listing-status-badge')?.getAttribute('type'),
+    ).toBe('success');
+    expect(
+      root.querySelector('listing-status-badge')?.textContent?.trim(),
+    ).toBe('Live');
+  });
+
+  it('renders an accurate listing status badge for deactivated add-on', async () => {
+    const root = await card({ visibility: 'invisible' });
+    expect(
+      root.querySelector('listing-status-badge')?.getAttribute('type'),
+    ).toBe('ghost');
+    expect(
+      root.querySelector('listing-status-badge')?.textContent?.trim(),
+    ).toBe('Deactivated by developer');
   });
 
   it('renders current version number and distribution badge', async () => {
@@ -114,7 +134,7 @@ describe('addon-card', () => {
 
   it('renders the uploaded logo for an extension with an iconUrl', async () => {
     const root = await card({
-      kind: 'extension',
+      type: 'extension',
       iconUrl: 'https://cdn/logo.png',
     });
     expect(root.querySelector('img.logo')?.getAttribute('src')).toBe(
@@ -125,7 +145,7 @@ describe('addon-card', () => {
 
   it("renders a theme's preview", async () => {
     const root = await card({
-      kind: 'theme',
+      type: 'statictheme',
       previewUrl: 'https://cdn/preview.png',
     });
 

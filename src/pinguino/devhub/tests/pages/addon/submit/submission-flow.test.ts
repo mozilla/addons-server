@@ -7,28 +7,44 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { BASE, MAX_UPLOAD_SIZE } from '../../../../src/base';
 import { queryClient, queryKeys } from '../../../../src/data';
 import * as api from '../../../../src/data/api';
+import { ApiError } from '../../../../src/data/http';
 import { ADDON_STATUS } from '../../../../src/data/statuses';
 import type {
   Addon,
   AddonDistribution,
   FileUpload,
+  ManifestData,
   ValidationMessage,
   Version,
 } from '../../../../src/data/types';
 import type { SubmitListing } from '../../../../src/pages/addon/submit/templates/listing';
 import '../../../../src/pages/addon/versions/submit/main';
-import { DEFAULT_VERSION, mount, settle } from '../../../helpers/fixture';
+import {
+  chooseFiles,
+  DEFAULT_VERSION,
+  makeManifest,
+  makeUpload,
+  mount,
+  settle,
+  stubInput,
+} from '../../../helpers/fixture';
 
 vi.mock('../../../../src/data/api');
 
 const SUBMIT = `${BASE}/addon/my-addon/versions/submit/`;
 
 // fetchAddons resolves one page per kind; the flow only reads the add-on, so
-// the same page answers both calls.
+// the same page answers both calls. The flow can mount before those lists are
+// cached, so the detail fetch has to agree with them.
 function mockAddons(...addons: Addon[]) {
   vi.mocked(api.fetchAddons).mockResolvedValue({
     results: addons,
     count: addons.length,
+  });
+  vi.mocked(api.fetchAddon).mockImplementation(async (slug) => {
+    const addon = addons.find((a) => a.slug === slug);
+    if (!addon) throw new ApiError(404, 'Not found.');
+    return addon;
   });
 }
 
@@ -62,7 +78,7 @@ const VERSION: Version = {
 const ADDON: Addon = {
   slug: 'my-addon',
   name: 'My add-on',
-  kind: 'extension',
+  type: 'extension',
   icon: 'extension',
   status: ADDON_STATUS.public,
   lastUpdated: '',
@@ -72,19 +88,6 @@ const ADDON: Addon = {
   summary: 'Does things',
   categories: ['tabs'],
 };
-
-const makeUpload = (args: Partial<FileUpload> = {}): FileUpload => ({
-  uuid: crypto.randomUUID(),
-  channel: 'listed',
-  manifest_data: null,
-  processed: true,
-  submitted: false,
-  url: '',
-  valid: true,
-  validation: null,
-  version: '1.0.0',
-  ...args,
-});
 
 // The submit notice only reads the add-on's per-channel submissionNotice, so a
 // slug + that map is enough; the rest of Addon is irrelevant here.
@@ -126,12 +129,13 @@ beforeEach(() => {
     items: [VERSION],
     total: 1,
   });
+  vi.mocked(api.fetchCategories).mockResolvedValue([]);
 });
 
 async function mountFlow(path: string) {
   window.history.replaceState({}, '', `${SUBMIT}${path}`);
   const host = await mount<TestRouter>('test-router');
-  await host.router.goto(`${SUBMIT}${path}`);
+  await host.router.goto(location.pathname);
   await settle(host);
   const el = host.shadowRoot?.querySelector('version-submission');
   if (!el) throw new Error('expected version-submission in the DOM');
@@ -141,30 +145,6 @@ async function mountFlow(path: string) {
     .toBeTruthy();
   await settle(el);
   return ui(el);
-}
-
-// moz-input-file isn't registered here. clear() has to report a change like
-// the real control's does, or the steps never see the selection drop.
-type StubInput = Element & { files: File[]; clear(): void };
-
-function stubInput(input: Element | null): StubInput {
-  if (!input) throw new Error('expected moz-input-file in the DOM');
-  const stub = input as StubInput;
-  if (typeof stub.clear !== 'function') {
-    stub.files = [];
-    stub.clear = () => {
-      if (!stub.files.length) return;
-      stub.files = [];
-      stub.dispatchEvent(new Event('change'));
-    };
-  }
-  return stub;
-}
-
-function chooseFiles(input: Element | null, ...files: File[]) {
-  const stub = stubInput(input);
-  stub.files = files;
-  stub.dispatchEvent(new Event('change'));
 }
 
 function rejectFile(input: Element | null, reason: 'type' | 'size') {
@@ -231,7 +211,7 @@ describe('version-submission', () => {
       await expect
         .poll(() =>
           $.upload().querySelector(
-            'message-bar[heading="Bad validation error"]',
+            'moz-message-bar[heading="Bad validation error"]',
           ),
         )
         .not.toBeNull();
@@ -309,7 +289,9 @@ describe('version-submission', () => {
         .toBe(false);
       $.continue()?.click();
       await expect.poll(() => $.source()).toBeTruthy();
-      expect(api.postVersion).toHaveBeenLastCalledWith('my-addon', valid.uuid);
+      expect(api.postVersion).toHaveBeenLastCalledWith('my-addon', valid.uuid, {
+        compatibility: undefined,
+      });
       expect($.submit()?.hasAttribute('disabled')).toBe(true);
 
       // Uploading source code patches the version.
@@ -549,6 +531,276 @@ describe('version-submission', () => {
     });
   });
 
+  describe('compatibility', () => {
+    const upload = (manifest: Partial<ManifestData> = {}) =>
+      makeUpload({
+        channel: 'unlisted',
+        manifest_data: makeManifest(manifest),
+      });
+
+    // An unlisted latest version keeps the flow unlisted, so Continue on the
+    // validation step creates the version.
+    function latestCompatibleWith(...apps: string[]) {
+      vi.mocked(api.fetchVersions).mockResolvedValue({
+        items: [
+          {
+            ...VERSION,
+            channel: 'unlisted',
+            compatibility: Object.fromEntries(
+              apps.map((app) => [app, { min: '60.0', max: '*' }]),
+            ),
+          },
+        ],
+        total: 1,
+      });
+    }
+
+    async function uploadFile(file: FileUpload) {
+      vi.mocked(api.postUpload).mockResolvedValue(file);
+      const $ = await mountFlow('upload');
+      chooseFiles($.fileInput(), new File(['xpi'], 'my-addon.xpi'));
+      await expect.poll(() => $.validation()).not.toBeNull();
+      return $;
+    }
+
+    const apps = ($: ReturnType<typeof ui>) =>
+      [...$.upload().querySelectorAll('.apps moz-checkbox')].map(
+        (box) =>
+          `${box.getAttribute('label')}:${box.hasAttribute('checked') ? 'on' : 'off'}${box.hasAttribute('disabled') ? ':locked' : ''}`,
+      );
+
+    function toggle($: ReturnType<typeof ui>, label: string, checked: boolean) {
+      const box = $.upload().querySelector(
+        `.apps moz-checkbox[label="${label}"]`,
+      );
+      Object.assign(box as Element, { checked });
+      box?.dispatchEvent(new Event('change'));
+    }
+
+    async function continueAndCreate($: ReturnType<typeof ui>) {
+      await expect
+        .poll(() => $.continue()?.hasAttribute('disabled'))
+        .toBe(false);
+      $.continue()?.click();
+      await expect.poll(() => api.postVersion).toHaveBeenCalled();
+    }
+
+    it("starts from the latest version's apps and sends the choice", async () => {
+      latestCompatibleWith('firefox', 'android');
+      const file = upload();
+      const $ = await uploadFile(file);
+
+      await expect
+        .poll(() => apps($))
+        .toEqual(['Firefox:on', 'Firefox for Android:on']);
+      toggle($, 'Firefox for Android', false);
+      await expect
+        .poll(() => apps($))
+        .toEqual(['Firefox:on', 'Firefox for Android:off']);
+
+      await continueAndCreate($);
+      expect(api.postVersion).toHaveBeenCalledWith('my-addon', file.uuid, {
+        compatibility: ['firefox'],
+      });
+    });
+
+    it('locks Android on when the manifest declares it', async () => {
+      latestCompatibleWith('firefox');
+      const file = upload({ explicitly_compatible_with_android: true });
+      const $ = await uploadFile(file);
+
+      await expect
+        .poll(() => apps($))
+        .toEqual(['Firefox:on', 'Firefox for Android:on:locked']);
+      expect(
+        $.upload()
+          .querySelector('.apps moz-checkbox[label="Firefox for Android"]')
+          ?.getAttribute('description'),
+      ).toBe(
+        'Explicitly marked as compatible with Firefox for Android in the manifest.',
+      );
+
+      await continueAndCreate($);
+      expect(api.postVersion).toHaveBeenCalledWith('my-addon', file.uuid, {
+        compatibility: ['firefox', 'android'],
+      });
+    });
+
+    it('needs at least one application', async () => {
+      latestCompatibleWith('firefox');
+      const $ = await uploadFile(upload());
+
+      await expect
+        .poll(() => apps($))
+        .toEqual(['Firefox:on', 'Firefox for Android:off']);
+      toggle($, 'Firefox', false);
+      await expect
+        .poll(() => $.upload().querySelector('.apps .error')?.textContent)
+        .toBe('Select at least one application.');
+      expect($.continue()?.hasAttribute('disabled')).toBe(true);
+    });
+
+    it('defaults to Firefox when the latest version has no known apps', async () => {
+      latestCompatibleWith();
+      const $ = await uploadFile(upload());
+
+      await expect
+        .poll(() => apps($))
+        .toEqual(['Firefox:on', 'Firefox for Android:off']);
+    });
+
+    it.each(['dictionary', 'language', 'statictheme'] as const)(
+      'is not asked for a %s',
+      async (type) => {
+        latestCompatibleWith('firefox');
+        const file = upload({ type });
+        const $ = await uploadFile(file);
+
+        expect($.upload().querySelector('.apps')).toBeNull();
+        await continueAndCreate($);
+        expect(api.postVersion).toHaveBeenCalledWith('my-addon', file.uuid, {
+          compatibility: undefined,
+        });
+      },
+    );
+  });
+
+  describe('upload carried over from a new add-on', () => {
+    it('picks up the upload, checked as a version of this add-on', async () => {
+      const upload = makeUpload({ channel: 'unlisted' });
+      vi.mocked(api.fetchUpload).mockResolvedValue(upload);
+      const $ = await mountFlow(`upload?upload=${upload.uuid}`);
+
+      expect(api.fetchUpload).toHaveBeenCalledWith(upload.uuid, 'my-addon');
+      await expect.poll(() => $.validation()).not.toBeNull();
+      expect($.timeline().currStep).toBe(2);
+      expect($.root.querySelector('submit-upload')?.channel).toBe('unlisted');
+      expect(location.search).toBe('');
+      await expect
+        .poll(() => $.continue()?.hasAttribute('disabled'))
+        .toBe(false);
+
+      $.continue()?.click();
+      await expect
+        .poll(() => api.postVersion)
+        .toHaveBeenCalledWith('my-addon', upload.uuid, {
+          compatibility: undefined,
+        });
+    });
+
+    it("shows why the upload can't be a version either", async () => {
+      const upload = makeUpload({
+        valid: false,
+        validation: {
+          errors: 1,
+          warnings: 0,
+          notices: 0,
+          messages: [
+            { type: 'error', message: 'Version 1.0.0 already exists.' },
+          ],
+        },
+      });
+      vi.mocked(api.fetchUpload).mockResolvedValue(upload);
+      const $ = await mountFlow(`upload?upload=${upload.uuid}`);
+
+      await expect
+        .poll(() =>
+          $.upload().querySelector(
+            'moz-message-bar[heading="Version 1.0.0 already exists."]',
+          ),
+        )
+        .not.toBeNull();
+      expect($.continue()?.hasAttribute('disabled')).toBe(true);
+    });
+
+    it("keeps a listed upload the add-on can't take, showing why", async () => {
+      mockAddons({ ...ADDON, visibility: 'invisible' });
+      const upload = makeUpload({
+        channel: 'listed',
+        valid: false,
+        validation: {
+          errors: 1,
+          warnings: 0,
+          notices: 0,
+          messages: [
+            {
+              type: 'error',
+              message:
+                'Listed versions cannot be submitted while add-on is disabled.',
+            },
+          ],
+        },
+      });
+      vi.mocked(api.fetchUpload).mockResolvedValue(upload);
+      const $ = await mountFlow(`upload?upload=${upload.uuid}`);
+
+      await expect
+        .poll(() =>
+          $.upload().querySelector(
+            'moz-message-bar[heading="Listed versions cannot be submitted while add-on is disabled."]',
+          ),
+        )
+        .not.toBeNull();
+      expect($.continue()?.hasAttribute('disabled')).toBe(true);
+    });
+
+    it('starts over on an upload that was already submitted', async () => {
+      const upload = makeUpload({ submitted: true });
+      vi.mocked(api.fetchUpload).mockResolvedValue(upload);
+      const $ = await mountFlow(`upload?upload=${upload.uuid}`);
+
+      expect($.timeline().currStep).toBe(1);
+      expect($.validation()).toBeNull();
+      await expect
+        .poll(
+          () =>
+            $.upload().querySelector(
+              'moz-message-bar[heading="Could not use that upload"]',
+            )?.textContent,
+        )
+        .toBe('That file has already been submitted.');
+    });
+
+    it('starts over on an upload that cannot be fetched', async () => {
+      vi.mocked(api.fetchUpload).mockRejectedValue(new Error('Not found'));
+      const $ = await mountFlow('upload?upload=nope');
+
+      expect($.timeline().currStep).toBe(1);
+      expect($.validation()).toBeNull();
+      expect(location.search).toBe('');
+      await expect
+        .poll(
+          () =>
+            $.upload().querySelector(
+              'moz-message-bar[heading="Could not use that upload"]',
+            )?.textContent,
+        )
+        .toBe("That file couldn't be loaded. Upload it again.");
+
+      // Choosing a file replaces the notice with that upload's validation.
+      vi.mocked(api.fetchUpload).mockImplementation(
+        () => vi.mocked(api.postUpload).mock.results.at(-1)?.value,
+      );
+      chooseFiles($.fileInput(), new File(['xpi'], 'my-addon.xpi'));
+      await expect.poll(() => $.validation()).not.toBeNull();
+      expect(
+        $.upload().querySelector(
+          'moz-message-bar[heading="Could not use that upload"]',
+        ),
+      ).toBeNull();
+    });
+  });
+
+  it('checks a new upload as a version of this add-on', async () => {
+    const upload = makeUpload();
+    vi.mocked(api.postUpload).mockResolvedValue(upload);
+    const $ = await mountFlow('upload');
+    chooseFiles($.fileInput(), new File(['xpi'], 'my-addon.xpi'));
+    await expect
+      .poll(() => api.fetchUpload)
+      .toHaveBeenCalledWith(upload.uuid, 'my-addon');
+  });
+
   describe('upload', () => {
     let $: ReturnType<typeof ui>;
 
@@ -567,12 +819,12 @@ describe('version-submission', () => {
       await expect
         .poll(() =>
           $.upload()
-            .querySelector('message-bar[type="info"]')
+            .querySelector('moz-message-bar[type="info"]')
             ?.getAttribute('heading'),
         )
         .toBe('Your add-on was validated with no errors or warnings.');
       expect($.validation()).not.toBeNull();
-      expect($.upload().querySelectorAll('message-bar')).toHaveLength(1);
+      expect($.upload().querySelectorAll('moz-message-bar')).toHaveLength(1);
       expect($.continue()?.hasAttribute('disabled')).toBe(false);
     });
 
@@ -582,8 +834,8 @@ describe('version-submission', () => {
           m.getAttribute('heading'),
         );
       const primary = () =>
-        headings('submission-header + .messages > message-bar');
-      const secondary = () => headings('moz-details message-bar');
+        headings('submission-header + .messages > moz-message-bar');
+      const secondary = () => headings('moz-details moz-message-bar');
 
       async function uploadWith(...messages: ValidationMessage[]) {
         const count = (type: string) =>
@@ -648,7 +900,7 @@ describe('version-submission', () => {
       await expect
         .poll(() =>
           $.upload().querySelector(
-            'message-bar[heading="Bad validation error"]',
+            'moz-message-bar[heading="Bad validation error"]',
           ),
         )
         .not.toBeNull();
@@ -660,9 +912,9 @@ describe('version-submission', () => {
       );
       chooseFiles($.fileInput(), new File(['xpi'], 'my-addon.xpi'));
       await expect
-        .poll(() => $.upload().querySelector('message-bar[type="error"]'))
+        .poll(() => $.upload().querySelector('moz-message-bar[type="error"]'))
         .not.toBeNull();
-      const bar = $.upload().querySelector('message-bar');
+      const bar = $.upload().querySelector('moz-message-bar');
       expect(bar?.getAttribute('heading')).toBe('Upload failed');
       expect($.validation()).toBeNull();
     });
@@ -679,12 +931,11 @@ describe('version-submission', () => {
       async (reason, text) => {
         rejectFile($.fileInput(), reason);
         await expect
-          .poll(() => $.upload().querySelector('message-bar[type="error"]'))
+          .poll(() => $.upload().querySelector('moz-message-bar[type="error"]'))
           .not.toBeNull();
         expect(
-          $.upload()
-            .querySelector('message-bar[type="error"]')
-            ?.getAttribute('description'),
+          $.upload().querySelector('moz-message-bar[type="error"]')
+            ?.textContent,
         ).toBe(text);
         expect(api.postUpload).not.toHaveBeenCalled();
       },
@@ -760,10 +1011,10 @@ describe('version-submission', () => {
 
         rejectFile(fileInput(), reason);
         await expect
-          .poll(() => $.source().querySelector('message-bar[type="error"]'))
+          .poll(() => $.source().querySelector('moz-message-bar[type="error"]'))
           .not.toBeNull();
-        const bar = $.source().querySelector('message-bar[type="error"]');
-        expect(bar?.getAttribute('description')).toBe(text);
+        const bar = $.source().querySelector('moz-message-bar[type="error"]');
+        expect(bar?.textContent).toBe(text);
         // It belongs beside the picker it's about, not under the "No" branch.
         expect(bar?.parentElement?.contains(fileInput() as Node)).toBe(true);
         expect($.continue()?.hasAttribute('disabled')).toBe(true);
@@ -775,12 +1026,12 @@ describe('version-submission', () => {
       await expect.poll(() => fileInput()).toBeTruthy();
       rejectFile(fileInput(), 'type');
       await expect
-        .poll(() => $.source().querySelector('message-bar[type="error"]'))
+        .poll(() => $.source().querySelector('moz-message-bar[type="error"]'))
         .not.toBeNull();
 
       chooseFiles(fileInput(), new File(['s'], 'src.tar.gz'));
       await expect
-        .poll(() => $.source().querySelector('message-bar[type="error"]'))
+        .poll(() => $.source().querySelector('moz-message-bar[type="error"]'))
         .toBeNull();
       expect($.continue()?.hasAttribute('disabled')).toBe(false);
     });

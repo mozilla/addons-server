@@ -8,7 +8,7 @@ import { mount } from '../helpers/fixture';
 const theme: Addon = {
   slug: 'night-sky',
   name: 'Night Sky',
-  kind: 'theme',
+  type: 'statictheme',
   icon: 'themes',
   status: ADDON_STATUS.public,
   lastUpdated: 'Aug 18 2025',

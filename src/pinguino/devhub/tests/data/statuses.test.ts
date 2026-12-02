@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   ADDON_STATUS,
   canChangeVisibility,
+  compatibleApps,
   resolveAddonStatus,
   resolveVersionStatus,
   resolveVisibility,
@@ -41,9 +42,9 @@ describe('resolveVersionStatus', () => {
       resolveVersionStatus('disabled', { reviewed: '2025-08-18T00:00:00Z' })
         .label,
     ).toBe('Rejected');
-    // Never reviewed by a human: disabled, but not a rejection.
+    // Never directly reviewed by a human: disabled, but not a rejection.
     expect(resolveVersionStatus('disabled', { reviewed: null })).toBe(
-      VERSION_STATUS.unreviewed,
+      VERSION_STATUS.disabled,
     );
   });
 
@@ -70,5 +71,16 @@ describe('visibility', () => {
     expect(canChangeVisibility('nominated')).toBe(true);
     expect(canChangeVisibility('disabled')).toBe(false);
     expect(canChangeVisibility('deleted')).toBe(false);
+  });
+});
+
+describe('compatibleApps', () => {
+  it.each([
+    ['extension', ['firefox', 'android']],
+    ['language', ['firefox']],
+    ['dictionary', []],
+    ['statictheme', []],
+  ] as const)('%s → %j', (type, apps) => {
+    expect(compatibleApps(type)).toEqual(apps);
   });
 });

@@ -10,6 +10,7 @@ import {
   fetchNavAddons,
   fetchProfile,
   fetchSiteStatus,
+  fetchUpload,
   fetchVersions,
   formatDate,
   localized,
@@ -17,14 +18,16 @@ import {
   mapAddon,
   patchAddon,
   patchEulaPolicy,
+  patchPreview,
   patchVersion,
+  postAddon,
   postAgreement,
   postSupport,
   postUpload,
   postVersion,
   VERSION_PAGE_SIZE,
 } from '../../src/data/api';
-import { ADDON_STATUS, VERSION_STATUS } from '../../src/data/statuses';
+import { ADDON_STATUS } from '../../src/data/statuses';
 import { DEFAULT_VERSION } from '../helpers/fixture';
 
 function mockJson(payload: unknown) {
@@ -54,7 +57,7 @@ describe('mapAddon', () => {
     expect(addon).toMatchObject({
       slug: 'sunset',
       name: 'Sunset', // en-US preferred out of the localized map
-      kind: 'theme',
+      type: 'statictheme',
       icon: 'themes',
       status: ADDON_STATUS.public,
       visibility: 'visible',
@@ -124,7 +127,7 @@ describe('mapAddon', () => {
     });
 
     expect(addon).toMatchObject({
-      kind: 'extension',
+      type: 'extension',
       visibility: 'invisible',
       status: ADDON_STATUS.nominated,
     });
@@ -194,53 +197,24 @@ describe('mapActivity', () => {
       comments: 'Congrats!',
       date: '2025-09-02T00:00:00Z',
       user: { name: 'Add-ons Review Team' },
-      versions: [
-        {
-          version: '3.2.1',
-          channel: 'listed',
-          file: { status: 'public' },
-          reviewed: '2025-09-01T00:00:00Z',
-        },
-      ],
+      versions: [{ ...DEFAULT_VERSION, version: '3.2.1' }],
     });
 
     expect(update).toMatchObject({
       id: '42',
-      versionStatus: VERSION_STATUS.public,
-      channel: 'listed',
-      version: '3.2.1',
+      version: {
+        channel: 'listed',
+        version: '3.2.1',
+        is_disabled: false,
+        file: {
+          status: 'public',
+        },
+      },
       date: 'Sep 2 2025',
       user: 'Add-ons Review Team',
       addonName: 'My Add-on',
       addonSlug: 'my-addon',
     });
-  });
-
-  it('reports a reviewed, disabled file as rejected', () => {
-    const update = mapActivity({
-      id: 43,
-      addon: {},
-      // Title says "approved" — the old regex would have believed it.
-      title: 'Version approved',
-      versions: [
-        {
-          version: '1.0',
-          file: { status: 'disabled' },
-          reviewed: '2025-09-01T00:00:00Z',
-        },
-      ],
-    });
-    expect(update.versionStatus?.label).toBe('Rejected');
-  });
-
-  it('leaves an activity with no version unstatused', () => {
-    const update = mapActivity({
-      id: 7,
-      addon: {},
-      title: 'Add-on disabled',
-    });
-    expect(update.versionStatus).toBeUndefined();
-    expect(update.channel).toBeUndefined();
   });
 
   it('leaves the user unset when the action had none', () => {
@@ -250,14 +224,39 @@ describe('mapActivity', () => {
 
 describe('localized / formatDate', () => {
   it('falls back across localized shapes', () => {
-    expect(localized('Plain')).toBe('Plain');
-    expect(localized({ fr: 'Bonjour' })).toBe('Bonjour'); // first value, no en-US
+    expect(localized({ 'en-US': 'Hello' })).toBe('Hello');
+    expect(localized({ fr: 'Bonjour', 'en-US': null })).toBe('Bonjour'); // first value, en-US is null
+    expect(
+      localized({
+        de: 'Guten Tag',
+        fr: 'Bonjour',
+        'en-US': null,
+        _default: 'fr',
+      }),
+    ).toBe('Bonjour'); // value from _default, en-US is null
     expect(localized(undefined)).toBe('');
   });
 
   it('returns empty string for missing or invalid dates', () => {
     expect(formatDate(undefined)).toBe('');
     expect(formatDate('not-a-date')).toBe('');
+  });
+
+  // The month is rendered in the site's display locale (<html lang>), not the
+  // API data locale, and the attribute is unset in the test env.
+  it('formats the month in the site locale and tolerates an empty <html lang>', () => {
+    const iso = '2025-05-14T10:00:00Z';
+    expect(document.documentElement.lang).toBe('');
+    expect(formatDate(iso)).toBe('May 14 2025'); // empty lang => default, no throw
+
+    const original = document.documentElement.lang;
+    try {
+      document.documentElement.lang = 'de-DE';
+      const month = new Date(iso).toLocaleString('de-DE', { month: 'short' });
+      expect(formatDate(iso)).toBe(`${month} 14 2025`);
+    } finally {
+      document.documentElement.lang = original;
+    }
   });
 });
 
@@ -296,7 +295,10 @@ describe('endpoints', () => {
     });
 
     const page = await fetchAddons('extension');
-    expect(page.results.map((a) => a.kind)).toEqual(['extension', 'extension']);
+    expect(page.results.map((a) => a.type)).toEqual([
+      'extension',
+      'dictionary',
+    ]);
     expect(page.count).toBe(2);
   });
 
@@ -324,7 +326,9 @@ describe('endpoints', () => {
         { slug: 'a', name: 'A', type: 'statictheme', status: 'public' },
       ],
     });
-    expect((await fetchNavAddons(8)).map((a) => a.kind)).toEqual(['theme']);
+    expect((await fetchNavAddons(8)).map((a) => a.type)).toEqual([
+      'statictheme',
+    ]);
   });
 
   // The API sorts ascending unless asked otherwise, so a dropped `-` silently
@@ -354,7 +358,7 @@ describe('endpoints', () => {
     expect(page.items).toHaveLength(1);
     expect(page.items[0]).toMatchObject({
       id: '1',
-      versionStatus: VERSION_STATUS.public,
+      version: { file: { status: 'public' } },
     });
   });
 
@@ -607,6 +611,18 @@ describe('endpoints', () => {
       body: JSON.stringify(payload),
     });
   });
+
+  it('patchPreview wraps the caption in the active locale and targets it', async () => {
+    mockJson({});
+    await patchPreview('x', 9, 'A screenshot');
+
+    const [url, init] = lastCall();
+    expect(url).toBe('/api/v5/addons/addon/x/previews/9/?lang=en-US');
+    expect(init?.method).toBe('PATCH');
+    expect(JSON.parse(String(init?.body))).toEqual({
+      caption: { 'en-US': 'A screenshot' },
+    });
+  });
 });
 
 describe('submission endpoints', () => {
@@ -643,6 +659,18 @@ describe('submission endpoints', () => {
     expect((body.get('upload') as File).name).toBe('addon.zip');
   });
 
+  it('fetchUpload asks for the full check, as a version of an add-on if given', async () => {
+    mockJson({ uuid: 'foo' });
+    await fetchUpload('foo');
+    expect(lastCall()[0]).toBe('/api/v5/addons/upload/foo/?full_check=true');
+
+    mockJson({ uuid: 'foo' });
+    await fetchUpload('foo', 'my-addon');
+    expect(lastCall()[0]).toBe(
+      '/api/v5/addons/upload/foo/?full_check=true&addon=my-addon',
+    );
+  });
+
   it('postVersion POSTs the upload uuid to the versions list', async () => {
     mockJson({ id: 1 });
     await postVersion('my addon', 'foo');
@@ -664,6 +692,32 @@ describe('submission endpoints', () => {
     expect(init).toMatchObject({
       method: 'PATCH',
       body: JSON.stringify({ is_disabled: true }),
+    });
+  });
+
+  it('postAddon wraps a custom license name/text in the active locale', async () => {
+    mockJson({
+      slug: 'x',
+      name: { 'en-US': 'X' },
+      type: 'extension',
+      status: 'public',
+      channels: ['listed'],
+      version: { id: 1 },
+    });
+    await postAddon({
+      version: {
+        upload: 'up-1',
+        custom_license: { name: 'My License', text: 'Foo' },
+      },
+    });
+
+    const [url, init] = lastCall();
+    expect(url).toBe('/api/v5/addons/addon/?lang=en-US');
+    expect(init?.method).toBe('POST');
+    const body = JSON.parse(String(init?.body));
+    expect(body.version.custom_license).toEqual({
+      name: { 'en-US': 'My License' },
+      text: { 'en-US': 'Foo' },
     });
   });
 });

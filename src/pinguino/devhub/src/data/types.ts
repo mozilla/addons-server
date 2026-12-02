@@ -1,5 +1,8 @@
 import type { AddonVisibility, StatusInfo } from './statuses';
 
+// v5 always serializes translated fields as a { lang: value } object.
+export type Localized = Record<string, string | null>;
+
 export interface SiteStatus {
   readOnly: boolean;
   siteNotice: string | null;
@@ -14,6 +17,9 @@ export interface Developer {
 }
 
 export type AddonKind = 'extension' | 'theme';
+// The API's add-on types. AddonKind groups them the way devhub lists and
+// submits them: dictionaries and language packs count as extensions.
+export type AddonType = 'extension' | 'statictheme' | 'dictionary' | 'language';
 export type AddonDistribution = 'listed' | 'unlisted' | 'enterprise';
 export type FileStatus = 'public' | 'disabled' | 'unreviewed';
 
@@ -46,7 +52,7 @@ export interface AddonScreenshot {
 export interface Addon {
   slug: string;
   name: string;
-  kind: AddonKind;
+  type: AddonType;
   icon: string;
   status: StatusInfo;
   // Display string ("Sep 2 2025"); the API mapper formats ISO dates to this.
@@ -115,7 +121,7 @@ export interface Version {
     status: FileStatus;
     created?: string;
   };
-  release_notes: Record<string, string> | string | null;
+  release_notes?: Localized;
   is_source_editable?: boolean;
   approval_notes: string;
   source: string | null;
@@ -129,8 +135,8 @@ export interface Version {
 export interface VersionLicense {
   slug: string | null;
   is_custom: boolean;
-  name: Record<string, string> | string | null;
-  text?: Record<string, string> | string | null;
+  name?: Localized;
+  text?: Localized;
 }
 
 export interface VersionEdit {
@@ -167,6 +173,7 @@ export interface AddonCreate extends AddonListingEdit {
     upload: string;
     license?: string;
     custom_license?: { name: string; text: string };
+    compatibility?: CompatibleApp[];
   };
 }
 
@@ -175,12 +182,13 @@ export type VersionLicenseEdit = Pick<
   'license' | 'custom_license'
 >;
 
-// A listing category (from /addons/categories/). `type` matches the API's
-// 'extension' | 'statictheme'.
+export type VersionCreate = Omit<AddonCreate['version'], 'upload'>;
+
+// A listing category (from /addons/categories/).
 export interface Category {
   slug: string;
   name: string;
-  type: string;
+  type: AddonType;
 }
 
 // EULA and privacy-policy text live on a separate endpoint from the rest of the
@@ -196,14 +204,17 @@ export interface EulaPolicyEdit {
   privacyPolicy?: string | null;
 }
 
+export type VersionUpdate = Pick<
+  Version,
+  'version' | 'channel' | 'file' | 'reviewed' | 'is_disabled'
+>;
+
 export interface Update {
   id: string;
   title: string;
   message: string;
-  version: string;
-  // Both absent when the entry touches no version (e.g. an add-on-level event).
-  versionStatus?: StatusInfo;
-  channel?: AddonDistribution;
+  // Null when the entry touches no version (e.g. an add-on-level event).
+  version: VersionUpdate | null;
   date: string;
   // Absent when the action had no acting user. Reviewer actions arrive already
   // anonymised by the API, so this is safe to show to the developer as-is.
@@ -238,7 +249,11 @@ export interface ManifestData {
   name: string | Record<string, string> | null;
   summary: string | Record<string, string> | null;
   homepage: string | Record<string, string> | null;
+  type: AddonType | null;
+  explicitly_compatible_with_android: boolean;
 }
+
+export type CompatibleApp = 'firefox' | 'android';
 
 export interface FileUpload {
   uuid: string;
@@ -258,6 +273,9 @@ export interface ValidationMessage {
   description?: string;
   file?: string | null;
   line?: number | null;
+  id?: string[];
+  // On a duplicate add-on ID, the user's own add-on that already has it.
+  addon?: { id: number; slug: string; name: string };
 }
 
 export interface ValidationResult {

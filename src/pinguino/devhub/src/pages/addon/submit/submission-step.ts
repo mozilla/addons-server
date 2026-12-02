@@ -9,7 +9,6 @@ import {
 } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
 import { emit, formatFileSize } from '../../../utils/helper';
-import '../../../foundations/components/message-bar';
 
 export function errorMessage(err: unknown): string {
   return err instanceof Error ? err.message : String(err);
@@ -29,11 +28,9 @@ export function rejectMessage({
 
 export function errorBar(heading: string, message?: string) {
   return message
-    ? html`<message-bar
-        type="error"
-        heading=${heading}
-        description=${message}
-      ></message-bar>`
+    ? html`<moz-message-bar type="error" variant="stacked" heading=${heading}
+        >${message}</moz-message-bar
+      >`
     : nothing;
 }
 

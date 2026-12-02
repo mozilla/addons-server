@@ -1376,6 +1376,15 @@ class TestUserProfile(TestCase):
         instance.save()
         assert user.is_survey_eligible(amo.DEV_EXP_SURVEY_ALCHEMER_ID)
 
+    def test_is_survey_eligible_evergreen_survey(self):
+        user = user_factory()
+        assert user.is_survey_eligible(amo.PINGUINO_SWITCH_BACK_SURVEY_ALCHEMER_ID)
+
+        SurveyResponse.objects.create(
+            user=user, survey_id=amo.PINGUINO_SWITCH_BACK_SURVEY_ALCHEMER_ID
+        )
+        assert not user.is_survey_eligible(amo.PINGUINO_SWITCH_BACK_SURVEY_ALCHEMER_ID)
+
 
 class TestIPNetworkUserRestriction(TestCase):
     def test_str(self):

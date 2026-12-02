@@ -97,7 +97,7 @@ export class AddonManageHeader extends LitElement {
     }
     if (a.averageDailyUsers != null) {
       parts.push(
-        html`<span>${a.averageDailyUsers.toLocaleString('en-US')} users</span>`,
+        html`<span>${a.averageDailyUsers.toLocaleString(document.documentElement.lang || undefined)} users</span>`,
       );
     }
     if (a.homepageUrl) {
@@ -133,7 +133,7 @@ export class AddonManageHeader extends LitElement {
       </moz-breadcrumb-group>
       <div class="bar">
         ${
-          a.kind !== 'theme' && a.iconUrl
+          a.type !== 'statictheme' && a.iconUrl
             ? html`<img class="logo" src=${a.iconUrl} alt="" />`
             : undefined
         }

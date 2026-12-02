@@ -1,21 +1,16 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { DevhubHome } from '../../src/pages/devhub-home';
 import '../../src/pages/devhub-home';
-import type { Addon, Update } from '../../src/data';
-import {
-  ADDON_STATUS,
-  queryClient,
-  queryKeys,
-  VERSION_STATUS,
-} from '../../src/data';
-import { mount, seedAddons, settle } from '../helpers/fixture';
+import type { Addon, AddonKind, Update } from '../../src/data';
+import { ADDON_STATUS, queryClient, queryKeys } from '../../src/data';
+import { DEFAULT_VERSION, mount, seedAddons, settle } from '../helpers/fixture';
 
 // Seeded cache data is fresh, so the query controllers read it on first paint
 // without refetching.
 const ext = (slug: string): Addon => ({
   slug,
   name: slug,
-  kind: 'extension',
+  type: 'extension',
   icon: 'extension',
   status: ADDON_STATUS.public,
   lastUpdated: 'Aug 18 2025',
@@ -25,7 +20,7 @@ const ext = (slug: string): Addon => ({
 });
 const theme = (slug: string): Addon => ({
   ...ext(slug),
-  kind: 'theme',
+  type: 'statictheme',
   icon: 'themes',
 });
 
@@ -33,10 +28,8 @@ const update: Update = {
   id: 'u1',
   title: 'Approved',
   message: 'Congrats!',
-  version: '1.0.0',
-  versionStatus: VERSION_STATUS.public,
+  version: { ...DEFAULT_VERSION },
   addonName: 'Ad Blocker',
-  channel: 'listed',
   date: 'Sep 2 2025',
   user: 'Kate',
   addonSlug: 'a',
@@ -45,7 +38,7 @@ const update: Update = {
 function seed(
   addons: Addon[],
   updates: Update[],
-  counts?: Partial<Record<Addon['kind'], number>>,
+  counts?: Partial<Record<AddonKind, number>>,
 ) {
   queryClient.setQueryData(queryKeys.profile, { name: 'Kate' });
   seedAddons(addons, counts);

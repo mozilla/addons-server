@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const { updateVersion, replyToVersion } = vi.hoisted(() => ({
   updateVersion: vi.fn(async () => {}),
@@ -13,18 +13,27 @@ vi.mock('../../src/data', async (importOriginal) => ({
 import type { VersionDetail } from '../../src/components/addon-version/version-detail';
 import '../../src/components/addon-version/version-detail';
 import type { ActivityPage, Addon, Update, Version } from '../../src/data';
+import { ADDON_STATUS, queryClient, queryKeys } from '../../src/data';
 import {
-  ADDON_STATUS,
-  queryClient,
-  queryKeys,
-  VERSION_STATUS,
-} from '../../src/data';
-import { DEFAULT_VERSION, mount, settle } from '../helpers/fixture';
+  DEFAULT_VERSION,
+  mount,
+  PROFILE,
+  settle,
+  stubRequests,
+} from '../helpers/fixture';
+
+// The page's header looks up the profile and the add-on's authors.
+beforeEach(() => {
+  stubRequests({
+    '/api/v5/accounts/profile/': PROFILE,
+    '/api/v5/addons/addon/ad-blocker/authors/': [],
+  });
+});
 
 const addon: Addon = {
   slug: 'ad-blocker',
   name: 'Ad Blocker',
-  kind: 'extension',
+  type: 'extension',
   icon: 'extension',
   status: ADDON_STATUS.public,
   lastUpdated: 'Aug 18 2025',
@@ -37,7 +46,7 @@ const version: Version = {
   ...DEFAULT_VERSION,
   id: 7,
   version: '3.2.1',
-  release_notes: 'Fixed bugs.',
+  release_notes: { 'en-US': 'Fixed bugs.' },
   approval_notes: 'Run npm build.',
   source: '/source.zip',
 };
@@ -46,9 +55,7 @@ const update: Update = {
   id: '1',
   title: 'Version approved.',
   message: '',
-  version: '3.2.1',
-  versionStatus: VERSION_STATUS.public,
-  channel: 'listed',
+  version: version,
   date: 'Sep 2 2025',
   addonName: 'Ad Blocker',
   addonSlug: 'ad-blocker',
@@ -58,6 +65,7 @@ async function mountDetail(
   v: Version | null,
   activity: Update[] = [],
   total = activity.length,
+  a: Addon = addon,
 ) {
   if (v) queryClient.setQueryData(queryKeys.version('ad-blocker', v.id), v);
   queryClient.setQueryData(
@@ -68,12 +76,17 @@ async function mountDetail(
     },
   );
   const el = await mount<VersionDetail>('version-detail', {
-    addon,
+    addon: a,
     versionId: v?.id ?? 404,
   });
   await settle(el);
   return { el, root: el.shadowRoot as ShadowRoot };
 }
+
+const fieldLabels = (root: ShadowRoot) =>
+  [...root.querySelectorAll('dl .field dt')].map((dt) =>
+    dt.textContent?.trim(),
+  );
 
 async function openActivity({
   el,
@@ -120,6 +133,68 @@ describe('version-detail', () => {
     expect(
       root.querySelector('a[href="/source.zip"]')?.textContent?.trim(),
     ).toBe('Download source');
+  });
+
+  it('renders all fields for extensions', async () => {
+    const { root } = await mountDetail(version);
+    expect(fieldLabels(root)).toEqual([
+      'Compatibility',
+      'Release notes',
+      'Notes for reviewers',
+      'License',
+      'Approval status',
+      'Source code',
+    ]);
+  });
+
+  it('renders only relevant fields for themes', async () => {
+    const { root } = await mountDetail(version, [], undefined, {
+      ...addon,
+      type: 'statictheme',
+    });
+    expect(fieldLabels(root)).toEqual(['License', 'Approval status']);
+  });
+
+  it('hides compatibility for dictionaries', async () => {
+    const { root } = await mountDetail(version, [], undefined, {
+      ...addon,
+      type: 'dictionary',
+    });
+    expect(fieldLabels(root)).toEqual([
+      'Release notes',
+      'Notes for reviewers',
+      'License',
+      'Approval status',
+      'Source code',
+    ]);
+  });
+
+  it.each([
+    ['extension', true],
+    ['language', false],
+  ] as const)('lets a %s add Android: %s', async (type, offered) => {
+    queryClient.setQueryData(queryKeys.appVersions('firefox'), ['60.0', '*']);
+    const firefoxOnly: Version = {
+      ...version,
+      compatibility: { firefox: { min: '60.0', max: '*' } },
+    };
+    queryClient.setQueryData(
+      [...queryKeys.version('ad-blocker', version.id), 'source'],
+      firefoxOnly,
+    );
+    const { el, root } = await mountDetail(firefoxOnly, [], undefined, {
+      ...addon,
+      type,
+    });
+    [...root.querySelectorAll<HTMLElement>('.card-actions moz-button')]
+      .find((b) => b.textContent?.trim() === 'Edit')
+      ?.click();
+    await el.updateComplete;
+
+    const add = [...root.querySelectorAll('a.link-button')].some(
+      (a) => a.textContent?.trim() === 'Add another application',
+    );
+    expect(add).toBe(offered);
   });
 
   it('shows an error page when the version fails to load', async () => {
@@ -199,11 +274,11 @@ describe('version-detail', () => {
   it('populates release notes from its source', async () => {
     queryClient.setQueryData(
       [...queryKeys.version('ad-blocker', version.id), 'source'],
-      { ...version, release_notes: '*foo* _bar_' },
+      { ...version, release_notes: { 'en-US': '*foo* _bar_' } },
     );
     const { el, root } = await mountDetail({
       ...version,
-      release_notes: '<strong>foo</strong> <em>bar</em>',
+      release_notes: { 'en-US': '<strong>foo</strong> <em>bar</em>' },
     });
     [...root.querySelectorAll<HTMLElement>('.card-actions moz-button')]
       .find((b) => b.textContent?.trim() === 'Edit')

@@ -1,4 +1,4 @@
-import type { Addon } from './types';
+import type { Addon, AddonKind, AddonType, CompatibleApp } from './types';
 
 // AMO serializes `addon.status` and `version.file.status` through one map
 // (amo.STATUS_CHOICES_API), so the strings share a namespace although each
@@ -71,9 +71,12 @@ export function resolveVersionStatus(
   if (isDisabled) {
     return { label: 'Deactivated by developer', badge: 'warning' };
   }
+  // If we've reached this point, the version is in disabled status, so it
+  // either has been Rejected following a review, or automatically Deactivated
+  // by Mozilla.
   return reviewed
     ? { label: 'Rejected', badge: 'critical' }
-    : VERSION_STATUS.unreviewed;
+    : VERSION_STATUS.disabled;
 }
 
 export type AddonVisibility = 'visible' | 'invisible';
@@ -128,4 +131,28 @@ export function hasIncompleteListing(addon: Addon): boolean {
     !!addon.channels?.includes('listed') &&
     !(addon.name && addon.summary && addon.categories?.length)
   );
+}
+
+export const APP_NAMES: Record<CompatibleApp, string> = {
+  firefox: 'Firefox',
+  android: 'Firefox for Android',
+};
+
+export const COMPATIBLE_APPS = Object.keys(APP_NAMES) as CompatibleApp[];
+
+// Version compatibility is keyed by whatever apps the API returns.
+export function isCompatibleApp(app: string): app is CompatibleApp {
+  return Object.hasOwn(APP_NAMES, app);
+}
+
+// The apps a type's compatibility can name, as the API allows: dictionaries
+// can't set it (amo.NO_COMPAT_CHANGES), devhub never offers it for static
+// themes, and a language pack's manifest only ever yields Firefox.
+export function compatibleApps(type: AddonType): CompatibleApp[] {
+  if (type === 'extension') return COMPATIBLE_APPS;
+  return type === 'language' ? ['firefox'] : [];
+}
+
+export function addonKind(type: AddonType): AddonKind {
+  return type === 'statictheme' ? 'theme' : 'extension';
 }

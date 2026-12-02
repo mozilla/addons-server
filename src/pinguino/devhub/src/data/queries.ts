@@ -64,8 +64,8 @@ import type {
   EulaPolicyEdit,
   FileUpload,
   Version,
+  VersionCreate,
   VersionEdit,
-  VersionLicenseEdit,
 } from './types';
 
 // Keys identify cache entries. Every add-on entry hangs off the `addons`
@@ -413,7 +413,7 @@ export function getLatestVersion(slug: string) {
 export function getVersions(slug: string) {
   return queryClient.query({
     queryKey: queryKeys.versions(slug),
-    queryFn: () => fetchVersions(slug, LOCALE ?? 'en-US'),
+    queryFn: () => fetchVersions(slug, LOCALE),
   });
 }
 
@@ -627,25 +627,44 @@ export async function acceptAgreement(payload: AgreementAcceptState) {
   await queryClient.invalidateQueries({ queryKey: queryKeys.agreement });
 }
 
+// The same upload validates differently as a new add-on and as a new version,
+// so each gets its own entry under the upload's key.
+const uploadKey = (uuid: string, addon = '') =>
+  [...queryKeys.upload(uuid), addon] as const;
+
 // Creates a new FileUpload.
 export async function createUpload(
   file: File,
   channel: AddonDistribution,
+  addon?: string,
 ): Promise<FileUpload> {
   const upload = await postUpload(file, channel);
-  queryClient.setQueryData(queryKeys.upload(upload.uuid), upload);
+  // Only the detail endpoint runs the full check, so a processed response
+  // (validation ran eagerly) must not stand in for it.
+  if (!upload.processed) {
+    queryClient.setQueryData(uploadKey(upload.uuid, addon), upload);
+  }
   return upload;
+}
+
+export function getUpload(uuid: string, addon?: string): Promise<FileUpload> {
+  return queryClient.fetchQuery({
+    queryKey: uploadKey(uuid, addon),
+    queryFn: () => fetchUpload(uuid, addon),
+    retry: false,
+  });
 }
 
 export function uploadQuery(
   host: ReactiveControllerHost,
   getUuid: () => string,
+  getVersionOf: () => string = () => '',
 ) {
   return createQueryController(
     host,
     () => ({
-      queryKey: queryKeys.upload(getUuid()),
-      queryFn: () => fetchUpload(getUuid()),
+      queryKey: uploadKey(getUuid(), getVersionOf()),
+      queryFn: () => fetchUpload(getUuid(), getVersionOf() || undefined),
       enabled: Boolean(getUuid()),
       refetchInterval: (query) => (query.state.data?.processed ? false : 1000),
     }),
@@ -657,11 +676,9 @@ export function uploadQuery(
 export async function createVersion(
   slug: string,
   uuid: string,
-  license?: VersionLicenseEdit,
+  create: VersionCreate,
 ): Promise<Version> {
-  const version = await (license
-    ? postVersion(slug, uuid, license)
-    : postVersion(slug, uuid));
+  const version = await postVersion(slug, uuid, create);
   queryClient.setQueryData(queryKeys.version(slug, version.id), version);
   await Promise.all([
     queryClient.invalidateQueries({ queryKey: queryKeys.upload(uuid) }),
@@ -684,7 +701,7 @@ export function versionsQuery(
       const page = getPage();
       return {
         queryKey: [...queryKeys.versions(slug), page],
-        queryFn: () => fetchVersions(slug, LOCALE ?? 'en-US', page),
+        queryFn: () => fetchVersions(slug, LOCALE, page),
         enabled: Boolean(slug),
       };
     },
@@ -728,7 +745,7 @@ export async function updateVersion(
     ...edit,
     ...(approval_notes !== undefined && { approval_notes }),
     ...(release_notes !== undefined && {
-      release_notes: { [LOCALE ?? 'en-US']: release_notes },
+      release_notes: { [LOCALE]: release_notes },
     }),
     ...(source === null && { source: null }),
   };
@@ -795,7 +812,7 @@ export async function uploadVersionNotes(
   id: number,
   releaseNotes?: string,
   reviewerNotes?: string,
-  langCode: string = LOCALE ?? 'en-US',
+  langCode: string = LOCALE,
 ) {
   await _updateVersion(slug, id, {
     ...(reviewerNotes && { approval_notes: reviewerNotes }),
