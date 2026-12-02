@@ -40,7 +40,8 @@ which essentially allows a scanner to make a change to an add-on version.
 A scanner rule allows scanners to trigger an [action](#scanner-actions).
 
 Unknown rules reported by scanner webhooks are created automatically (active,
-with no workflow action and no policy). Existing rules are left untouched.
+with no workflow action and no policy). Scanners can also [set the workflow
+action](#scanner-rule-action) of a rule.
 
 (scanner-actions)=
 ### Scanner Actions
@@ -355,6 +356,36 @@ Each annotation of a matched rule is expected to include the following fields:
 Each annotated rule must be an _active_ [scanner rule](#scanner-rules) on AMO
 for the annotation to be displayed.
 ```
+
+(scanner-rule-action)=
+#### Setting a rule action
+
+The first annotation of a matched rule can include an `action` field to set the
+[workflow action](#scanner-actions) of that rule:
+
+```json
+{
+  "version": "1.0.0",
+  "matchedRules": ["RULE_1"],
+  "annotations": {
+    "RULE_1": [
+      {
+        "action": "flag_for_human_review",
+        "message": "Obfuscated code detected."
+      }
+    ]
+  }
+}
+```
+
+Allowed values are `no_action`, `flag_for_human_review`,
+`delay_auto_approval`, `delay_auto_approval_indefinitely`,
+`delay_auto_approval_indefinitely_and_restrict`,
+`delay_auto_approval_indefinitely_and_restrict_future_approvals` and
+`disable_and_block`.
+
+The new action overrides the one set in the admin, is recorded in the rule
+history, and applies to the actions executed for this result.
 
 (scanner-webhook-events)=
 ## Scanner Webhook Events

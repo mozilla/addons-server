@@ -232,6 +232,18 @@ class TestPushScannerResultSerializer(TestCase):
         assert 'results' in serializer.errors
         assert 'UNKNOWN_RULE' in serializer.errors['results'][0]
 
+    def test_results_annotation_action(self):
+        for action, is_valid in (('no_action', True), (20, False), ('flag', False)):
+            results = {
+                'version': '1.0.0',
+                'matchedRules': ['RULE_1'],
+                'annotations': {'RULE_1': [{'action': action}, {'file': 'foo.js'}]},
+            }
+            serializer = self.serialize(
+                {'version_id': self.version.pk, 'results': results}
+            )
+            assert bool(serializer.errors) is not is_valid
+
     def test_extra_top_level_field_not_allowed(self):
         serializer = self.serialize(
             {

@@ -4,6 +4,8 @@ from collections import defaultdict
 from datetime import datetime
 
 from django.conf import settings
+from django.contrib.admin.models import CHANGE, LogEntry
+from django.contrib.contenttypes.models import ContentType
 from django.core.exceptions import ValidationError
 from django.db import models
 from django.db.transaction import atomic
@@ -26,6 +28,7 @@ from olympia.constants.scanners import (
     ABORTED,
     ABORTING,
     ACTIONS,
+    ACTIONS_BY_KEY,
     COMPLETED,
     DEFAULT_RULE_CONFIGURATION_SCHEMA,
     DELAY_AUTO_APPROVAL,
@@ -497,6 +500,29 @@ class ScannerResult(AbstractScannerResult):
         # ...then add the associated rules.
         for scanner_rule in matched_rules:
             self.matched_rules.add(scanner_rule)
+
+    def update_rule_actions(self):
+        """Set the action of each rule from its first annotation entry, if
+        present. Only call this when receiving new results from a scanner."""
+        annotations = (self.results or {}).get('annotations', {})
+        # Inactive rules too, so that the action is right if re-enabled.
+        for rule in AbstractScannerResult.get_rules_queryset(self):
+            entries = annotations.get(rule.name) or [{}]
+            action = ACTIONS_BY_KEY.get(entries[0].get('action'))
+            if action is not None and action != rule.action:
+                old_action = rule.action
+                rule.update(action=action)
+                LogEntry.objects.log_action(
+                    user_id=self.webhook.service_account.pk,
+                    content_type_id=ContentType.objects.get_for_model(rule).pk,
+                    object_id=rule.pk,
+                    object_repr=str(rule),
+                    action_flag=CHANGE,
+                    change_message=(
+                        f'Changed action from "{ACTIONS[old_action]}" to '
+                        f'"{ACTIONS[action]}".'
+                    ),
+                )
 
     @classmethod
     def get_matched_rules_for_version(cls, version, *, rules=None):

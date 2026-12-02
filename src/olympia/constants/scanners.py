@@ -41,6 +41,21 @@ ACTIONS = {
     DISABLE_AND_BLOCK: ('Force-disable and block'),
 }
 
+# Keys used by webhook scanners to set the action of a rule.
+ACTIONS_BY_KEY = {
+    'no_action': NO_ACTION,
+    'flag_for_human_review': FLAG_FOR_HUMAN_REVIEW,
+    'delay_auto_approval': DELAY_AUTO_APPROVAL,
+    'delay_auto_approval_indefinitely': DELAY_AUTO_APPROVAL_INDEFINITELY,
+    'delay_auto_approval_indefinitely_and_restrict': (
+        DELAY_AUTO_APPROVAL_INDEFINITELY_AND_RESTRICT
+    ),
+    'delay_auto_approval_indefinitely_and_restrict_future_approvals': (
+        DELAY_AUTO_APPROVAL_INDEFINITELY_AND_RESTRICT_FUTURE_APPROVALS
+    ),
+    'disable_and_block': DISABLE_AND_BLOCK,
+}
+
 NEW = 1
 RUNNING = 2
 ABORTED = 3
