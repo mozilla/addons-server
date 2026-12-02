@@ -139,7 +139,7 @@ beforeEach(() => {
 async function mountFlow(path: string) {
   window.history.replaceState({}, '', `${SUBMIT}${path}`);
   const host = await mount<TestRouter>('test-router');
-  await host.router.goto(`${SUBMIT}${path}`);
+  await host.router.goto(location.pathname);
   await settle(host);
   const el = host.shadowRoot?.querySelector('version-submission');
   if (!el) throw new Error('expected version-submission in the DOM');
@@ -239,7 +239,7 @@ describe('version-submission', () => {
       await expect
         .poll(() =>
           $.upload().querySelector(
-            'message-bar[heading="Bad validation error"]',
+            'moz-message-bar[heading="Bad validation error"]',
           ),
         )
         .not.toBeNull();
@@ -557,6 +557,140 @@ describe('version-submission', () => {
     });
   });
 
+  describe('upload carried over from a new add-on', () => {
+    it('picks up the upload, checked as a version of this add-on', async () => {
+      const upload = makeUpload({ channel: 'unlisted' });
+      vi.mocked(api.fetchUpload).mockResolvedValue(upload);
+      const $ = await mountFlow(`upload?upload=${upload.uuid}`);
+
+      expect(api.fetchUpload).toHaveBeenCalledWith(upload.uuid, 'my-addon');
+      await expect.poll(() => $.validation()).not.toBeNull();
+      expect($.timeline().currStep).toBe(2);
+      expect($.root.querySelector('submit-upload')?.channel).toBe('unlisted');
+      expect(location.search).toBe('');
+      await expect
+        .poll(() => $.continue()?.hasAttribute('disabled'))
+        .toBe(false);
+
+      $.continue()?.click();
+      await expect
+        .poll(() => api.postVersion)
+        .toHaveBeenCalledWith('my-addon', upload.uuid);
+    });
+
+    it("shows why the upload can't be a version either", async () => {
+      const upload = makeUpload({
+        valid: false,
+        validation: {
+          errors: 1,
+          warnings: 0,
+          notices: 0,
+          messages: [
+            { type: 'error', message: 'Version 1.0.0 already exists.' },
+          ],
+        },
+      });
+      vi.mocked(api.fetchUpload).mockResolvedValue(upload);
+      const $ = await mountFlow(`upload?upload=${upload.uuid}`);
+
+      await expect
+        .poll(() =>
+          $.upload().querySelector(
+            'moz-message-bar[heading="Version 1.0.0 already exists."]',
+          ),
+        )
+        .not.toBeNull();
+      expect($.continue()?.hasAttribute('disabled')).toBe(true);
+    });
+
+    it("keeps a listed upload the add-on can't take, showing why", async () => {
+      mockAddons({ ...ADDON, visibility: 'invisible' });
+      const upload = makeUpload({
+        channel: 'listed',
+        valid: false,
+        validation: {
+          errors: 1,
+          warnings: 0,
+          notices: 0,
+          messages: [
+            {
+              type: 'error',
+              message:
+                'Listed versions cannot be submitted while add-on is disabled.',
+            },
+          ],
+        },
+      });
+      vi.mocked(api.fetchUpload).mockResolvedValue(upload);
+      const $ = await mountFlow(`upload?upload=${upload.uuid}`);
+
+      await expect
+        .poll(() =>
+          $.upload().querySelector(
+            'moz-message-bar[heading="Listed versions cannot be submitted while add-on is disabled."]',
+          ),
+        )
+        .not.toBeNull();
+      expect($.continue()?.hasAttribute('disabled')).toBe(true);
+    });
+
+    it('starts over on an upload that was already submitted', async () => {
+      const upload = makeUpload({ submitted: true });
+      vi.mocked(api.fetchUpload).mockResolvedValue(upload);
+      const $ = await mountFlow(`upload?upload=${upload.uuid}`);
+
+      expect($.timeline().currStep).toBe(1);
+      expect($.validation()).toBeNull();
+      await expect
+        .poll(
+          () =>
+            $.upload().querySelector(
+              'moz-message-bar[heading="Could not use that upload"]',
+            )?.textContent,
+        )
+        .toBe('That file has already been submitted.');
+    });
+
+    it('starts over on an upload that cannot be fetched', async () => {
+      vi.mocked(api.fetchUpload).mockRejectedValue(new Error('Not found'));
+      const $ = await mountFlow('upload?upload=nope');
+
+      expect($.timeline().currStep).toBe(1);
+      expect($.validation()).toBeNull();
+      expect(location.search).toBe('');
+      await expect
+        .poll(
+          () =>
+            $.upload().querySelector(
+              'moz-message-bar[heading="Could not use that upload"]',
+            )?.textContent,
+        )
+        .toBe("That file couldn't be loaded. Upload it again.");
+
+      // Choosing a file replaces the notice with that upload's validation.
+      vi.mocked(api.fetchUpload).mockImplementation(
+        () => vi.mocked(api.postUpload).mock.results.at(-1)?.value,
+      );
+      chooseFiles($.fileInput(), new File(['xpi'], 'my-addon.xpi'));
+      await expect.poll(() => $.validation()).not.toBeNull();
+      expect(
+        $.upload().querySelector(
+          'moz-message-bar[heading="Could not use that upload"]',
+        ),
+      ).toBeNull();
+    });
+  });
+
+  it('checks a new upload as a version of this add-on', async () => {
+    const upload = makeUpload();
+    vi.mocked(api.postUpload).mockResolvedValue(upload);
+    const $ = await mountFlow('upload');
+    chooseFiles($.fileInput(), new File(['xpi'], 'my-addon.xpi'));
+    await expect
+      .poll(() => api.fetchUpload)
+      .toHaveBeenCalledWith(upload.uuid, 'my-addon');
+  });
+
   describe('upload', () => {
     let $: ReturnType<typeof ui>;
 
@@ -575,12 +709,12 @@ describe('version-submission', () => {
       await expect
         .poll(() =>
           $.upload()
-            .querySelector('message-bar[type="info"]')
+            .querySelector('moz-message-bar[type="info"]')
             ?.getAttribute('heading'),
         )
         .toBe('Your add-on was validated with no errors or warnings.');
       expect($.validation()).not.toBeNull();
-      expect($.upload().querySelectorAll('message-bar')).toHaveLength(1);
+      expect($.upload().querySelectorAll('moz-message-bar')).toHaveLength(1);
       expect($.continue()?.hasAttribute('disabled')).toBe(false);
     });
 
@@ -590,8 +724,8 @@ describe('version-submission', () => {
           m.getAttribute('heading'),
         );
       const primary = () =>
-        headings('submission-header + .messages > message-bar');
-      const secondary = () => headings('moz-details message-bar');
+        headings('submission-header + .messages > moz-message-bar');
+      const secondary = () => headings('moz-details moz-message-bar');
 
       async function uploadWith(...messages: ValidationMessage[]) {
         const count = (type: string) =>
@@ -656,7 +790,7 @@ describe('version-submission', () => {
       await expect
         .poll(() =>
           $.upload().querySelector(
-            'message-bar[heading="Bad validation error"]',
+            'moz-message-bar[heading="Bad validation error"]',
           ),
         )
         .not.toBeNull();
@@ -668,9 +802,9 @@ describe('version-submission', () => {
       );
       chooseFiles($.fileInput(), new File(['xpi'], 'my-addon.xpi'));
       await expect
-        .poll(() => $.upload().querySelector('message-bar[type="error"]'))
+        .poll(() => $.upload().querySelector('moz-message-bar[type="error"]'))
         .not.toBeNull();
-      const bar = $.upload().querySelector('message-bar');
+      const bar = $.upload().querySelector('moz-message-bar');
       expect(bar?.getAttribute('heading')).toBe('Upload failed');
       expect($.validation()).toBeNull();
     });
@@ -687,12 +821,11 @@ describe('version-submission', () => {
       async (reason, text) => {
         rejectFile($.fileInput(), reason);
         await expect
-          .poll(() => $.upload().querySelector('message-bar[type="error"]'))
+          .poll(() => $.upload().querySelector('moz-message-bar[type="error"]'))
           .not.toBeNull();
         expect(
-          $.upload()
-            .querySelector('message-bar[type="error"]')
-            ?.getAttribute('description'),
+          $.upload().querySelector('moz-message-bar[type="error"]')
+            ?.textContent,
         ).toBe(text);
         expect(api.postUpload).not.toHaveBeenCalled();
       },
@@ -768,10 +901,10 @@ describe('version-submission', () => {
 
         rejectFile(fileInput(), reason);
         await expect
-          .poll(() => $.source().querySelector('message-bar[type="error"]'))
+          .poll(() => $.source().querySelector('moz-message-bar[type="error"]'))
           .not.toBeNull();
-        const bar = $.source().querySelector('message-bar[type="error"]');
-        expect(bar?.getAttribute('description')).toBe(text);
+        const bar = $.source().querySelector('moz-message-bar[type="error"]');
+        expect(bar?.textContent).toBe(text);
         // It belongs beside the picker it's about, not under the "No" branch.
         expect(bar?.parentElement?.contains(fileInput() as Node)).toBe(true);
         expect($.continue()?.hasAttribute('disabled')).toBe(true);
@@ -783,12 +916,12 @@ describe('version-submission', () => {
       await expect.poll(() => fileInput()).toBeTruthy();
       rejectFile(fileInput(), 'type');
       await expect
-        .poll(() => $.source().querySelector('message-bar[type="error"]'))
+        .poll(() => $.source().querySelector('moz-message-bar[type="error"]'))
         .not.toBeNull();
 
       chooseFiles(fileInput(), new File(['s'], 'src.tar.gz'));
       await expect
-        .poll(() => $.source().querySelector('message-bar[type="error"]'))
+        .poll(() => $.source().querySelector('moz-message-bar[type="error"]'))
         .toBeNull();
       expect($.continue()?.hasAttribute('disabled')).toBe(false);
     });

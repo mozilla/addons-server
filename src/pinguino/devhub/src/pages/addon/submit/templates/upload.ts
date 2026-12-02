@@ -1,6 +1,7 @@
 import type { InputFileRejectedDetail } from '@mozilla/lit-web-components';
 import { css, html, nothing } from 'lit';
 import { customElement, property, query, state } from 'lit/decorators.js';
+import { BASE, MAX_UPLOAD_SIZE, PACKAGE_EXTENSIONS } from '../../../../base';
 import { createUpload, uploadQuery } from '../../../../data/queries';
 import type {
   AddonDistribution,
@@ -14,8 +15,6 @@ import {
   rejectMessage,
   SubmissionStep,
 } from '../submission-step';
-import '../../../../foundations/components/message-bar';
-import { MAX_UPLOAD_SIZE, PACKAGE_EXTENSIONS } from '../../../../base';
 
 const PACKAGE_HINT = `Max ${formatFileSize(MAX_UPLOAD_SIZE)} · ${PACKAGE_EXTENSIONS.join(', ')}`;
 
@@ -51,11 +50,18 @@ export class SubmitUpload extends SubmissionStep {
   @property({ attribute: false }) create: (uuid: string) => Promise<void> =
     async () => {};
   @property() uuid?: string;
+  @property() addon?: string;
+  // Why an upload handed over from elsewhere couldn't be used.
+  @property() notice?: string;
   @state() private uploading = false;
   @state() private uploadError?: string;
   @state() private submitError?: string;
 
-  #upload = uploadQuery(this, () => this.uuid ?? '');
+  #upload = uploadQuery(
+    this,
+    () => this.uuid ?? '',
+    () => this.addon ?? '',
+  );
 
   private isCurrentUpload(file: File) {
     return this.input?.files?.[0] === file;
@@ -116,7 +122,7 @@ export class SubmitUpload extends SubmissionStep {
     let upload: FileUpload | undefined;
     let error: unknown;
     try {
-      upload = await createUpload(file, this.channel);
+      upload = await createUpload(file, this.channel, this.addon);
     } catch (err) {
       error = err;
     }
@@ -136,10 +142,33 @@ export class SubmitUpload extends SubmissionStep {
       ? `${message.file}${message.line ? `:${message.line}` : ''}`
       : '';
     return html`
-      <message-bar type=${type} heading=${message.message}>
+      <moz-message-bar
+        type=${type}
+        variant="stacked"
+        heading=${message.message}
+      >
         ${message.description}
         ${location ? html`<p class="file">${location}</p>` : nothing}
-      </message-bar>
+        ${this.renderAddonActions(message)}
+      </moz-message-bar>
+    `;
+  }
+
+  private renderAddonActions({ addon }: ValidationMessage) {
+    if (!addon || !this.uuid) return nothing;
+    const addonUrl = `${BASE}/addon/${encodeURIComponent(addon.slug)}`;
+    const params = new URLSearchParams({ upload: this.uuid });
+    return html`
+      <moz-button
+        slot="actions"
+        size="small"
+        variant="primary"
+        href="${addonUrl}/versions/submit/upload?${params}"
+        >Submit as new version</moz-button
+      >
+      <moz-button slot="actions" size="small" href=${addonUrl}
+        >Go to ${addon.name}</moz-button
+      >
     `;
   }
 
@@ -148,10 +177,10 @@ export class SubmitUpload extends SubmissionStep {
     const upload = this.#upload().data;
     if (!this.uuid || !upload || this.submitError) return nothing;
     if (!upload.processed) {
-      return html`<message-bar
+      return html`<moz-message-bar
         type="info"
         heading="Validating..."
-      ></message-bar>`;
+      ></moz-message-bar>`;
     }
 
     const messages = upload.validation?.messages ?? [];
@@ -169,10 +198,10 @@ export class SubmitUpload extends SubmissionStep {
         ${
           messages.length
             ? nothing
-            : html`<message-bar
+            : html`<moz-message-bar
               type="info"
               heading="Your add-on was validated with no errors or warnings."
-            ></message-bar>`
+            ></moz-message-bar>`
         }
         ${primarySection.map((m) => this.renderMessage(m))}
         ${
@@ -208,6 +237,7 @@ export class SubmitUpload extends SubmissionStep {
         <span slot="hint">${PACKAGE_HINT}</span>
       </moz-input-file>
 
+      ${errorBar('Could not use that upload', this.notice)}
       ${errorBar('Could not upload version', this.submitError)}
       ${this.renderValidation()}
     `;

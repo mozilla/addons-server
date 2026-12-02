@@ -657,8 +657,13 @@ export async function postUpload(
   });
 }
 
-export async function fetchUpload(uuid: string): Promise<FileUpload> {
-  return await apiFetch<FileUpload>(`/addons/upload/${uuid}/`);
+export async function fetchUpload(
+  uuid: string,
+  addon?: string,
+): Promise<FileUpload> {
+  const params = new URLSearchParams({ full_check: 'true' });
+  if (addon) params.set('addon', addon);
+  return await apiFetch<FileUpload>(`/addons/upload/${uuid}/?${params}`);
 }
 
 const versionPath = (slug: string, id?: number) => {
