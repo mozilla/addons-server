@@ -3,6 +3,7 @@ import { customElement, property } from 'lit/decorators.js';
 import { BASE } from '../base';
 import { type Addon, resolveListingState, type Version } from '../data';
 import '../foundations/badges';
+import { promotedBadges } from '../foundations/badges/promoted-badge';
 import './addon-actions-menu';
 
 // Host only (strip scheme/path) for the compact homepage link in the stats row.
@@ -144,6 +145,7 @@ export class AddonManageHeader extends LitElement {
               <listing-status-badge type=${state.badge}>
                 ${state.label}
               </listing-status-badge>
+              ${promotedBadges(a)}
               <addon-actions-menu .addon=${a}></addon-actions-menu>
             </div>
           </div>

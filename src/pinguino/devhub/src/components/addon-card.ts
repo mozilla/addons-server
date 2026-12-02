@@ -3,6 +3,7 @@ import { customElement, property } from 'lit/decorators.js';
 import { BASE } from '../base';
 import { type Addon, resolveListingState } from '../data';
 import '../foundations/badges';
+import { promotedBadges } from '../foundations/badges/promoted-badge';
 import './theme-preview';
 
 @customElement('addon-card')
@@ -73,6 +74,12 @@ export class AddonCard extends LitElement {
     .pending-review {
       color: var(--icon-color-warning);
     }
+    .badges {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-small);
+    }
     listing-status-badge::part(badge) {
       font-size: var(--font-size-small);
       min-block-size: 24px;
@@ -98,9 +105,12 @@ export class AddonCard extends LitElement {
             }
             <div class="title">
               <h2 class="name">${a.name}</h2>
-              <listing-status-badge type=${state.badge}>
-                ${state.label}
-              </listing-status-badge>
+              <div class="badges">
+                <listing-status-badge type=${state.badge}>
+                  ${state.label}
+                </listing-status-badge>
+                ${promotedBadges(a)}
+              </div>
             </div>
             <moz-button size="small" href="${BASE}/addon/${a.slug}">
               Manage
