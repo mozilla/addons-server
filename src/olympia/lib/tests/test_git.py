@@ -264,7 +264,8 @@ def test_extract_and_commit_source_from_version(settings):
     with zipfile.ZipFile(source, 'w') as zip_file:
         zip_file.writestr('manifest.json', '{}')
     source.seek(0)
-    addon.current_version.source = DjangoFile(source)
+    addon.current_version.source = DjangoFile(
+        source, name=os.path.basename(source.name))
     addon.current_version.save()
 
     repo = AddonGitRepository.extract_and_commit_source_from_version(
@@ -297,7 +298,8 @@ def test_extract_and_commit_source_from_version_no_dotgit_clash(settings):
         zip_file.writestr('manifest.json', '{}')
         zip_file.writestr('.git/config', '')
     source.seek(0)
-    addon.current_version.source = DjangoFile(source)
+    addon.current_version.source = DjangoFile(
+        source, name=os.path.basename(source.name))
     addon.current_version.save()
 
     with mock.patch('olympia.lib.git.uuid.uuid4') as uuid4_mock:
@@ -406,4 +408,4 @@ def test_iter_tree():
         expected_path, expected_name, expected_type = expected_files[idx]
         assert entry.path == expected_path
         assert entry.tree_entry.name == expected_name
-        assert entry.tree_entry.type == expected_type
+        assert entry.tree_entry.type_str == expected_type

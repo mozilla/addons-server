@@ -3,9 +3,10 @@
 # Entrypoint script for ECS Fargate containers
 #
 # Service modes:
-#   web          -- Run uWSGI Django application (default)
+#   web          -- Run Uvicorn Django application (default)
+#   caddy        -- Run the stage HTTP ingress and file server
 #   worker       -- Run Celery worker
-#   versioncheck -- Run versioncheck uWSGI service
+#   versioncheck -- Run VersionCheck with Uvicorn
 #   scheduler    -- Run Celery beat scheduler
 #   shell        -- Drop into bash shell
 #   manage       -- Run Django management command
@@ -43,11 +44,8 @@ log_error() {
 }
 
 # Default values (can be overridden by environment variables)
-: "${UWSGI_PROCESSES:=4}"
-: "${UWSGI_THREADS:=4}"
-: "${UWSGI_PORT:=8000}"
-: "${UWSGI_HARAKIRI:=30}"
-: "${UWSGI_MAX_REQUESTS:=5000}"
+: "${WEB_CONCURRENCY:=4}"
+: "${PORT:=8000}"
 : "${CELERY_CONCURRENCY:=4}"
 : "${CELERY_QUEUES:=default,devhub,images,limited,priority,reviews}"
 : "${CELERY_LOGLEVEL:=info}"
@@ -64,80 +62,41 @@ run_manage() {
     exec python3 manage.py "$@"
 }
 
-# Function to start uWSGI for web service
-start_web() {
-    log_info "Starting uWSGI web server..."
-    log_info "Processes: ${UWSGI_PROCESSES}, Threads: ${UWSGI_THREADS}, Port: ${UWSGI_PORT}"
-
-    # Update product details before starting
-    python3 manage.py update_product_details || log_warn "Failed to update product details"
-
-    exec uwsgi \
-        --module=olympia.wsgi:django_app \
-        --master \
-        --http=0.0.0.0:${UWSGI_PORT} \
-        --processes=${UWSGI_PROCESSES} \
-        --threads=${UWSGI_THREADS} \
-        --enable-threads \
-        --offload-threads=2 \
-        --harakiri=${UWSGI_HARAKIRI} \
-        --max-requests=${UWSGI_MAX_REQUESTS} \
-        --buffer-size=32768 \
-        --limit-post=100000000 \
-        --post-buffering=8192 \
-        --http-timeout=20 \
-        --http-connect-timeout=20 \
-        --http-keepalive=1 \
-        --thunder-lock \
-        --single-interpreter \
-        --need-app \
-        --die-on-term \
-        --vacuum \
-        --ignore-sigpipe \
-        --ignore-write-errors \
-        --disable-write-exception \
-        --log-5xx \
-        --log-slow=1000 \
-        --static-map=/static=/data/olympia/site-static/ \
-        --static-map=/user-media=${NETAPP_STORAGE_ROOT:-/tmp/storage}/shared_storage/uploads/ \
-        --static-safe=${NETAPP_STORAGE_ROOT:-/tmp/storage}/shared_storage/uploads/ \
-        --static-safe=${NETAPP_STORAGE_ROOT:-/tmp/storage}/files/ \
-        --static-expires='/* 7776000' \
-        --route-if="equal:\${HTTP_X_FORWARDED_PROTO};http redirect-permanent:https://addons-stage.thunderbird.net\${REQUEST_URI}" \
-        --route-uri="^/([a-z]{2,3})(-[A-Z]{2,3})?/(firefox|android)/(.*) redirect-302:https://addons.mozilla.org/\$1\$2/\$3/\$4" \
-        --route-uri="^/user-media/addons/_attachments/(.*) addheader:Content-Disposition: attachment" \
-        --collect-header="X-Accel-Redirect X_SENDFILE" \
-        --collect-header="Content-Disposition SENDFILE_CONTENT" \
-        --response-route-if-not="empty:\${X_SENDFILE} addheader:Content-Disposition:\${SENDFILE_CONTENT}" \
-        --response-route-if-not="empty:\${X_SENDFILE} static:\${X_SENDFILE}" \
-        --stats=:9191 \
-        --stats-http \
-        "$@"
+# Web and VersionCheck both run bounded WSGI thread pools under Uvicorn.
+start_uvicorn() {
+    log_info "Starting $1 on port ${PORT} with ${WEB_CONCURRENCY} workers"
+    local host=0.0.0.0
+    local access_log=()
+    if [[ ${ATN_CADDY_INGRESS:-} == 1 ]]; then
+        host=127.0.0.1
+        access_log=(--no-access-log)
+    fi
+    exec uvicorn "$1" --host "$host" --port "${PORT}" \
+        --workers "${WEB_CONCURRENCY}" --http h11 --interface asgi3 \
+        --timeout-keep-alive 65 --timeout-graceful-shutdown 25 \
+        --lifespan off "${access_log[@]}" "${@:2}"
 }
 
-# Function to start uWSGI for versioncheck service
-start_versioncheck() {
-    log_info "Starting uWSGI versioncheck server..."
-    log_info "Processes: ${UWSGI_PROCESSES}, Threads: ${UWSGI_THREADS}, Port: ${UWSGI_PORT}"
+start_caddy() {
+    # Search and web share a task definition. ECS identifies the actual service.
+    if [[ ${ATN_SERVICE:-web} == web && -n ${ECS_CONTAINER_METADATA_URI_V4:-} ]]; then
+        local service_name
+        service_name=$(curl -fsS --max-time 3 "${ECS_CONTAINER_METADATA_URI_V4}/task" |
+            python3 -c 'import json, sys; print(json.load(sys.stdin).get("ServiceName", ""))') || service_name=
+        if [[ "$service_name" == *-search ]]; then
+            export ATN_SERVICE=search
+        fi
+    fi
+    exec python3 -u -m services.wsgi.access_log
+}
 
-    exec uwsgi \
-        --module=services.wsgi.versioncheck:application \
-        --master \
-        --http-socket=0.0.0.0:${UWSGI_PORT} \
-        --processes=${UWSGI_PROCESSES} \
-        --threads=${UWSGI_THREADS} \
-        --enable-threads \
-        --offload-threads=2 \
-        --max-requests=${UWSGI_MAX_REQUESTS} \
-        --need-app \
-        --die-on-term \
-        --vacuum \
-        --ignore-sigpipe \
-        --ignore-write-errors \
-        --disable-write-exception \
-        --stats=:9191 \
-        --stats-http \
-        "$@"
+start_web() {
+    python3 manage.py update_product_details || log_warn "Failed to update product details"
+    start_uvicorn olympia.asgi:application --h11-max-incomplete-event-size 32768 "$@"
+}
+
+start_versioncheck() {
+    start_uvicorn services.wsgi.versioncheck:asgi_application "$@"
 }
 
 # Function to start Celery worker
@@ -176,6 +135,9 @@ main() {
         web)
             shift || true
             start_web "$@"
+            ;;
+        caddy)
+            start_caddy
             ;;
         versioncheck)
             shift || true

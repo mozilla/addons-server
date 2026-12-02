@@ -1,5 +1,5 @@
 FROM node:16.20.2-bullseye-slim AS node
-FROM python:3.7.17-slim-bullseye
+FROM python:3.9.23-slim-bullseye@sha256:b9e06687fbfc57f6fe563e94e4c8751e39513dde89afc120dc6f56afe5ffc761
 
 ENV PYTHONDONTWRITEBYTECODE=1
 

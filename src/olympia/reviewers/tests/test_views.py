@@ -3781,7 +3781,8 @@ class TestReview(ReviewBase):
             suffix='.zip', dir=tdir, mode='r+')
         source_file.write('a' * (2 ** 21))
         source_file.seek(0)
-        version.source = DjangoFile(source_file)
+        version.source = DjangoFile(
+            source_file, name=os.path.basename(source_file.name))
         version.save()
 
         url = reverse('reviewers.review', args=[self.addon.pk])

@@ -215,7 +215,10 @@ ADDONS_LINTER_BIN = 'node_modules/.bin/addons-linter'
 
 LESS_PREPROCESS = True
 
-XSENDFILE_HEADER = 'X-Accel-Redirect'
+XSENDFILE = False
+# The writable web tasks and their Caddy sidecars share this EFS mount.
+# During the read-only rollout, Uvicorn serves the task's local files.
+CADDY_FILE_ROOT = env('CADDY_FILE_ROOT', default=None)
 
 GOOGLE_ANALYTICS_CREDENTIALS = {} # TODO GOOGLE ANALYTICS
 GOOGLE_ANALYTICS_CREDENTIALS['user_agent'] = None

@@ -207,7 +207,7 @@ class Command(BaseCommand):
             # function returning a group of indexing tasks.
             index_data_tasks = gather_index_data_tasks(alias, new_index)
             if index_data_tasks.tasks:
-                _chain |= index_data_tasks
+                _chain = _chain | index_data_tasks
 
             # Append that chain to the workflow we're going to execute.
             workflow.append(_chain)
@@ -221,15 +221,15 @@ class Command(BaseCommand):
 
         # Chain the global group with a task that updates the aliases to point
         # to the new indexes and remove the old aliases, if any.
-        workflow |= update_aliases.si(alias_actions)
+        workflow = workflow | update_aliases.si(alias_actions)
 
         # Chain that with a task that unflags the database - there's no need to
         # duplicate the indexing anymore.
-        workflow |= unflag_database.si()
+        workflow = workflow | unflag_database.si()
 
         # Finish the chain by a task that deletes the old indexes, if any.
         if to_remove:
-            workflow |= delete_indexes.si(to_remove)
+            workflow = workflow | delete_indexes.si(to_remove)
 
         # Let's do it.
         self.stdout.write('Running all indexation tasks')

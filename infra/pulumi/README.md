@@ -23,9 +23,32 @@ pulumi stack select thunderbird/thunderbird-addons/stage
 
 A pull request targeting `stage` builds the image and runs the application tests.
 A push to `stage` publishes the image and starts the deploy job in the same
-workflow run. The job uses the pushed digest for web, worker, VersionCheck and
+workflow run. The job uses the pushed digest for web, search, worker, VersionCheck and
 cron. It refreshes and previews the stage release resources, applies the saved
 plan and checks the running tasks and `/__version__` against the publication.
+
+### Web traffic and downloads
+
+The stage ALBs send web, search and VersionCheck traffic to Caddy on port
+8000. Each task runs Uvicorn on loopback port 8001 with four processes and
+four WSGI threads per process. Caddy trusts forwarding headers from the ALB
+subnets. Web and search wait up to 30 seconds for application response
+headers. VersionCheck has no proxy header deadline. An outbound Django
+call needs its own timeout to release a blocked thread. The FxA token and
+profile calls allow three seconds to connect and ten seconds between reads.
+
+In writable mode Django authorizes a download and returns an internal path
+relative to the stage EFS mount. Caddy serves the file from its read-only
+mount, preserving the attachment, content type and cache policy. The
+bootstrap deployment uses container-local storage and Django streams its
+files. A successful conditional download can therefore appear in the Caddy
+access log with upstream status 200 and final status 304. Use the
+`X-AMO-Request-ID` to correlate Caddy with application diagnostics.
+
+Both stage listeners expose HTTPS. At production cutover, preserve the
+existing VersionCheck port-80 redirect to `https://addons.thunderbird.net`
+with the original path and query on the production ALB. Production task
+sizing is a separate decision.
 
 ### Configure deployment access
 
@@ -37,6 +60,10 @@ Bootstrap that role in account `768512802988`, region `us-west-2`, from
 subnets and the stage EFS mount security group. The deploy job manages the
 filesystem, access point and mount targets. The mount security group and its
 ingress rules are provisioned with the stage network.
+
+Apply the template before merging the first search release. The deploy role
+needs permission to create the stage search service, its target group and rules
+on the stage web listener.
 
 Pulumi deregisters the previous ECS task definition after replacing it.
 AWS authorizes deregistration at the account and region level. The role can
@@ -140,13 +167,23 @@ See `settings_local_stage.py` for full mapping.
 
 ## Post-Deployment Verification
 
+The search service runs one copy of the web task on the web cluster. The web
+ALB forwards the search, tag, autocomplete and recommendation routes from
+`config.stage.yaml` to its target group. During initial creation those routes
+can return 503 until the first search task passes its health check. All other
+routes keep the existing web target. To roll routing back, use stage operator
+credentials to remove the search listener rules so the default listener action
+forwards those paths to web. Revert the routing configuration before redeploying.
+
 ### ECS Services
 
 ```bash
-for svc in web worker versioncheck; do
+for svc in web search worker versioncheck; do
+  cluster=$svc
+  if [[ $svc == search ]]; then cluster=web; fi
   echo "=== $svc ==="
   aws ecs describe-services \
-    --cluster "thunderbird-addons-stage-${svc}" \
+    --cluster "thunderbird-addons-stage-${cluster}" \
     --services "thunderbird-addons-stage-${svc}" \
     --region us-west-2 \
     --query 'services[0].[desiredCount,runningCount,status]' \
@@ -175,7 +212,7 @@ task exit code and its CloudWatch log for individual backend results.
 
 - VPC with public/private subnets across 3 AZs peered to existing default VPC
 - ECR repository with lifecycle policy
-- 3 ECS Fargate services (web, worker, versioncheck) with ALBs where applicable
+- 4 ECS Fargate services (web, search, worker, versioncheck) with ALBs where applicable
 - ElastiCache Redis replication group
 - 16 EventBridge scheduled tasks
 - IAM roles (task execution, task, scheduler, OIDC for CI)

@@ -18,7 +18,7 @@ from olympia.access import acl
 from olympia.access.models import Group, GroupUser
 from olympia.addons.models import Addon
 from olympia.amo.templatetags.jinja_helpers import user_media_url
-from olympia.amo.tests import TestCase, addon_factory, version_factory
+from olympia.amo.tests import TestCase, addon_factory, user_factory, version_factory
 from olympia.amo.urlresolvers import reverse
 from olympia.amo.utils import urlencode, urlparams
 from olympia.files.models import File
@@ -210,6 +210,158 @@ class TestDownloadsBase(TestCase):
         assert response.url.startswith(settings.MEDIA_URL)
         assert response.url.startswith('http')
         self.assert_served_by_host(response, user_media_url('addons'), file_)
+
+
+@override_settings(XSENDFILE=False)
+class TestMediaDownloads(TestDownloadsBase):
+    payload = b'stage-owned XPI'
+
+    def write_file(self, path):
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, 'wb') as target:
+            target.write(self.payload)
+
+    def assert_streamed(self, response):
+        assert response.status_code == 200
+        assert response['Content-Type'] == 'application/x-xpinstall'
+        assert int(response['Content-Length']) == len(self.payload)
+        assert b''.join(response.streaming_content) == self.payload
+
+    def test_final_download_and_attachment(self):
+        self.write_file(self.file.file_path)
+        self.file.update(status=amo.STATUS_AWAITING_REVIEW)
+        for attachment in (False, True):
+            url = self.file_url if not attachment else reverse(
+                'downloads.file', args=[self.file.pk, 'attachment'])
+            redirect = self.client.get(url)
+            self.assert_served_locally(redirect, attachment=attachment)
+            response = self.client.get(redirect.url)
+            self.assert_streamed(response)
+            assert response['Cache-Control'] == 'no-cache'
+            assert response.get('Content-Disposition') == (
+                'attachment' if attachment else None)
+
+    def test_missing_file(self):
+        redirect = self.client.get(self.file_url)
+        assert self.client.get(redirect.url).status_code == 404
+
+    def test_caddy_handoff_for_authorized_attachment(self):
+        self.file.update(filename='Snow ☃ #?%.xpi')
+        self.write_file(self.file.file_path)
+        url = '/user-media/addons/_attachments/{}/{}'.format(
+            self.addon.pk, urlquote(self.file.filename))
+        with self.settings(CADDY_FILE_ROOT=settings.STORAGE_ROOT):
+            for fetch in (self.client.get, self.client.head):
+                response = fetch(url)
+                assert response.status_code == 200
+                assert response['X-Accel-Redirect'] == (
+                    '/files/{}/Snow%20%E2%98%83%20%23%3F%25.xpi'.format(
+                        self.addon.pk))
+                assert response['Content-Type'] == 'application/x-xpinstall'
+                assert response['Content-Disposition'] == 'attachment'
+                assert response['Cache-Control'] == 'no-cache'
+                assert not response.has_header('ETag')
+                assert b''.join(response.streaming_content) == b''
+
+            self.file.update(status=amo.STATUS_DISABLED)
+            denied = self.client.get(url)
+            assert denied.status_code == 404
+            assert not denied.has_header('X-Accel-Redirect')
+
+    def test_caddy_public_image_and_local_file(self):
+        path = os.path.join(
+            settings.MEDIA_ROOT, 'collection_icons', '1', '1234.png')
+        self.write_file(path)
+        url = '/user-media/collection_icons/1/1234.png?m=12345'
+        with self.settings(CADDY_FILE_ROOT=settings.STORAGE_ROOT):
+            image = self.client.get(url)
+            assert image['X-Accel-Redirect'] == (
+                '/shared_storage/uploads/collection_icons/1/1234.png')
+            assert image['Content-Type'] == 'image/png'
+            assert 'max-age=7776000' in image['Cache-Control']
+            assert not image.has_header('ETag')
+        with self.settings(CADDY_FILE_ROOT=settings.ADDONS_PATH):
+            image = self.client.get(url)
+            assert not image.has_header('X-Accel-Redirect')
+            assert b''.join(image.streaming_content) == self.payload
+
+    def test_direct_download_respects_version_channel(self):
+        public_url = self.client.get(self.file_url).url
+        self.make_addon_unlisted(self.addon)
+        self.write_file(self.file.file_path)
+        assert self.client.get(public_url).status_code == 404
+
+    def test_guarded_file_streams_for_owner(self):
+        public_url = self.client.get(self.file_url).url
+        self.file.update(status=amo.STATUS_DISABLED)
+        self.write_file(self.file.guarded_file_path)
+        assert self.client.get(public_url).status_code == 404
+        assert self.client.get(self.file_url).status_code == 404
+        assert self.client.login(email='g@gmail.com')
+        self.assert_streamed(self.client.get(self.file_url))
+
+    def test_public_image_and_private_upload_directory(self):
+        for folder in ('previews', 'reviewer_attachment'):
+            self.write_file(os.path.join(settings.MEDIA_ROOT, folder, '123.png'))
+        public = self.client.get('/user-media/previews/123.png')
+        assert public.status_code == 200
+        assert public['Content-Type'] == 'image/png'
+        assert 'max-age=7776000' in public['Cache-Control']
+        assert b''.join(public.streaming_content) == self.payload
+        missing = self.client.get('/user-media/reviewer_attachment/123.png')
+        assert missing.status_code == 404
+        assert 'public' not in missing.get('Cache-Control', '')
+
+
+class TestPersonaMedia(TestCase):
+    fixtures = ['addons/persona']
+
+    def test_header_visibility(self):
+        addon = Addon.objects.get(pk=15663)
+        persona = addon.persona
+        persona.header = 'header.png'
+        persona.save()
+        os.makedirs(os.path.dirname(persona.header_path), exist_ok=True)
+        with open(persona.header_path, 'wb') as target:
+            target.write(b'persona header')
+        response = self.client.get(persona.header_url)
+        assert response.status_code == 200
+        assert response['Content-Type'] == 'image/png'
+        assert 'max-age=7776000' in response['Cache-Control']
+        assert b''.join(response.streaming_content) == b'persona header'
+        addon.update(status=amo.STATUS_PENDING)
+        assert self.client.get(persona.header_url).status_code == 404
+
+    def test_pending_dashboard_preview(self):
+        addon = Addon.objects.get(pk=15663)
+        addon.update(status=amo.STATUS_PENDING)
+        persona = addon.persona
+        os.makedirs(os.path.dirname(persona.preview_path), exist_ok=True)
+        with open(persona.preview_path, 'wb') as target:
+            target.write(b'pending preview')
+        assert self.client.get(persona.preview_url).status_code == 404
+
+        owner = user_factory()
+        addon.addonuser_set.create(user=owner)
+        self.client.login(email=owner.email)
+        dashboard = self.client.get(reverse('devhub.themes'))
+        icons = PyQuery(dashboard.content)('.theme-dashboard img.icon')
+        assert persona.preview_url in [icon.get('src') for icon in icons]
+
+        response = self.client.get(persona.preview_url)
+        assert response.status_code == 200
+        assert b''.join(response.streaming_content) == b'pending preview'
+        assert 'private' in response['Cache-Control']
+        assert 'no-store' in response['Cache-Control']
+
+        reviewer = user_factory()
+        self.client.login(email=reviewer.email)
+        assert self.client.get(persona.preview_url).status_code == 404
+        self.grant_permission(reviewer, 'Personas:Review')
+        response = self.client.get(persona.preview_url)
+        assert response.status_code == 200
+        assert b''.join(response.streaming_content) == b'pending preview'
+        assert 'no-store' in response['Cache-Control']
 
 
 class TestDownloadsUnlistedVersions(TestDownloadsBase):
@@ -436,7 +588,8 @@ class TestDownloadSource(TestCase):
         self.source_file = temp.NamedTemporaryFile(suffix=".zip", dir=tdir)
         self.source_file.write(b'a' * (2 ** 21))
         self.source_file.seek(0)
-        self.version.source = DjangoFile(self.source_file)
+        self.version.source = DjangoFile(
+            self.source_file, name=os.path.basename(self.source_file.name))
         self.version.save()
         self.filename = os.path.basename(self.version.source.path)
         self.user = UserProfile.objects.get(email="del@icio.us")
@@ -467,6 +620,21 @@ class TestDownloadSource(TestCase):
     def test_anonymous_should_not_be_allowed(self):
         response = self.client.get(self.url)
         assert response.status_code == 404
+
+    def test_caddy_source_handoff_for_owner(self):
+        with self.settings(
+                XSENDFILE=False, CADDY_FILE_ROOT=settings.STORAGE_ROOT):
+            denied = self.client.get(self.url)
+            assert denied.status_code == 404
+            assert not denied.has_header('X-Accel-Redirect')
+            assert self.client.login(email=self.user.email)
+            response = self.client.get(self.url)
+            relative = os.path.relpath(
+                self.version.source.path, settings.STORAGE_ROOT)
+            assert response['X-Accel-Redirect'] == '/' + urlquote(relative)
+            assert response['Content-Disposition'].startswith('attachment;')
+            assert 'no-store' in response['Cache-Control']
+            assert b''.join(response.streaming_content) == b''
 
     def test_deleted_version(self):
         self.version.delete()

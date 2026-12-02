@@ -169,6 +169,8 @@ jobs:
           targets=(
             --target "${prefix}**aws:ecs/taskDefinition:TaskDefinition::thunderbird-addons-stage-*"
             --target "${prefix}**aws:ecs/service:Service::thunderbird-addons-stage-*"
+            --target "${prefix}**aws:lb/targetGroup:TargetGroup::thunderbird-addons-stage-search"
+            --target "${prefix}**aws:lb/listenerRule:ListenerRule::thunderbird-addons-stage-search-*"
             --target "${prefix}**aws:appautoscaling/target:Target::thunderbird-addons-stage-*"
             --target "${prefix}**aws:scheduler/schedule:Schedule::thunderbird-addons-stage-*"
             --target "${prefix}**aws:efs/fileSystem:FileSystem::thunderbird-addons-stage-efs"
@@ -201,16 +203,22 @@ jobs:
         env:
           AMD64_DIGEST: ${{ needs.publish.outputs.amd64_digest }}
         run: |
-          for service in web worker versioncheck; do
+          for service in web worker versioncheck search; do
+            container=$service
+            if [[ $service == search ]]; then container=web; fi
+            cluster="thunderbird-addons-stage-$container"
             name="thunderbird-addons-stage-$service"
-            aws ecs wait services-stable --cluster "$name" --services "$name"
-            arns=$(aws ecs list-tasks --cluster "$name" --service-name "$name" --query taskArns --output text)
+            aws ecs wait services-stable --cluster "$cluster" --services "$name"
+            arns=$(aws ecs list-tasks --cluster "$cluster" --service-name "$name" --query taskArns --output text)
             read -ra tasks <<< "$arns"
-            aws ecs describe-tasks --cluster "$name" --tasks "${tasks[@]}" |
-              jq -e --arg name "$service" --arg published "$ATN_STAGE_IMAGE_DIGEST" --arg amd64 "$AMD64_DIGEST" '
+            aws ecs describe-tasks --cluster "$cluster" --tasks "${tasks[@]}" |
+              jq -e --arg name "$container" --arg published "$ATN_STAGE_IMAGE_DIGEST" --arg amd64 "$AMD64_DIGEST" '
                 (.failures | length == 0) and (.tasks | length > 0) and
-                all(.tasks[]; any(.containers[]; .name == $name and .lastStatus == "RUNNING" and
-                  (.image | endswith("@" + $published)) and (.imageDigest == $amd64 or .imageDigest == $published)))'
+                all(.tasks[];
+                  [.containers[] | select(.lastStatus == "RUNNING" and
+                    (.image | endswith("@" + $published)) and
+                    (.imageDigest == $amd64 or .imageDigest == $published)) | .name] |
+                  (index($name) != null and ($name == "worker" or index("caddy") != null)))'
           done
           curl --fail --silent --show-error "https://addons-stage.thunderbird.net/__version__?commit=$GITHUB_SHA" |
             jq -es --arg commit "$GITHUB_SHA" '.[0].commit == $commit'

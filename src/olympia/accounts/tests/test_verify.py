@@ -34,7 +34,15 @@ class TestProfile(TestCase):
         assert 'profile-plz' not in messages
         self.get.assert_called_with('https://app.fxa/v1/profile', headers={
             'Authorization': 'Bearer profile-plz',
-        })
+        }, timeout=(3, 10))
+
+    def test_timeout(self):
+        self.get.side_effect = verify.requests.exceptions.ReadTimeout('secret')
+        with pytest.raises(verify.FxAResponseError) as error:
+            verify.get_fxa_profile('profile-plz', {
+                'profile_host': 'https://app.fxa/v1',
+            })
+        assert str(error.value) == 'Profile lookup timed out'
 
     def test_success_no_email(self):
         profile_data = {
@@ -52,7 +60,7 @@ class TestProfile(TestCase):
         assert 'profile-plz' not in str(error.value)
         self.get.assert_called_with('https://app.fxa/v1/profile', headers={
             'Authorization': 'Bearer profile-plz',
-        })
+        }, timeout=(3, 10))
 
     def test_failure(self):
         profile_data = {'errno': 'secret-invalid-errno',
@@ -68,7 +76,7 @@ class TestProfile(TestCase):
         assert 'profile-plz' not in str(error.value)
         self.get.assert_called_with('https://app.fxa/v1/profile', headers={
             'Authorization': 'Bearer profile-plz',
-        })
+        }, timeout=(3, 10))
 
 
 class TestToken(TestCase):
@@ -103,7 +111,16 @@ class TestToken(TestCase):
             'client_id': 'test-client-id',
             'client_secret': "don't look",
             'redirect_uri': 'https://addons.test/fxa',
-        })
+        }, timeout=(3, 10))
+
+    def test_connection_failure(self):
+        self.post.side_effect = verify.requests.exceptions.ConnectionError('secret')
+        with pytest.raises(verify.FxAResponseError) as error:
+            verify.get_fxa_token('token-plz', {
+                'client_id': 'test-client-id', 'client_secret': 'secret',
+                'oauth_host': 'https://app.fxa/oauth/v1',
+            })
+        assert str(error.value) == 'Token exchange connection failed'
 
     def test_no_token(self):
         token_data = {'access_token': ''}
@@ -119,7 +136,7 @@ class TestToken(TestCase):
             'code': 'token-plz',
             'client_id': 'test-client-id',
             'client_secret': "don't look",
-        })
+        }, timeout=(3, 10))
 
     def test_failure(self):
         token_data = {'errno': 110, 'error': 'secret-provider-text'}
@@ -138,7 +155,7 @@ class TestToken(TestCase):
             'code': 'token-plz',
             'client_id': 'test-client-id',
             'client_secret': "don't look",
-        })
+        }, timeout=(3, 10))
 
 
 class TestIdentify(TestCase):

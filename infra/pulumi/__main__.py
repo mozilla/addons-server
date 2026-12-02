@@ -687,6 +687,56 @@ def main():
             container["environment"].extend(
                 stage_task_environment(writable and service_name != "versioncheck")
             )
+            if not is_internal:
+                # The ALB reaches Caddy. Uvicorn is private to this awsvpc task.
+                container_port = service_config["services"][service_name][
+                    "container_port"
+                ]
+                container["environment"].extend(
+                    [
+                        {"name": "PORT", "value": "8001"},
+                        {"name": "ATN_CADDY_INGRESS", "value": "1"},
+                    ]
+                )
+                caddy = {
+                    "image": image,
+                    "essential": True,
+                    "command": ["caddy"],
+                    "dependsOn": [
+                        {"containerName": service_name, "condition": "START"}
+                    ],
+                    "portMappings": [
+                        {"containerPort": container_port, "protocol": "tcp"}
+                    ],
+                    "environment": [
+                        {"name": "PORT", "value": str(container_port)},
+                        {"name": "ATN_SERVICE", "value": service_name},
+                        # Only web (including search) had a request deadline.
+                        {
+                            "name": "ATN_RESPONSE_HEADER_TIMEOUT",
+                            "value": "0s" if service_name == "versioncheck" else "30s",
+                        },
+                        {
+                            "name": "ATN_TRUSTED_PROXIES",
+                            "value": " ".join(
+                                cidr
+                                for az in vpc_config["public_subnets"].values()
+                                for cidr in az
+                            ),
+                        },
+                    ],
+                }
+                if service_name == "web":
+                    caddy["mountPoints"] = [
+                        {**mount, "readOnly": True}
+                        for mount in container["mountPoints"]
+                    ]
+                    # During bootstrap Django reads /tmp/storage in its own container.
+                    if writable:
+                        container["environment"].append(
+                            {"name": "CADDY_FILE_ROOT", "value": "/var/addons"}
+                        )
+                task_def["container_definitions"]["caddy"] = caddy
             if fargate_app_task_role and "task_role_arn" not in task_def:
                 task_def["task_role_arn"] = fargate_app_task_role.arn
 
@@ -736,6 +786,60 @@ def main():
                     **service_config,
                 )
             )
+
+    search_config = resources.get("aws:ecs:Service", {}).get("search")
+    if search_config:
+        web = fargate_services["web"].resources
+        web_config = fargate_configs["web"]
+        web_listener = web["fargate_service_alb"].resources["listeners"]["web"]
+        web_endpoint = web_config["services"]["web"]
+        search_name = f"{project.name_prefix}-search"
+        search_tags = {**project.common_tags, "Name": search_name}
+        search_group = aws.lb.TargetGroup(
+            search_name,
+            name=search_config["target_group"],
+            vpc_id=vpc_resource.id,
+            port=web_endpoint["container_port"],
+            protocol="HTTP",
+            target_type="ip",
+            health_check=web_endpoint["health_check"],
+            tags=search_tags,
+        )
+        search_rules = [
+            aws.lb.ListenerRule(
+                f"{search_name}-{group}",
+                listener_arn=web_listener.arn,
+                conditions=[{"path_pattern": {"values": paths}}],
+                actions=[{"type": "forward", "target_group_arn": search_group.arn}],
+                tags=search_tags,
+            )
+            for group, paths in search_config["paths"].items()
+        ]
+        aws.ecs.Service(
+            search_name,
+            name=search_name,
+            cluster=web["cluster"].arn,
+            task_definition=web["task_definition"].arn,
+            desired_count=1,
+            launch_type="FARGATE",
+            health_check_grace_period_seconds=web_config[
+                "health_check_grace_period_seconds"
+            ],
+            network_configuration={
+                "subnets": [subnet.id for subnet in private_subnets],
+                "security_groups": [container_sgs["web"].resources["sg"].id],
+            },
+            load_balancers=[
+                {
+                    "target_group_arn": search_group.arn,
+                    "container_name": web_endpoint["container_name"],
+                    "container_port": web_endpoint["container_port"],
+                }
+            ],
+            tags=search_tags,
+            # ECS requires the target group to be attached to the ALB first.
+            opts=pulumi.ResourceOptions(depends_on=search_rules),
+        )
 
     # =========================================================================
     # Additional Secrets Manager access for Fargate execution roles

@@ -37,6 +37,10 @@ Resources:
                   - ecs:DescribeTasks
                   - ecs:ListTagsForResource
                   - ecs:ListTasks
+                  - elasticloadbalancing:DescribeRules
+                  - elasticloadbalancing:DescribeTags
+                  - elasticloadbalancing:DescribeTargetGroupAttributes
+                  - elasticloadbalancing:DescribeTargetGroups
                   - elasticfilesystem:DescribeAccessPoints
                   - elasticfilesystem:DescribeFileSystems
                   - elasticfilesystem:DescribeLifecycleConfiguration
@@ -74,6 +78,39 @@ Resources:
                 Effect: Allow
                 Action: ecs:UpdateService
                 Resource: !Sub arn:aws:ecs:${AWS::Region}:${AWS::AccountId}:service/thunderbird-addons-stage-*/thunderbird-addons-stage-*
+              - Sid: CreateStageSearchService
+                Effect: Allow
+                Action: [ecs:CreateService, ecs:TagResource]
+                Resource: !Sub arn:aws:ecs:${AWS::Region}:${AWS::AccountId}:service/thunderbird-addons-stage-web/thunderbird-addons-stage-search
+              - Sid: StageSearchTargetGroup
+                Effect: Allow
+                Action:
+                  - elasticloadbalancing:CreateTargetGroup
+                  - elasticloadbalancing:ModifyTargetGroup
+                  - elasticloadbalancing:ModifyTargetGroupAttributes
+                  - elasticloadbalancing:AddTags
+                Resource: !Sub arn:aws:elasticloadbalancing:${AWS::Region}:${AWS::AccountId}:targetgroup/atn-stage-search/*
+              - Sid: CreateStageSearchRules
+                Effect: Allow
+                Action: elasticloadbalancing:CreateRule
+                Resource: !Sub arn:aws:elasticloadbalancing:${AWS::Region}:${AWS::AccountId}:listener/app/atn-stage-web/*/*
+                Condition:
+                  StringEquals:
+                    aws:RequestTag/Name: thunderbird-addons-stage-search
+              - Sid: TagStageSearchRulesOnCreate
+                Effect: Allow
+                Action: elasticloadbalancing:AddTags
+                Resource: !Sub arn:aws:elasticloadbalancing:${AWS::Region}:${AWS::AccountId}:listener-rule/app/atn-stage-web/*/*/*
+                Condition:
+                  StringEquals:
+                    elasticloadbalancing:CreateAction: CreateRule
+              - Sid: UpdateStageSearchRules
+                Effect: Allow
+                Action: elasticloadbalancing:ModifyRule
+                Resource: !Sub arn:aws:elasticloadbalancing:${AWS::Region}:${AWS::AccountId}:listener-rule/app/atn-stage-web/*/*/*
+                Condition:
+                  StringEquals:
+                    aws:ResourceTag/Name: thunderbird-addons-stage-search
               - Sid: MaintainStageCapacity
                 Effect: Allow
                 Action: application-autoscaling:RegisterScalableTarget

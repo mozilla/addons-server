@@ -1,4 +1,5 @@
 # -*- coding: utf-8 -*-
+import json
 import os
 from datetime import datetime
 
@@ -34,6 +35,15 @@ class TestFileEntriesSerializer(TestCase):
     def serialize(self, obj, **extra_context):
         return FileEntriesSerializer(
             instance=obj, context=extra_context).data
+
+    def test_content_for_git_blob_and_tree(self):
+        file = self.addon.current_version.current_file
+        serializer = FileEntriesSerializer(
+            instance=file, context={'file': 'extracted/manifest.json'})
+        assert json.loads(serializer.get_content(file))['manifest_version'] == 2
+
+        serializer.context['file'] = 'extracted'
+        assert serializer.get_content(file) is None
 
     @pytest.mark.xfail(reason="git storage backend is no longer used")
     def test_basic(self):
@@ -131,22 +141,22 @@ class TestFileEntriesSerializer(TestCase):
 @pytest.mark.parametrize(
     'entry, filename, expected_category, expected_mimetype',
     [
-        (MagicMock(type='blob'), 'blank.pdf', 'binary', 'application/pdf'),
-        (MagicMock(type='blob'), 'blank.txt', 'text', 'text/plain'),
-        (MagicMock(type='blob'), 'empty_bat.exe', 'binary',
+        (MagicMock(type_str='blob'), 'blank.pdf', 'binary', 'application/pdf'),
+        (MagicMock(type_str='blob'), 'blank.txt', 'text', 'text/plain'),
+        (MagicMock(type_str='blob'), 'empty_bat.exe', 'binary',
                                  'application/x-dosexec'),
-        (MagicMock(type='blob'), 'fff.gif', 'image', 'image/gif'),
-        (MagicMock(type='blob'), 'foo.css', 'text', 'text/plain'),
-        (MagicMock(type='blob'), 'foo.html', 'text', 'text/html'),
-        (MagicMock(type='blob'), 'foo.js', 'text', 'text/plain'),
-        (MagicMock(type='blob'), 'foo.py', 'text', 'text/plain'),
-        (MagicMock(type='blob'), 'image.jpg', 'image', 'image/jpeg'),
-        (MagicMock(type='blob'), 'image.png', 'image', 'image/png'),
-        (MagicMock(type='blob'), 'search.xml', 'text', 'text/xml'),
-        (MagicMock(type='blob'), 'js_containing_png_data.js', 'text',
+        (MagicMock(type_str='blob'), 'fff.gif', 'image', 'image/gif'),
+        (MagicMock(type_str='blob'), 'foo.css', 'text', 'text/plain'),
+        (MagicMock(type_str='blob'), 'foo.html', 'text', 'text/html'),
+        (MagicMock(type_str='blob'), 'foo.js', 'text', 'text/plain'),
+        (MagicMock(type_str='blob'), 'foo.py', 'text', 'text/plain'),
+        (MagicMock(type_str='blob'), 'image.jpg', 'image', 'image/jpeg'),
+        (MagicMock(type_str='blob'), 'image.png', 'image', 'image/png'),
+        (MagicMock(type_str='blob'), 'search.xml', 'text', 'text/xml'),
+        (MagicMock(type_str='blob'), 'js_containing_png_data.js', 'text',
                                  'text/plain'),
-        (MagicMock(type='blob'), 'foo.json', 'text', 'text/plain'),
-        (MagicMock(type='tree'), 'foo', 'directory',
+        (MagicMock(type_str='blob'), 'foo.json', 'text', 'text/plain'),
+        (MagicMock(type_str='tree'), 'foo', 'directory',
                                  'application/octet-stream'),
     ]
 )
@@ -158,7 +168,7 @@ def test_file_entries_serializer_category_type(
         settings.ROOT,
         'src/olympia/files/fixtures/files/file_viewer_filetypes/')
 
-    if entry.type == 'tree':
+    if entry.type_str == 'tree':
         mime, category = serializer.get_entry_mime_type(entry, None)
     else:
         with open(os.path.join(root, filename), 'rb') as fobj:

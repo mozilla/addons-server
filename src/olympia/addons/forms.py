@@ -288,8 +288,9 @@ def icons():
     icons = [('image/jpeg', 'jpeg'), ('image/png', 'png'), ('', 'default')]
     dirs, files = storage.listdir(settings.ADDON_ICONS_DEFAULT_PATH)
     for fname in files:
-        if b'32' in fname and b'default' not in fname:
-            icon_name = force_text(fname.split(b'-')[0])
+        fname = force_text(fname)
+        if '32' in fname and 'default' not in fname:
+            icon_name = fname.split('-')[0]
             icons.append(('icon/%s' % icon_name, icon_name))
     return sorted(icons)
 

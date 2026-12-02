@@ -9,7 +9,8 @@
 #   - Predictable entrypoint supporting multiple service modes
 #
 # Service modes (via ENTRYPOINT):
-#   web          - Django application via uWSGI (default)
+#   web          - Django application via Uvicorn (default)
+#   caddy        - HTTP ingress and authorized file downloads
 #   worker       - Celery background workers
 #   versioncheck - Versioncheck API service
 #   scheduler    - Celery beat scheduler
@@ -24,9 +25,9 @@
 #   MEMCACHE_LOCATION      - Memcached host:port
 #
 # Optional environment variables:
-#   UWSGI_PROCESSES    - Number of uWSGI worker processes (default: 4)
-#   UWSGI_THREADS      - Threads per process (default: 4)
-#   UWSGI_PORT         - HTTP port (default: 8000)
+#   WEB_CONCURRENCY    - Number of Uvicorn worker processes (default: 4)
+#   WSGI_THREADS       - Threads per process (default: 4)
+#   PORT               - HTTP port (default: 8000)
 #   CELERY_CONCURRENCY - Celery worker concurrency (default: 4)
 #   CELERY_QUEUES      - Comma-separated queue names
 #   CELERY_LOGLEVEL    - Celery log level (default: info)
@@ -41,7 +42,8 @@
 #   docker run -e DATABASE_URL=... addons-server:latest versioncheck
 
 FROM node:16.20.2-bullseye-slim AS node
-FROM python:3.7.17-slim-bullseye
+FROM caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0 AS caddy
+FROM python:3.9.23-slim-bullseye@sha256:b9e06687fbfc57f6fe563e94e4c8751e39513dde89afc120dc6f56afe5ffc761
 
 LABEL maintainer="Thunderbird Team"
 LABEL org.opencontainers.image.title="Thunderbird Add-ons Server"
@@ -59,9 +61,9 @@ ENV LC_ALL=en_US.UTF-8
 
 # Default runtime environment (can be overridden at container start)
 ENV DJANGO_SETTINGS_MODULE=settings
-ENV UWSGI_PROCESSES=4
-ENV UWSGI_THREADS=4
-ENV UWSGI_PORT=8000
+ENV WEB_CONCURRENCY=4
+ENV WSGI_THREADS=4
+ENV PORT=8000
 ENV CELERY_CONCURRENCY=4
 ENV CELERY_LOGLEVEL=info
 
@@ -91,14 +93,14 @@ RUN sed -i 's|deb.debian.org/debian-security|archive.debian.org/debian-security|
         # GeoIP lookups
         libmaxminddb-dev \
         libmaxminddb0 \
-        # Regex routing in uWSGI
-        libpcre3-dev \
         # SVG rendering for theme previews
         librsvg2-bin \
         libsasl2-dev \
         libxml2-dev \
         libxslt-dev \
         locales \
+        # /etc/mime.types for bundled web assets and uploaded public images
+        media-types \
         # MySQL command-line client
         default-mysql-client \
         # PNG optimisation for uploaded images
@@ -134,17 +136,7 @@ RUN pip3 install --no-cache-dir --exists-action=w --no-deps -r requirements/syst
     pip3 install --no-cache-dir --exists-action=w --no-deps -r requirements/prod_py3.txt && \
     pip3 install --no-cache-dir --exists-action=w --no-deps -e .
 
-# Link uwsgi to expected paths
-RUN ln -s /usr/local/bin/uwsgi /usr/bin/uwsgi && \
-    ln -s /usr/bin/uwsgi /usr/sbin/uwsgi
-
-# Install uwsgi dogstatsd plugin for metrics
-WORKDIR /usr/lib/uwsgi/plugins
-RUN uwsgi --build-plugin https://github.com/Datadog/uwsgi-dogstatsd && \
-    rm -rf uwsgi-dogstatsd
-
 # Build static assets
-WORKDIR /data/olympia
 RUN echo "from olympia.lib.settings_base import *\n\
 LESS_BIN = 'node_modules/less/bin/lessc'\n\
 CLEANCSS_BIN = 'node_modules/clean-css-cli/bin/cleancss'\n\
@@ -168,6 +160,7 @@ RUN rm -f settings_local.py settings_local.pyc && \
 
 # Make entrypoint executable
 RUN chmod +x /data/olympia/docker/docker-entrypoint.sh
+COPY --from=caddy /usr/bin/caddy /usr/bin/caddy
 
 # Switch to non-root user
 USER olympia
@@ -178,7 +171,7 @@ EXPOSE 8000
 # Health check - calls the Django monitor endpoint
 # Adjust interval/timeout based on application startup time
 HEALTHCHECK --interval=30s --timeout=10s --start-period=60s --retries=3 \
-    CMD curl -f http://localhost:${UWSGI_PORT}/services/monitor.json || exit 1
+    CMD curl -f http://localhost:${PORT}/services/monitor.json || exit 1
 
 # Use tini as init system for proper signal handling
 ENTRYPOINT ["/usr/bin/tini", "--", "/data/olympia/docker/docker-entrypoint.sh"]

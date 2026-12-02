@@ -181,7 +181,7 @@ class TestUnhideDisabledFiles(TestCase):
         self.file_ = File.objects.create(version=self.version, platform=p,
                                          filename=u'fé')
 
-    @mock.patch('olympia.files.models.os')
+    @mock.patch('olympia.files.models.os', wraps=os)
     def test_leave_disabled_files(self, os_mock):
         self.addon.update(status=amo.STATUS_DISABLED)
         cron.unhide_disabled_files()

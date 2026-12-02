@@ -1,12 +1,13 @@
-from django.conf import settings
+from urllib.parse import urlsplit
+
 from django.conf.urls import include, url
 from django.contrib import admin
 from django.shortcuts import redirect
 from django.views.decorators.cache import cache_page
 from django.views.i18n import JavaScriptCatalog
-from django.views.static import serve as serve_static
 
 from olympia.addons import views as addons_views
+from olympia.amo.templatetags.jinja_helpers import user_media_url
 from olympia.amo.urlresolvers import reverse
 from olympia.amo.utils import urlparams
 from olympia.versions import views as version_views
@@ -145,13 +146,15 @@ urlpatterns = [
         lambda r: redirect('browse.featured.rss', permanent=True)),
 ]
 
-if settings.DEBUG:
-    # Remove leading and trailing slashes so the regex matches.
-    media_url = settings.MEDIA_URL.lstrip('/').rstrip('/')
+# Uploads also contain private sources and reviewer attachments. Only public
+# graphics directories can be served directly. Packages need a database lookup.
+addons_prefix = urlsplit(user_media_url('addons')).path.lstrip('/')
+urlpatterns.append(url(
+    r'^%s(?:(?P<attachment>_attachments)/)?(?P<addon_id>[0-9]+)/'
+    r'(?P<filename>[^/]+)$' % addons_prefix, version_views.addon_media))
 
-    urlpatterns.append(
-        url(
-            r'^%s/(?P<path>.*)$' % media_url,
-            serve_static,
-            {'document_root': settings.MEDIA_ROOT}),
-    )
+for folder in ('addon_icons', 'collection_icons', 'previews', 'userpics',
+               'version-previews'):
+    image_prefix = urlsplit(user_media_url(folder)).path.lstrip('/')
+    urlpatterns.append(url(r'^%s(?P<path>.+)$' % image_prefix,
+                           version_views.public_image, {'folder': folder}))

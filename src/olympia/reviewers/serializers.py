@@ -104,7 +104,7 @@ class FileEntriesSerializer(FileSerializer):
                 mime, encoding = mimetypes.guess_type(entry.name)
                 sha_hash = (
                     get_sha256(io.BytesIO(memoryview(blob)))
-                    if not entry.type == 'tree' else '')
+                    if entry.type_str != 'tree' else '')
 
                 commit_tzinfo = FixedOffset(commit.commit_time_offset)
                 commit_time = datetime.fromtimestamp(
@@ -142,7 +142,7 @@ class FileEntriesSerializer(FileSerializer):
         The type category can be ``image``, ``directory``, ``text`` or
         ``binary``.
         """
-        if entry.type == 'tree':
+        if entry.type_str == 'tree':
             return 'application/octet-stream', 'directory'
 
         # Hardcoding the maximum amount of bytes to read here
@@ -181,7 +181,7 @@ class FileEntriesSerializer(FileSerializer):
         commit = self._get_commit(obj)
         blob_or_tree = commit.tree[self.get_selected_file(obj)]
 
-        if blob_or_tree.type == 'blob':
+        if blob_or_tree.type_str == 'blob':
             # TODO: Test if this is actually needed, historically it was
             # because files inside a zip could have any encoding but I'm not
             # sure if git unifies this to some degree (cgrebs)

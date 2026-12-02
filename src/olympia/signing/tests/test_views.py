@@ -915,6 +915,19 @@ class TestSignedFile(SigningAPITestMixin, TestCase):
         assert response[settings.XSENDFILE_HEADER] == (
             self.file_.file_path)
 
+    def test_private_caddy_download_with_gzip_accepted(self):
+        path = self.file_.file_path
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, 'wb') as package:
+            package.write(b'private XPI')
+        with self.settings(XSENDFILE=False,
+                           CADDY_FILE_ROOT=settings.STORAGE_ROOT):
+            response = self.get(self.url(), HTTP_ACCEPT_ENCODING='gzip')
+        assert response.status_code == 200
+        assert response['X-Accel-Redirect'] == '/files/{}/{}'.format(
+            self.file_.version.addon_id, self.file_.filename)
+        assert not response.has_header('Content-Encoding')
+
     def test_cannot_download_without_authentication(self):
         response = self.client.get(self.url())  # no auth
         assert response.status_code == 401

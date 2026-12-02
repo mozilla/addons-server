@@ -1,9 +1,17 @@
+import mimetypes
 import os
+import posixpath
 import six
+from urllib.parse import unquote
 
 from django import http
+from django.conf import settings
 from django.db.transaction import non_atomic_requests
 from django.shortcuts import get_object_or_404, redirect
+from django.utils._os import safe_join
+from django.views.decorators.cache import cache_control
+from django.views.decorators.http import require_safe
+from django.views.static import serve as serve_static
 
 import olympia.core.logger
 
@@ -11,9 +19,11 @@ from olympia import amo
 from olympia.access import acl
 from olympia.addons.decorators import (
     addon_view_factory, owner_or_unlisted_reviewer)
-from olympia.addons.models import Addon
+from olympia.addons.models import Addon, Persona
+from olympia.amo.templatetags.jinja_helpers import user_media_path
 from olympia.amo.urlresolvers import reverse
-from olympia.amo.utils import HttpResponseSendFile, render, urlparams
+from olympia.amo.utils import (
+    HttpResponseSendFile, caddy_file_response, render, urlparams)
 from olympia.files.models import File
 from olympia.versions.models import Version
 
@@ -22,6 +32,27 @@ from olympia.versions.models import Version
 # need to enforce the number of versions per page.
 PER_PAGE = 30
 addon_view = addon_view_factory(Addon.objects.valid)
+
+
+def serve_image(request, path, document_root):
+    if settings.CADDY_FILE_ROOT:
+        # Resolve the same relative image path and MIME type as Django's serve().
+        relative = posixpath.normpath(unquote(path)).lstrip('/')
+        fullpath = safe_join(document_root, relative)
+        content_type, encoding = mimetypes.guess_type(fullpath)
+        response = caddy_file_response(
+            request, fullpath, content_type or 'application/octet-stream',
+            directory=document_root)
+        if response is not None:
+            if encoding:
+                response['Content-Encoding'] = encoding
+            return response
+    return serve_static(request, path, document_root=document_root)
+
+
+serve_public_image = cache_control(
+    public=True, max_age=settings.PUBLIC_ASSET_MAX_AGE)(serve_image)
+serve_private_image = cache_control(private=True, no_store=True)(serve_image)
 
 log = olympia.core.logger.getLogger('z.versions')
 
@@ -71,7 +102,8 @@ def update_info_redirect(request, version_id):
 
 # Should accept junk at the end for filename goodness.
 @non_atomic_requests
-def download_file(request, file_id, type=None, file_=None, addon=None):
+def download_file(request, file_id, type=None, file_=None, addon=None,
+                  direct=False):
     def is_appropriate_reviewer(addon, channel):
         return (acl.is_reviewer(request, addon)
                 if channel == amo.RELEASE_CHANNEL_LISTED
@@ -85,6 +117,8 @@ def download_file(request, file_id, type=None, file_=None, addon=None):
     channel = file_.version.channel
 
     if addon.is_disabled or file_.status == amo.STATUS_DISABLED:
+        if direct:
+            raise http.Http404()
         if (is_appropriate_reviewer(addon, channel) or
                 acl.check_addon_ownership(
                     request, addon, dev=True, ignore_disabled=True)):
@@ -99,6 +133,8 @@ def download_file(request, file_id, type=None, file_=None, addon=None):
             raise http.Http404()  # Not owner or admin.
 
     if channel == amo.RELEASE_CHANNEL_UNLISTED:
+        if direct:
+            raise http.Http404()
         if (acl.check_unlisted_addons_reviewer(request) or
                 acl.check_addon_ownership(
                     request, addon, dev=True, ignore_disabled=True)):
@@ -114,11 +150,64 @@ def download_file(request, file_id, type=None, file_=None, addon=None):
 
     attachment = bool(type == 'attachment')
 
+    # Only the staff download view supplies a soft-deleted add-on. Its bytes
+    # are still on disk but it has no public URL to redirect to.
+    if direct or addon.is_deleted:
+        response = HttpResponseSendFile(request, file_.file_path,
+                                        content_type='application/x-xpinstall')
+        if direct:
+            # Recheck visibility before reusing a previously public package.
+            response['Cache-Control'] = 'no-cache'
+        if attachment:
+            response['Content-Disposition'] = 'attachment'
+        return response
+
     loc = urlparams(file_.get_file_cdn_url(attachment=attachment),
                     filehash=file_.hash)
     response = http.HttpResponseRedirect(loc)
     response['X-Target-Digest'] = file_.hash
     return response
+
+
+@require_safe
+@non_atomic_requests
+def addon_media(request, addon_id, filename, attachment=None):
+    """Final URL emitted by the download view and Thunderbird VersionCheck."""
+    addon = get_object_or_404(Addon.objects, pk=addon_id)
+    if addon.is_persona():
+        if attachment:
+            raise http.Http404()
+        if addon.is_public():
+            image_view = serve_public_image
+        elif (acl.check_addon_ownership(
+                request, addon, dev=True, ignore_disabled=True) or
+                acl.check_personas_reviewer(request)):
+            image_view = serve_private_image
+        else:
+            raise http.Http404()
+        persona = get_object_or_404(Persona, addon=addon)
+        names = (persona.header, persona.footer,
+                 os.path.basename(persona.thumb_path),
+                 os.path.basename(persona.preview_path),
+                 os.path.basename(persona.icon_path))
+        if filename not in names:
+            raise http.Http404()
+        return image_view(request, filename, document_root=os.path.join(
+            user_media_path('addons'), str(addon.pk)))
+
+    file_ = (File.objects.filter(filename=filename, version__addon=addon,
+                                 version__deleted=False)
+                         .order_by('-pk').first())
+    if not file_:
+        raise http.Http404()
+    return download_file(request, file_.pk, file_=file_, addon=addon,
+                         type='attachment' if attachment else None, direct=True)
+
+
+@require_safe
+@non_atomic_requests
+def public_image(request, folder, path):
+    return serve_public_image(request, path, document_root=user_media_path(folder))
 
 
 def guard():

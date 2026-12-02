@@ -80,10 +80,10 @@ def validate(file_, listed=None, subtask=None, synchronous=False,
         #
         # In a ideal world this would all be rewritten with chords and
         # parallel tasks in groups and magic.
-        chain = celery.group() if pretask is None else pretask
-        chain |= validator.task
+        pretask = celery.group() if pretask is None else pretask
+        chain = pretask | validator.task
         if subtask is not None:
-            chain |= subtask
+            chain = chain | subtask
 
         if synchronous:
             result = chain.apply()

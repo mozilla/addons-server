@@ -13,6 +13,17 @@ class FxAResponseError(IdentificationError):
     """An FxA failure whose diagnostic is safe to log at the callback."""
 
 
+def _fxa_request(operation, send, url, **kwargs):
+    try:
+        # Requests measures connection time and time between response bytes.
+        return send(url, timeout=(3, 10), **kwargs)
+    except requests.exceptions.Timeout:
+        raise FxAResponseError('{} timed out'.format(operation)) from None
+    except requests.exceptions.ConnectionError:
+        # Requests also reports a read timeout while consuming the body here.
+        raise FxAResponseError('{} connection failed'.format(operation)) from None
+
+
 def _log_fields(data, **allowed_types):
     if not isinstance(data, dict):
         return {}
@@ -54,7 +65,8 @@ def get_fxa_token(code, config):
     if config.get('redirect_url'):
         payload['redirect_uri'] = config['redirect_url']
     with statsd.timer('accounts.fxa.identify.token'):
-        response = requests.post(config['oauth_host'] + '/token', data=payload)
+        response = _fxa_request('Token exchange', requests.post,
+                                config['oauth_host'] + '/token', data=payload)
     if response.status_code != 200:
         raise _http_error('Token exchange', response)
     data = response.json()
@@ -70,9 +82,9 @@ def get_fxa_token(code, config):
 def get_fxa_profile(token, config):
     log.debug('Getting profile')
     with statsd.timer('accounts.fxa.identify.profile'):
-        response = requests.get(config['profile_host'] + '/profile', headers={
-            'Authorization': 'Bearer {token}'.format(token=token),
-        })
+        response = _fxa_request(
+            'Profile lookup', requests.get, config['profile_host'] + '/profile',
+            headers={'Authorization': 'Bearer {token}'.format(token=token)})
     if response.status_code != 200:
         raise _http_error('Profile lookup', response)
     profile = response.json()

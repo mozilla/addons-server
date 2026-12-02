@@ -314,7 +314,7 @@ class RequestIdMiddleware(MiddlewareMixin):
     """
 
     def process_request(self, request):
-        request.request_id = uuid.uuid4().hex
+        request.request_id = request.META.get('atn.request_id') or uuid.uuid4().hex
 
     def process_response(self, request, response):
         request_id = getattr(request, 'request_id', None)

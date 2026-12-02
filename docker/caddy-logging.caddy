@@ -1,0 +1,42 @@
+# Caddy emits JSON to the ATN access-log formatter before anything reaches stdout.
+(atn_access) {
+	# Preserve the 32-character UUID returned by ATN's RequestIdMiddleware.
+	map {http.request.uuid} {atn_request_id} {
+		~^([^-]+)-([^-]+)-([^-]+)-([^-]+)-([^-]+)$ ${1}${2}${3}${4}${5}
+	}
+	log {
+		format json
+	}
+	header >X-AMO-Request-ID {atn_request_id}
+	log_append trusted_proxy {http.vars.trusted_proxy}
+	log_append upstream_status {http.reverse_proxy.status_code}
+	log_append upstream_header_ms {http.reverse_proxy.upstream.latency_ms}
+	log_append worker_pid {http.reverse_proxy.header.X-Atn-Worker-Pid}
+	log_append worker_tid {http.reverse_proxy.header.X-Atn-Worker-Tid}
+	log_append handler {http.vars.atn_handler}
+
+	# Preserve Caddy's empty error response and include its failure classification
+	# in the completed request record. The formatter discards the raw message.
+	handle_errors {
+		log_append transfer_error {err.message}
+		@failed_file vars atn_handler efs
+		header @failed_file {
+			Cache-Control "private, no-store"
+			-Content-Disposition
+			-Content-Encoding
+			-Content-Length
+			-Content-Range
+			-Content-Type
+			-ETag
+			-Expires
+		}
+		header X-AMO-Request-ID {atn_request_id}
+		respond "" {err.status_code}
+	}
+}
+
+(atn_upstream) {
+	header_up X-AMO-Request-ID {atn_request_id}
+	header_down -X-Atn-Worker-Pid
+	header_down -X-Atn-Worker-Tid
+}

@@ -1,6 +1,7 @@
 from gzip import GzipFile
 
 from django.conf import settings
+from django.http import HttpResponse
 
 import mock
 from six import BytesIO
@@ -35,7 +36,7 @@ class TestGzipMiddleware(TestCase):
         """Test that we call the gzip middleware for API pages."""
         request = mock.Mock()
         request.is_api = True
-        GZipMiddlewareForAPIOnly().process_response(request, mock.Mock())
+        GZipMiddlewareForAPIOnly().process_response(request, HttpResponse())
         assert django_gzip_middleware.call_count == 1
 
     @mock.patch('django.middleware.gzip.GZipMiddleware.process_response')

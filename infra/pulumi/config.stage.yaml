@@ -170,7 +170,7 @@ resources:
   # =============================================================================
   # Web Service - Fargate (intended to replace current web tier)
   # =============================================================================
-  # uwsgi with 4 processes, 4 threads per process
+  # Uvicorn with 4 processes, 4 WSGI threads per process
   # Pulumi pins the stage image digest and sets the storage root and write mode.
   tb:fargate:FargateClusterWithLogging:
     web:
@@ -183,7 +183,7 @@ resources:
       services:
         web:
           name: atn-stage-web
-          container_name: web
+          container_name: caddy
           container_port: 8000
           listener_port: 443
           listener_proto: HTTPS
@@ -215,9 +215,6 @@ resources:
             # Entrypoint uses docker-entrypoint.sh, command specifies service mode
             command:
             - web
-            portMappings:
-            - containerPort: 8000
-              protocol: tcp
             mountPoints:
             - sourceVolume: addons-efs
               containerPath: /var/addons
@@ -225,12 +222,6 @@ resources:
             environment:
             - name: DJANGO_SETTINGS_MODULE
               value: settings_local_stage
-            - name: UWSGI_PROCESSES
-              value: '4'
-            - name: UWSGI_THREADS
-              value: '4'
-            - name: UWSGI_PORT
-              value: '8000'
             # logConfiguration: omitted; tb_pulumi injects defaults targeting
             # the log group it creates (thunderbird-addons-stage-web-fargate-logs)
 
@@ -296,7 +287,7 @@ resources:
       services:
         versioncheck:
           name: atn-stage-vc
-          container_name: versioncheck
+          container_name: caddy
           container_port: 8000
           listener_port: 443
           listener_proto: HTTPS
@@ -323,20 +314,26 @@ resources:
             # Uses docker-entrypoint.sh versioncheck mode
             command:
             - versioncheck
-            portMappings:
-            - containerPort: 8000
-              protocol: tcp
             environment:
             - name: DJANGO_SETTINGS_MODULE
               value: settings_local_stage
-            - name: UWSGI_PROCESSES
-              value: '4'
-            - name: UWSGI_THREADS
-              value: '4'
-            - name: UWSGI_PORT
-              value: '8000'
             # logConfiguration: omitted; tb_pulumi injects defaults targeting
             # the log group it creates (thunderbird-addons-stage-versioncheck-fargate-logs)
+
+  # Search uses the web task definition on its own task behind the web ALB.
+  # Each ALB path condition accepts up to three alternatives.
+  aws:ecs:Service:
+    search:
+      target_group: atn-stage-search
+      paths:
+        unprefixed: [/search/*, /tag/*]
+        thunderbird: [/thunderbird/search/*, /thunderbird/tag/*]
+        thunderbird-localized: [/*/thunderbird/search/*, /*/thunderbird/tag/*]
+        seamonkey: [/seamonkey/search/*, /seamonkey/tag/*]
+        seamonkey-localized: [/*/seamonkey/search/*, /*/seamonkey/tag/*]
+        api-v3: [/api/v3/addons/search/, /api/v3/addons/autocomplete/, /api/v3/addons/recommendations/]
+        api-v4: [/api/v4/addons/search/, /api/v4/addons/autocomplete/, /api/v4/addons/recommendations/]
+        api-v4dev: [/api/v4dev/addons/search/, /api/v4dev/addons/autocomplete/, /api/v4dev/addons/recommendations/]
 
   # =============================================================================
   # ElastiCache - Redis (intended to replace current Redis setup)

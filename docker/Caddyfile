@@ -1,0 +1,61 @@
+{
+	admin off
+	auto_https off
+	persist_config off
+	grace_period 25s
+	servers {
+		trusted_proxies static {$ATN_TRUSTED_PROXIES:127.0.0.1}
+		trusted_proxies_strict
+	}
+}
+
+import caddy-logging.caddy
+
+http://:{$PORT:8000} {
+	import atn_access
+
+	@plaintext {
+		remote_ip {$ATN_TRUSTED_PROXIES:127.0.0.1}
+		header X-Forwarded-Proto http
+	}
+	@theme {
+		expression `"{$ATN_SERVICE:web}" != "versioncheck"`
+		path_regexp ^/[a-z]{2,3}(-[A-Z]{2,3})?/thunderbird/addon/10900/
+	}
+	route {
+		redir @plaintext {$ATN_SITE_URL:https://addons-stage.thunderbird.net}{uri} 301
+		redir @theme https://support.mozilla.org/kb/install-themes-change-look-thunderbird 302
+
+		reverse_proxy {$ATN_APP_ADDRESS:127.0.0.1:8001} {
+			import atn_upstream
+			header_up X-Forwarded-For {client_ip}
+			transport http {
+				# Let the client's Accept-Encoding reach the application unchanged.
+				compression off
+				keepalive 60s
+				response_header_timeout {$ATN_RESPONSE_HEADER_TIMEOUT:30s}
+			}
+
+			@file {
+				status 200
+				header X-Accel-Redirect *
+			}
+			header_down -X-Accel-Redirect
+			handle_response @file {
+				route {
+					vars atn_handler efs
+					root {$CADDY_FILE_ROOT:/var/addons}
+					rewrite {rp.header.X-Accel-Redirect}
+					# Keep Django's authentication, caching and disposition
+					# headers. File metadata comes from the opened EFS file.
+					copy_response_headers {
+						exclude Content-Length Content-Range Last-Modified X-Accel-Redirect X-Atn-Worker-Pid X-Atn-Worker-Tid
+					}
+					file_server {
+						disable_canonical_uris
+					}
+				}
+			}
+		}
+	}
+}

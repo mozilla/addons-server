@@ -143,6 +143,16 @@ def test_request_id_middleware(client):
     assert request.request_id
 
 
+def test_request_id_uses_only_trusted_wsgi_metadata():
+    request = RequestFactory().get('/', HTTP_X_AMO_REQUEST_ID='client-supplied')
+    middleware = RequestIdMiddleware()
+    middleware.process_request(request)
+    assert request.request_id != 'client-supplied'
+    request.META['atn.request_id'] = 'from-caddy'
+    middleware.process_request(request)
+    assert request.request_id == 'from-caddy'
+
+
 @pytest.mark.parametrize('method', ('get', 'head'))
 def test_default_anonymous_cache_policy(client, method):
     response = getattr(client, method)('/robots.txt')

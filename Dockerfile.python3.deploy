@@ -1,5 +1,5 @@
 FROM node:16.20.2-bullseye-slim AS node
-FROM python:3.7.17-slim-bullseye
+FROM python:3.9.23-slim-bullseye@sha256:b9e06687fbfc57f6fe563e94e4c8751e39513dde89afc120dc6f56afe5ffc761
 
 # need to compile swig
 ENV SWIG_FEATURES="-D__x86_64__"
@@ -59,7 +59,7 @@ COPY . /data/olympia
 WORKDIR /data/olympia
 
 # Install all python requires
-RUN pip3 install --no-cache-dir --exists-action=w --no-deps -r requirements/system.txt              \
+RUN pip3 install --no-cache-dir --exists-action=w --no-deps -r requirements/system.txt -r requirements/uwsgi.txt              \
     && pip3 install --no-cache-dir --exists-action=w --no-deps -r requirements/prod_py3.txt         \
     && pip3 install --no-cache-dir --exists-action=w --no-deps -e .
 

@@ -5,7 +5,8 @@ from functools import partial
 
 from django.conf import settings
 from django.core.files.base import ContentFile
-from django.core.files.storage import default_storage as storage
+from django.core.files.storage import (
+    FileSystemStorage, default_storage as storage)
 from django.utils.encoding import force_str
 
 import pytest
@@ -22,15 +23,16 @@ pytestmark = pytest.mark.django_db
 def test_storage_walk():
     tmp = force_str(tempfile.mkdtemp(dir=settings.TMP_PATH))
     jn = partial(os.path.join, tmp)
+    fixture_storage = FileSystemStorage(location=tmp)
     try:
-        storage.save(jn(u'file1.txt'), ContentFile(''))
-        storage.save(jn(u'one/file1.txt'), ContentFile(''))
-        storage.save(jn(u'one/file2.txt'), ContentFile(''))
-        storage.save(jn(u'one/two/file1.txt'), ContentFile(''))
-        storage.save(jn(u'one/three/file1.txt'), ContentFile(''))
-        storage.save(jn(u'four/five/file1.txt'), ContentFile(''))
-        storage.save(jn(u'four/kristi\u2603/kristi\u2603.txt'),
-                     ContentFile(''))
+        fixture_storage.save(u'file1.txt', ContentFile(''))
+        fixture_storage.save(u'one/file1.txt', ContentFile(''))
+        fixture_storage.save(u'one/file2.txt', ContentFile(''))
+        fixture_storage.save(u'one/two/file1.txt', ContentFile(''))
+        fixture_storage.save(u'one/three/file1.txt', ContentFile(''))
+        fixture_storage.save(u'four/five/file1.txt', ContentFile(''))
+        fixture_storage.save(u'four/kristi\u2603/kristi\u2603.txt',
+                             ContentFile(''))
 
         results = [(dir, set(subdirs), set(files))
                    for dir, subdirs, files in sorted(walk_storage(tmp))]
@@ -59,12 +61,13 @@ def test_storage_walk():
 def test_rm_stored_dir():
     tmp = tempfile.mkdtemp(dir=settings.TMP_PATH)
     jn = partial(os.path.join, tmp)
+    fixture_storage = FileSystemStorage(location=tmp)
     try:
-        storage.save(jn('file1.txt'), ContentFile('<stuff>'))
-        storage.save(jn('one/file1.txt'), ContentFile(''))
-        storage.save(jn('one/two/file1.txt'), ContentFile('moar stuff'))
-        storage.save(jn(u'one/kristi\u0107/kristi\u0107.txt'),
-                     ContentFile(''))
+        fixture_storage.save('file1.txt', ContentFile('<stuff>'))
+        fixture_storage.save('one/file1.txt', ContentFile(''))
+        fixture_storage.save('one/two/file1.txt', ContentFile('moar stuff'))
+        fixture_storage.save(u'one/kristi\u0107/kristi\u0107.txt',
+                             ContentFile(''))
 
         rm_stored_dir(jn('one'))
 
@@ -96,9 +99,8 @@ class TestFileOps(TestCase):
             return fp.read()
 
     def newfile(self, name, contents):
-        src = self.path(name)
-        storage.save(src, ContentFile(contents))
-        return src
+        FileSystemStorage(location=self.tmp).save(name, ContentFile(contents))
+        return self.path(name)
 
     def test_copy(self):
         src = self.newfile('src.txt', u'<contents>')
