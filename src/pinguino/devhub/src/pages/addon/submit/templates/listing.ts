@@ -18,15 +18,23 @@ import type {
 import { errorBar, SubmissionStep } from '../submission-step';
 import '../../../../components/addon-listing/listing-details-card';
 
+// Manifest fields are a bare string when untranslated, or a { locale: value }
+// object when localized; localized() only handles the latter.
+function manifestText(
+  value: string | Record<string, string> | null | undefined,
+): string {
+  return typeof value === 'string' ? value : localized(value);
+}
+
 function newAddon(kind: AddonKind, upload?: FileUpload): Addon {
   const manifest = upload?.manifest_data;
   return {
     slug: '',
     type: manifest?.type ?? (kind === 'theme' ? 'statictheme' : 'extension'),
     icon: kind === 'theme' ? 'themes' : 'extension',
-    name: localized(manifest?.name ?? undefined),
-    summary: localized(manifest?.summary ?? undefined),
-    homepageUrl: localized(manifest?.homepage ?? undefined),
+    name: manifestText(manifest?.name),
+    summary: manifestText(manifest?.summary),
+    homepageUrl: manifestText(manifest?.homepage),
     status: ADDON_STATUS.incomplete,
     lastUpdated: '',
     visibility: 'visible',

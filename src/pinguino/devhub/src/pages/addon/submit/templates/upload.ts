@@ -1,6 +1,7 @@
 import type { InputFileRejectedDetail } from '@mozilla/lit-web-components';
 import { css, html, nothing } from 'lit';
 import { customElement, property, query, state } from 'lit/decorators.js';
+import { BASE, MAX_UPLOAD_SIZE, PACKAGE_EXTENSIONS } from '../../../../base';
 import { createUpload, uploadQuery } from '../../../../data/queries';
 import { APP_NAMES, compatibleApps } from '../../../../data/statuses';
 import type {
@@ -16,8 +17,6 @@ import {
   rejectMessage,
   SubmissionStep,
 } from '../submission-step';
-import '../../../../foundations/components/message-bar';
-import { BASE, MAX_UPLOAD_SIZE, PACKAGE_EXTENSIONS } from '../../../../base';
 
 const PACKAGE_HINT = `Max ${formatFileSize(MAX_UPLOAD_SIZE)} · ${PACKAGE_EXTENSIONS.join(', ')}`;
 
@@ -62,7 +61,7 @@ export class SubmitUpload extends SubmissionStep {
   @property({ attribute: false }) create: (uuid: string) => Promise<void> =
     async () => {};
   @property() uuid?: string;
-  @property() versionOf?: string;
+  @property() addon?: string;
   // Why an upload handed over from elsewhere couldn't be used.
   @property() notice?: string;
   @property({ attribute: false }) defaultApps: CompatibleApp[] = ['firefox'];
@@ -74,7 +73,7 @@ export class SubmitUpload extends SubmissionStep {
   #upload = uploadQuery(
     this,
     () => this.uuid ?? '',
-    () => this.versionOf ?? '',
+    () => this.addon ?? '',
   );
 
   private isCurrentUpload(file: File) {
@@ -173,7 +172,7 @@ export class SubmitUpload extends SubmissionStep {
     let upload: FileUpload | undefined;
     let error: unknown;
     try {
-      upload = await createUpload(file, this.channel, this.versionOf);
+      upload = await createUpload(file, this.channel, this.addon);
     } catch (err) {
       error = err;
     }
@@ -193,21 +192,34 @@ export class SubmitUpload extends SubmissionStep {
       ? `${message.file}${message.line ? `:${message.line}` : ''}`
       : '';
     return html`
-      <message-bar type=${type} heading=${message.message}>
+      <moz-message-bar
+        type=${type}
+        variant="stacked"
+        heading=${message.message}
+      >
         ${message.description}
         ${location ? html`<p class="file">${location}</p>` : nothing}
-        ${this.renderNewVersionLink(message)}
-      </message-bar>
+        ${this.renderAddonActions(message)}
+      </moz-message-bar>
     `;
   }
 
-  private renderNewVersionLink({ addon }: ValidationMessage) {
+  private renderAddonActions({ addon }: ValidationMessage) {
     if (!addon || !this.uuid) return nothing;
+    const addonUrl = `${BASE}/addon/${encodeURIComponent(addon.slug)}`;
     const params = new URLSearchParams({ upload: this.uuid });
-    const href = `${BASE}/addon/${encodeURIComponent(addon.slug)}/versions/submit/upload?${params}`;
-    return html`<p>
-      <a href=${href}>Submit this file as a new version of ${addon.name}</a>
-    </p>`;
+    return html`
+      <moz-button
+        slot="actions"
+        size="small"
+        variant="primary"
+        href="${addonUrl}/versions/submit/upload?${params}"
+        >Submit as new version</moz-button
+      >
+      <moz-button slot="actions" size="small" href=${addonUrl}
+        >Go to ${addon.name}</moz-button
+      >
+    `;
   }
 
   private renderCompatibility() {
@@ -254,10 +266,10 @@ export class SubmitUpload extends SubmissionStep {
     const upload = this.#upload().data;
     if (!this.uuid || !upload || this.submitError) return nothing;
     if (!upload.processed) {
-      return html`<message-bar
+      return html`<moz-message-bar
         type="info"
         heading="Validating..."
-      ></message-bar>`;
+      ></moz-message-bar>`;
     }
 
     const messages = upload.validation?.messages ?? [];
@@ -275,10 +287,10 @@ export class SubmitUpload extends SubmissionStep {
         ${
           messages.length
             ? nothing
-            : html`<message-bar
+            : html`<moz-message-bar
               type="info"
               heading="Your add-on was validated with no errors or warnings."
-            ></message-bar>`
+            ></moz-message-bar>`
         }
         ${primarySection.map((m) => this.renderMessage(m))}
         ${

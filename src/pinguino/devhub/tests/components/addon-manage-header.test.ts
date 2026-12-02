@@ -1,10 +1,10 @@
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import type { AddonManageHeader } from '../../src/components/addon-manage-header';
 import '../../src/components/addon-manage-header';
 import type { AddonActionsMenu } from '../../src/components/addon-actions-menu';
 import type { Addon } from '../../src/data';
 import { ADDON_STATUS } from '../../src/data';
-import { mount } from '../helpers/fixture';
+import { mount, PROFILE, stubRequests } from '../helpers/fixture';
 
 const base: Addon = {
   slug: 'ad-blocker',
@@ -17,6 +17,14 @@ const base: Addon = {
   canChangeVisibility: true,
   channels: ['listed'],
 };
+
+// The header's actions menu looks up the profile and the add-on's authors.
+beforeEach(() => {
+  stubRequests({
+    '/api/v5/accounts/profile/': PROFILE,
+    '/api/v5/addons/addon/ad-blocker/authors/': [],
+  });
+});
 
 async function header(addon: Partial<Addon>) {
   const el = await mount<AddonManageHeader>('addon-manage-header', {
@@ -82,6 +90,21 @@ describe('addon-manage-header', () => {
     const root = await header({ summary: 'Hide the Shorts shelf.' });
     expect(root.querySelector('.tagline')?.textContent?.trim()).toBe(
       'Hide the Shorts shelf.',
+    );
+  });
+
+  // The count is formatted in the site's display locale (<html lang>), not the
+  // API data locale. That attribute is empty in the test env, and
+  // toLocaleString('') throws RangeError, so the component must fall back to the
+  // runtime default when it's unset.
+  it('formats the user count and tolerates an empty <html lang>', async () => {
+    expect(document.documentElement.lang).toBe('');
+    const root = await header({ averageDailyUsers: 12345 });
+    const expected = (12345).toLocaleString(
+      document.documentElement.lang || undefined,
+    );
+    expect(root.querySelector('.stats')?.textContent).toContain(
+      `${expected} users`,
     );
   });
 });

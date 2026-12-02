@@ -95,6 +95,11 @@ const actualApi = await vi.importActual<typeof api>('../../../../src/data/api');
 beforeEach(() => {
   vi.resetAllMocks();
   vi.mocked(api.localized).mockImplementation(actualApi.localized);
+  vi.mocked(api.fetchProfile).mockResolvedValue({
+    id: '1',
+    name: 'Dev',
+    siteStatus: { readOnly: false, siteNotice: null, submissionNotice: null },
+  });
   vi.mocked(api.fetchAgreement).mockResolvedValue({
     display_name: 'Dev',
     has_read_developer_agreement: true,
@@ -234,6 +239,35 @@ const lastUpload = async () =>
   (await vi.mocked(api.postUpload).mock.results.at(-1)?.value) as FileUpload;
 
 describe('addon-submission', () => {
+  it('fills listing details from a manifest with untranslated string fields', async () => {
+    // manifest.json name/summary/homepage are bare strings when the add-on is
+    // not localized; manifestText must pass those through unwrapped (rather than
+    // feeding them to localized(), which would read them char-by-char).
+    vi.mocked(api.postUpload).mockImplementation(async (_, channel) =>
+      tabOrganizerUpload(channel, {
+        name: 'Plain Organizer',
+        summary: 'Plain summary',
+        homepage: 'https://example.com/plain',
+      }),
+    );
+
+    const $ = await mountFlow('submit/distribution');
+    await continueOn($);
+    await at('submit/upload-listed');
+    await uploadValid($);
+    await at('submit/source-listed');
+    await noSource($);
+
+    await at('submit/details');
+    await expect
+      .poll(() => listingValue($, 'Add-on name'))
+      .toBe('Plain Organizer');
+    expect(listingValue($, 'Summary')).toBe('Plain summary');
+    expect(listingValue($, 'Homepage of the add-on')).toBe(
+      'https://example.com/plain',
+    );
+  });
+
   it('submits a listed add-on, creating it from its listing details', async () => {
     const $ = await mountFlow('submit/distribution');
     await continueOn($);
@@ -379,7 +413,7 @@ describe('addon-submission of a duplicate add-on ID', () => {
     await expect
       .poll(() =>
         upload()?.querySelector(
-          'message-bar[heading="Duplicate add-on ID found."]',
+          'moz-message-bar[heading="Duplicate add-on ID found."]',
         ),
       )
       .not.toBeNull();
@@ -389,7 +423,7 @@ describe('addon-submission of a duplicate add-on ID', () => {
   it('fails validation, checked as a new add-on', async () => {
     const { $, upload } = await uploadDuplicate();
     expect(enabled($.continue())).toBe(false);
-    expect(upload().querySelector('a')).toBeNull();
+    expect(upload().querySelector('moz-button[slot="actions"]')).toBeNull();
     const { uuid } = await lastUpload();
     expect(api.fetchUpload).toHaveBeenCalledWith(uuid, undefined);
   });
@@ -401,14 +435,16 @@ describe('addon-submission of a duplicate add-on ID', () => {
       name: 'Tab Organizer',
     });
     expect(enabled($.continue())).toBe(false);
-    const a = upload().querySelector('a');
-    expect(a?.textContent).toBe(
-      'Submit this file as a new version of Tab Organizer',
+    const [submit, view] = upload().querySelectorAll(
+      'moz-button[slot="actions"]',
     );
+    expect(submit?.textContent).toBe('Submit as new version');
     const { uuid } = await lastUpload();
-    expect(a?.getAttribute('href')).toBe(
+    expect(submit?.getAttribute('href')).toBe(
       `${link('tab-organizer/versions/submit/upload')}?upload=${uuid}`,
     );
+    expect(view?.textContent).toBe('Go to Tab Organizer');
+    expect(view?.getAttribute('href')).toBe(link('tab-organizer'));
   });
 });
 

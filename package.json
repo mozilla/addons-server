@@ -21,7 +21,7 @@
   },
   "dependencies": {
     "@claviska/jquery-minicolors": "2.3.6",
-    "addons-linter": "10.16.0",
+    "addons-linter": "10.17.0",
     "jqmodal": "1.4.2",
     "jquery": "4.0.0",
     "jquery-pjax": "2.0.1",
@@ -30,7 +30,7 @@
     "jquery.cookie": "1.4.1",
     "jszip": "3.10.2",
     "less": "4.9.1",
-    "netmask": "2.1.1",
+    "netmask": "2.1.2",
     "source-map": "0.8.0",
     "timeago.js": "^4.3.1",
     "underscore": "1.13.8"

@@ -77,6 +77,15 @@ updates:
     default-days: 7
     exclude:
       - addons-linter
+  # `allow` is an allowlist: anything not matched here is never updated.
+  allow:
+    - dependency-type: "production"
+    - dependency-type: "development"
+      update-types:
+        # Let's ignore "semver-patch" releases for dev dependencies to reduce
+        # the amount of PRs we get every day.
+        - "version-update:semver-minor"
+        - "version-update:semver-major"
 - package-ecosystem: pip
   directory: "/"
   schedule:

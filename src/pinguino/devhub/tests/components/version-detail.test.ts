@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const { updateVersion, replyToVersion } = vi.hoisted(() => ({
   updateVersion: vi.fn(async () => {}),
@@ -14,7 +14,21 @@ import type { VersionDetail } from '../../src/components/addon-version/version-d
 import '../../src/components/addon-version/version-detail';
 import type { ActivityPage, Addon, Update, Version } from '../../src/data';
 import { ADDON_STATUS, queryClient, queryKeys } from '../../src/data';
-import { DEFAULT_VERSION, mount, settle } from '../helpers/fixture';
+import {
+  DEFAULT_VERSION,
+  mount,
+  PROFILE,
+  settle,
+  stubRequests,
+} from '../helpers/fixture';
+
+// The page's header looks up the profile and the add-on's authors.
+beforeEach(() => {
+  stubRequests({
+    '/api/v5/accounts/profile/': PROFILE,
+    '/api/v5/addons/addon/ad-blocker/authors/': [],
+  });
+});
 
 const addon: Addon = {
   slug: 'ad-blocker',
@@ -32,7 +46,7 @@ const version: Version = {
   ...DEFAULT_VERSION,
   id: 7,
   version: '3.2.1',
-  release_notes: 'Fixed bugs.',
+  release_notes: { 'en-US': 'Fixed bugs.' },
   approval_notes: 'Run npm build.',
   source: '/source.zip',
 };
@@ -160,12 +174,18 @@ describe('version-detail', () => {
     ['language', false],
   ] as const)('lets a %s add Android: %s', async (type, offered) => {
     queryClient.setQueryData(queryKeys.appVersions('firefox'), ['60.0', '*']);
-    const { el, root } = await mountDetail(
-      { ...version, compatibility: { firefox: { min: '60.0', max: '*' } } },
-      [],
-      undefined,
-      { ...addon, type },
+    const firefoxOnly: Version = {
+      ...version,
+      compatibility: { firefox: { min: '60.0', max: '*' } },
+    };
+    queryClient.setQueryData(
+      [...queryKeys.version('ad-blocker', version.id), 'source'],
+      firefoxOnly,
     );
+    const { el, root } = await mountDetail(firefoxOnly, [], undefined, {
+      ...addon,
+      type,
+    });
     [...root.querySelectorAll<HTMLElement>('.card-actions moz-button')]
       .find((b) => b.textContent?.trim() === 'Edit')
       ?.click();
@@ -254,11 +274,11 @@ describe('version-detail', () => {
   it('populates release notes from its source', async () => {
     queryClient.setQueryData(
       [...queryKeys.version('ad-blocker', version.id), 'source'],
-      { ...version, release_notes: '*foo* _bar_' },
+      { ...version, release_notes: { 'en-US': '*foo* _bar_' } },
     );
     const { el, root } = await mountDetail({
       ...version,
-      release_notes: '<strong>foo</strong> <em>bar</em>',
+      release_notes: { 'en-US': '<strong>foo</strong> <em>bar</em>' },
     });
     [...root.querySelectorAll<HTMLElement>('.card-actions moz-button')]
       .find((b) => b.textContent?.trim() === 'Edit')

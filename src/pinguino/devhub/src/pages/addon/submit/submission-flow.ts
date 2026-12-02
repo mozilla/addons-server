@@ -24,7 +24,6 @@ import type {
 import { setPageTitle } from '../../../page-title';
 import { navigateTo } from '../../../utils/helper';
 import { errorMessage, type SubmissionStep } from './submission-step';
-import '../../../foundations/components/message-bar';
 import '../../../foundations/components/timeline-nav';
 import './templates/distribution';
 import './templates/finish';
@@ -203,7 +202,7 @@ export abstract class SubmissionFlow extends LitElement {
     const el = this.#uploadElement;
     el.channel = this.channel;
     el.uuid = this.upload?.uuid;
-    el.versionOf = this.isNewAddon ? undefined : this.addonSlug;
+    el.addon = this.isNewAddon ? undefined : this.addonSlug;
     el.notice = this.uploadNotice;
     el.defaultApps = this.defaultApps;
     return el;

@@ -1,7 +1,7 @@
 import { css, html, LitElement, nothing } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
 import { BASE } from '../base';
-import type { Addon } from '../data';
+import { type Addon, resolveListingState } from '../data';
 import '../foundations/badges';
 import './theme-preview';
 
@@ -73,6 +73,11 @@ export class AddonCard extends LitElement {
     .pending-review {
       color: var(--icon-color-warning);
     }
+    listing-status-badge::part(badge) {
+      font-size: var(--font-size-small);
+      min-block-size: 24px;
+      padding-inline: var(--space-medium);
+    }
   `;
 
   render() {
@@ -80,6 +85,7 @@ export class AddonCard extends LitElement {
     const isTheme = a.type === 'statictheme';
     const mostRelevantVersion =
       a.currentVersion || a.latestUnlistedVersion || a.latestEnterpriseVersion;
+    const state = resolveListingState(a.status, a.visibility);
 
     return html`
       <moz-card appearance="outline">
@@ -92,7 +98,9 @@ export class AddonCard extends LitElement {
             }
             <div class="title">
               <h2 class="name">${a.name}</h2>
-              <moz-status-badge type=${a.status.badge}>${a.status.label}</moz-status-badge>
+              <listing-status-badge type=${state.badge}>
+                ${state.label}
+              </listing-status-badge>
             </div>
             <moz-button size="small" href="${BASE}/addon/${a.slug}">
               Manage
