@@ -132,6 +132,24 @@ class CheckThrottlesFormMixin:
         return False
 
 
+class BurstUserBaseAPIThrottle(
+    ThrottleOnlyUnsafeMethodsMixin, GranularUserRateThrottle
+):
+    scope = 'burst_user_base_api'
+    rate = '20/minute'
+
+
+class BurstIPBaseAPIThrottle(ThrottleOnlyUnsafeMethodsMixin, GranularIPRateThrottle):
+    scope = 'burst_ip_base_api'
+    rate = '30/minute'
+
+
+base_api_throttles = (
+    BurstUserBaseAPIThrottle,
+    BurstIPBaseAPIThrottle,
+)
+
+
 class BurstUserAddonSubmissionThrottle(
     ThrottleOnlyUnsafeMethodsMixin, GranularUserRateThrottle
 ):
@@ -210,12 +228,14 @@ file_upload_throttles = (
 )
 
 
-class ContactSupportUserThrottle(GranularUserRateThrottle):
+class ContactSupportUserThrottle(
+    ThrottleOnlyUnsafeMethodsMixin, GranularUserRateThrottle
+):
     scope = 'user_contact_support'
     rate = '10/day'
 
 
-class ContactSupportIPThrottle(GranularIPRateThrottle):
+class ContactSupportIPThrottle(ThrottleOnlyUnsafeMethodsMixin, GranularIPRateThrottle):
     scope = 'ip_contact_support'
     rate = '20/day'
 
@@ -226,7 +246,7 @@ contact_support_throttles = (
 )
 
 
-class APIKeyUserThrottle(GranularUserRateThrottle):
+class APIKeyUserThrottle(ThrottleOnlyUnsafeMethodsMixin, GranularUserRateThrottle):
     scope = 'user_api_key'
     # A new user would typically need 2 requests (one to ask for the
     # confirmation email to be sent, one to submit the token they received).
@@ -235,7 +255,7 @@ class APIKeyUserThrottle(GranularUserRateThrottle):
     rate = '4/day'
 
 
-class APIKeyIPThrottle(GranularIPRateThrottle):
+class APIKeyIPThrottle(ThrottleOnlyUnsafeMethodsMixin, GranularIPRateThrottle):
     scope = 'ip_api_key'
     rate = '8/day'
 

@@ -28,6 +28,7 @@ from olympia.amo.tests import (
 from olympia.amo.tests.test_helpers import get_image_path
 from olympia.amo.utils import rm_local_tmp_dir
 from olympia.api.models import APIKey, APIKeyConfirmation
+from olympia.api.throttling import addon_submission_throttles
 from olympia.applications.models import AppVersion
 from olympia.devhub import forms
 from olympia.files.models import FileUpload
@@ -227,6 +228,7 @@ class TestNewUploadForm(TestCase):
                     url='/',
                     user=request.user,
                     remote_addr=get_random_ip(),
+                    throttle_classes=addon_submission_throttles,
                 )
 
             form = forms.NewUploadForm(data, request=request)

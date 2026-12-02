@@ -38,12 +38,14 @@ from olympia.amo.tests import (
     TestCase,
     addon_factory,
     collection_factory,
+    get_random_ip,
     reverse_ns,
     user_factory,
     version_factory,
 )
 from olympia.amo.tests.test_helpers import get_image_path
 from olympia.amo.urlresolvers import get_outgoing_url
+from olympia.api.throttling import addon_submission_throttles
 from olympia.bandwagon.models import CollectionAddon
 from olympia.constants.browsers import CHROME
 from olympia.constants.categories import CATEGORIES, CATEGORIES_BY_ID
@@ -108,6 +110,8 @@ from ..views import (
     FIND_REPLACEMENT_SRC,
     AddonAutoCompleteSearchView,
     AddonSearchView,
+    AddonVersionViewSet,
+    AddonViewSet,
 )
 
 
@@ -822,7 +826,15 @@ class TestAddonViewSetDetail(AddonAndVersionViewSetDetailMixin, TestCase):
 class RequestMixin:
     client_request_verb = None
 
-    def request(self, *, data=None, format=None, user_agent='web-ext/12.34', **kwargs):
+    def request(
+        self,
+        *,
+        data=None,
+        format=None,
+        user_agent='web-ext/12.34',
+        extra_kwargs=None,
+        **kwargs,
+    ):
         verb = getattr(self.client, self.client_request_verb, None)
         if not verb:
             raise NotImplementedError
@@ -831,6 +843,7 @@ class RequestMixin:
             data={**getattr(self, 'minimal_data', {}), **(data or kwargs)},
             format=format,
             HTTP_USER_AGENT=user_agent,
+            **(extra_kwargs or {}),
         )
 
 
@@ -2079,6 +2092,232 @@ class TestAddonViewSetCreate(UploadMixin, AddonViewSetCreateUpdateMixin, TestCas
         response = self.request(data=request_data)
         assert response.status_code == 201, response.content
 
+    def test_throttling_ip_hourly(self):
+        # Bulk-create a bunch of users we'll need to make sure the user is
+        # different every time, so that we test IP throttling specifically.
+        users = [
+            UserProfile(username='bûlk%d' % i, email='bulk%d@example.com' % i)
+            for i in range(50)
+        ]
+        UserProfile.objects.bulk_create(users)
+        users = UserProfile.objects.filter(email__startswith='bulk')
+        with time_machine.travel('2019-04-08 15:16:23.42', tick=False) as frozen_time:
+            for user in users:
+                # Make the user different every time so that we test the ip
+                # throttling.
+                self._add_fake_throttling_action(
+                    view_class=AddonViewSet,
+                    url=self.url,
+                    user=user,
+                    remote_addr='63.245.208.194',
+                    throttle_classes=addon_submission_throttles,
+                )
+
+            # At this point we should be throttled since we're using the same
+            # IP. (we're still inside the frozen time context).
+            response = self.request(
+                extra_kwargs={
+                    'REMOTE_ADDR': '63.245.208.194',
+                    'HTTP_X_FORWARDED_FOR': f'63.245.208.194, {get_random_ip()}',
+                },
+            )
+            assert response.status_code == 429
+
+            # One minute later, past the 'burst' throttling period, we're still
+            # blocked by the 'hourly' limit.
+            frozen_time.shift(delta=timedelta(seconds=61))
+            response = self.request(
+                extra_kwargs={
+                    'REMOTE_ADDR': '63.245.208.194',
+                    'HTTP_X_FORWARDED_FOR': f'63.245.208.194, {get_random_ip()}',
+                },
+            )
+            assert response.status_code == 429
+
+            # 'hourly' throttling is 1 hour, so 3601 seconds later we should
+            # be allowed again.
+            frozen_time.shift(delta=timedelta(seconds=3601))
+            response = self.request(
+                extra_kwargs={
+                    'REMOTE_ADDR': '63.245.208.194',
+                    'HTTP_X_FORWARDED_FOR': f'63.245.208.194, {get_random_ip()}',
+                },
+            )
+            assert response.status_code == 201
+
+    def test_throttling_user_hourly(self):
+        with time_machine.travel('2019-04-08 15:16:23.42', tick=False) as frozen_time:
+            # 21 is above the hourly limit but below the daily one.
+            for _x in range(21):
+                # Make the IP different every time so that we test the user
+                # throttling.
+                self._add_fake_throttling_action(
+                    view_class=AddonViewSet,
+                    url=self.url,
+                    user=self.user,
+                    remote_addr=get_random_ip(),
+                    throttle_classes=addon_submission_throttles,
+                )
+
+            # At this point we should be throttled since we're using the same
+            # user. (we're still inside the frozen time context).
+            response = self.request(
+                extra_kwargs={
+                    'REMOTE_ADDR': get_random_ip(),
+                    'HTTP_X_FORWARDED_FOR': f'{get_random_ip()}, {get_random_ip()}',
+                },
+            )
+            assert response.status_code == 429
+
+            # One minute later, past the 'burst' throttling period, we're still
+            # blocked by the 'hourly' limit.
+            frozen_time.shift(delta=timedelta(seconds=61))
+            response = self.request(
+                extra_kwargs={
+                    'REMOTE_ADDR': get_random_ip(),
+                    'HTTP_X_FORWARDED_FOR': f'{get_random_ip()}, {get_random_ip()}',
+                },
+            )
+            assert response.status_code == 429
+
+            # 3601 seconds later we should be allowed again.
+            frozen_time.shift(delta=timedelta(seconds=3601))
+            response = self.request(
+                extra_kwargs={
+                    'REMOTE_ADDR': get_random_ip(),
+                    'HTTP_X_FORWARDED_FOR': f'{get_random_ip()}, {get_random_ip()}',
+                },
+            )
+            assert response.status_code == 201
+
+    def test_throttling_ip_burst(self):
+        # Bulk-create a bunch of users we'll need to make sure the user is
+        # different every time, so that we test IP throttling specifically.
+        users = [
+            UserProfile(username='bûlk%d' % i, email='bulk%d@example.com' % i)
+            for i in range(6)
+        ]
+        UserProfile.objects.bulk_create(users)
+        users = UserProfile.objects.filter(email__startswith='bulk')
+        with time_machine.travel('2019-04-08 15:16:23.42', tick=False) as frozen_time:
+            for user in users:
+                self._add_fake_throttling_action(
+                    view_class=AddonViewSet,
+                    url=self.url,
+                    user=user,
+                    remote_addr='63.245.208.194',
+                    throttle_classes=addon_submission_throttles,
+                )
+
+            # At this point we should be throttled since we're using the same
+            # IP. (we're still inside the frozen time context).
+            response = self.request(
+                extra_kwargs={
+                    'REMOTE_ADDR': '63.245.208.194',
+                    'HTTP_X_FORWARDED_FOR': f'63.245.208.194, {get_random_ip()}',
+                },
+            )
+            assert response.status_code == 429, response.content
+
+            # 'Burst' throttling is 1 minute, so 61 seconds later we should be
+            # allowed again.
+            frozen_time.shift(delta=timedelta(seconds=61))
+            response = self.request(
+                extra_kwargs={
+                    'REMOTE_ADDR': '63.245.208.194',
+                    'HTTP_X_FORWARDED_FOR': f'63.245.208.194, {get_random_ip()}',
+                },
+            )
+            assert response.status_code == 201
+
+    def test_throttling_user_burst(self):
+        with time_machine.travel('2019-04-08 15:16:23.42', tick=False) as frozen_time:
+            for _x in range(6):
+                # Make the IP different every time so that we test the user
+                # throttling.
+                self._add_fake_throttling_action(
+                    view_class=AddonViewSet,
+                    url=self.url,
+                    user=self.user,
+                    remote_addr=get_random_ip(),
+                    throttle_classes=addon_submission_throttles,
+                )
+
+            # At this point we should be throttled since we're using the same
+            # user. (we're still inside the frozen time context).
+            response = self.request(
+                extra_kwargs={
+                    'REMOTE_ADDR': get_random_ip(),
+                    'HTTP_X_FORWARDED_FOR': f'{get_random_ip()}, {get_random_ip()}',
+                },
+            )
+            assert response.status_code == 429
+
+            # 'Burst' throttling is 1 minute, so 61 seconds later we should be
+            # allowed again.
+            frozen_time.shift(delta=timedelta(seconds=61))
+            response = self.request(
+                extra_kwargs={
+                    'REMOTE_ADDR': get_random_ip(),
+                    'HTTP_X_FORWARDED_FOR': f'{get_random_ip()}, {get_random_ip()}',
+                },
+            )
+            assert response.status_code == 201
+
+    def test_throttling_user_daily(self):
+        with time_machine.travel('2019-04-08 15:16:23.42', tick=False) as frozen_time:
+            for _x in range(50):
+                # Make the IP different every time so that we test the user
+                # throttling.
+                self._add_fake_throttling_action(
+                    view_class=AddonViewSet,
+                    url=self.url,
+                    user=self.user,
+                    remote_addr=get_random_ip(),
+                    throttle_classes=addon_submission_throttles,
+                )
+
+            # At this point we should be throttled since we're using the same
+            # user. (we're still inside the frozen time context).
+            response = self.request(
+                extra_kwargs={
+                    'REMOTE_ADDR': get_random_ip(),
+                    'HTTP_X_FORWARDED_FOR': f'{get_random_ip()}, {get_random_ip()}',
+                },
+            )
+            assert response.status_code == 429
+
+            # One minute later, past the 'burst' throttling period, we're still
+            # blocked by the 'hourly' limit.
+            frozen_time.shift(delta=timedelta(seconds=61))
+            response = self.request(
+                extra_kwargs={
+                    'REMOTE_ADDR': get_random_ip(),
+                    'HTTP_X_FORWARDED_FOR': f'{get_random_ip()}, {get_random_ip()}',
+                },
+            )
+            assert response.status_code == 429
+
+            # After the hourly limit, still blocked.
+            frozen_time.shift(delta=timedelta(seconds=3601))
+            response = self.request(
+                extra_kwargs={
+                    'REMOTE_ADDR': get_random_ip(),
+                    'HTTP_X_FORWARDED_FOR': f'{get_random_ip()}, {get_random_ip()}',
+                },
+            )
+            assert response.status_code == 429
+
+            # 86401 seconds later we should be allowed again (24h + 1s).
+            frozen_time.shift(delta=timedelta(seconds=86401))
+            response = self.request(
+                extra_kwargs={
+                    'REMOTE_ADDR': get_random_ip(),
+                    'HTTP_X_FORWARDED_FOR': f'{get_random_ip()}, {get_random_ip()}',
+                },
+            )
+            assert response.status_code == 201
+
 
 class TestAddonViewSetCreatePut(TestAddonViewSetCreate):
     client_request_verb = 'put'
@@ -2290,9 +2529,8 @@ class TestAddonViewSetUpdate(AddonViewSetCreateUpdateMixin, TestCase):
         ]
         return data
 
-    @override_settings(API_THROTTLING=False)
     def test_translated_fields(self):
-        def patch(description_dict):
+        def update_request(description_dict):
             return self.request(data={'description': description_dict})
 
         self.addon.reload()
@@ -2301,7 +2539,7 @@ class TestAddonViewSetUpdate(AddonViewSetCreateUpdateMixin, TestCase):
 
         # change description in default_locale
         desc_en_us = 'description in English'
-        response = patch({'en-US': desc_en_us})
+        response = update_request({'en-US': desc_en_us})
         assert response.status_code == 200, response.content
         assert response.data['description'] == {'en-US': desc_en_us}
         assert self.addon.reload().description == desc_en_us
@@ -2309,7 +2547,7 @@ class TestAddonViewSetUpdate(AddonViewSetCreateUpdateMixin, TestCase):
 
         # add description in other locale
         desc_es = 'descripción en español'
-        response = patch({'es-ES': desc_es})
+        response = update_request({'es-ES': desc_es})
         assert response.status_code == 200, response.content
         assert response.data['description'] == {'en-US': desc_en_us, 'es-ES': desc_es}
         assert self.addon.reload().description == desc_en_us
@@ -2321,7 +2559,7 @@ class TestAddonViewSetUpdate(AddonViewSetCreateUpdateMixin, TestCase):
 
         # delete description in other locale (and add one)
         desc_fr = 'descriptif en français'
-        response = patch({'es-ES': None, 'fr': desc_fr})
+        response = update_request({'es-ES': None, 'fr': desc_fr})
         assert response.status_code == 200, response.content
         assert response.data['description'] == {'en-US': desc_en_us, 'fr': desc_fr}
         assert self.addon.reload().description == desc_en_us
@@ -2332,7 +2570,7 @@ class TestAddonViewSetUpdate(AddonViewSetCreateUpdateMixin, TestCase):
             self.addon.versions.first().update(version='0.123.3')
 
         # delete description in default_locale but not "fr" - not allowed
-        response = patch({'en-US': None})
+        response = update_request({'en-US': None})
         assert response.status_code == 400, response.content
         assert response.data == {
             'description': [
@@ -2342,7 +2580,7 @@ class TestAddonViewSetUpdate(AddonViewSetCreateUpdateMixin, TestCase):
         }
 
         # but we can delete all translations (for a required==False field)
-        response = patch({'en-US': None, 'fr': None})
+        response = update_request({'en-US': None, 'fr': None})
         assert response.status_code == 200, response.content
         assert response.data['description'] is None
         self.addon = Addon.objects.get(id=self.addon.id)
@@ -2350,12 +2588,12 @@ class TestAddonViewSetUpdate(AddonViewSetCreateUpdateMixin, TestCase):
         self.addon.versions.first().update(version='0.123.4')
 
         # And repeat the same call
-        response = patch({'en-US': None, 'fr': None})
+        response = update_request({'en-US': None, 'fr': None})
         assert response.status_code == 200, response.content
         self.addon.versions.first().update(version='0.123.5')
 
         # and then set it back again
-        response = patch({'en-US': 'something'})
+        response = update_request({'en-US': 'something'})
         assert response.status_code == 200, response.content
         assert response.data['description'] == {'en-US': 'something'}
         self.addon = Addon.objects.get(id=self.addon.id)
@@ -2750,7 +2988,6 @@ class TestAddonViewSetUpdate(AddonViewSetCreateUpdateMixin, TestCase):
         )
 
     @patch('olympia.addons.serializers.resize_icon.delay')
-    @override_settings(API_THROTTLING=False)
     # We're mocking resize_icon because the async update of icon_hash messes up urls
     def test_upload_icon(self, resize_icon_mock):
         def patch_with_error(filename):
@@ -3179,6 +3416,12 @@ class TestAddonViewSetUpdatePut(UploadMixin, TestAddonViewSetUpdate):
     def test_cant_update_version(self):
         # With put you *can* update version
         pass
+
+    def test_translated_fields(self):
+        # This test does a lot of requests, and this test class is using PUT so
+        # it uses the add-on submission throttling.
+        with override_settings(API_THROTTLING=False):
+            super().test_translated_fields()
 
 
 class TestAddonViewSetUpdateJWTAuth(TestAddonViewSetUpdate):
@@ -4561,6 +4804,232 @@ class TestVersionViewSetCreate(UploadMixin, VersionViewSetCreateUpdateMixin, Tes
             f'{self.url}?filter=all_without_unlisted', data={**self.minimal_data}
         )
         assert response.status_code == 201
+
+    def test_throttling_ip_hourly(self):
+        # Bulk-create a bunch of users we'll need to make sure the user is
+        # different every time, so that we test IP throttling specifically.
+        users = [
+            UserProfile(username='bûlk%d' % i, email='bulk%d@example.com' % i)
+            for i in range(50)
+        ]
+        UserProfile.objects.bulk_create(users)
+        users = UserProfile.objects.filter(email__startswith='bulk')
+        with time_machine.travel('2019-04-08 15:16:23.42', tick=False) as frozen_time:
+            for user in users:
+                # Make the user different every time so that we test the ip
+                # throttling.
+                self._add_fake_throttling_action(
+                    view_class=AddonVersionViewSet,
+                    url=self.url,
+                    user=user,
+                    remote_addr='63.245.208.194',
+                    throttle_classes=addon_submission_throttles,
+                )
+
+            # At this point we should be throttled since we're using the same
+            # IP. (we're still inside the frozen time context).
+            response = self.request(
+                extra_kwargs={
+                    'REMOTE_ADDR': '63.245.208.194',
+                    'HTTP_X_FORWARDED_FOR': f'63.245.208.194, {get_random_ip()}',
+                },
+            )
+            assert response.status_code == 429
+
+            # One minute later, past the 'burst' throttling period, we're still
+            # blocked by the 'hourly' limit.
+            frozen_time.shift(delta=timedelta(seconds=61))
+            response = self.request(
+                extra_kwargs={
+                    'REMOTE_ADDR': '63.245.208.194',
+                    'HTTP_X_FORWARDED_FOR': f'63.245.208.194, {get_random_ip()}',
+                },
+            )
+            assert response.status_code == 429
+
+            # 'hourly' throttling is 1 hour, so 3601 seconds later we should
+            # be allowed again.
+            frozen_time.shift(delta=timedelta(seconds=3601))
+            response = self.request(
+                extra_kwargs={
+                    'REMOTE_ADDR': '63.245.208.194',
+                    'HTTP_X_FORWARDED_FOR': f'63.245.208.194, {get_random_ip()}',
+                },
+            )
+            assert response.status_code == 201
+
+    def test_throttling_user_hourly(self):
+        with time_machine.travel('2019-04-08 15:16:23.42', tick=False) as frozen_time:
+            # 21 is above the hourly limit but below the daily one.
+            for _x in range(21):
+                # Make the IP different every time so that we test the user
+                # throttling.
+                self._add_fake_throttling_action(
+                    view_class=AddonVersionViewSet,
+                    url=self.url,
+                    user=self.user,
+                    remote_addr=get_random_ip(),
+                    throttle_classes=addon_submission_throttles,
+                )
+
+            # At this point we should be throttled since we're using the same
+            # user. (we're still inside the frozen time context).
+            response = self.request(
+                extra_kwargs={
+                    'REMOTE_ADDR': get_random_ip(),
+                    'HTTP_X_FORWARDED_FOR': f'{get_random_ip()}, {get_random_ip()}',
+                },
+            )
+            assert response.status_code == 429
+
+            # One minute later, past the 'burst' throttling period, we're still
+            # blocked by the 'hourly' limit.
+            frozen_time.shift(delta=timedelta(seconds=61))
+            response = self.request(
+                extra_kwargs={
+                    'REMOTE_ADDR': get_random_ip(),
+                    'HTTP_X_FORWARDED_FOR': f'{get_random_ip()}, {get_random_ip()}',
+                },
+            )
+            assert response.status_code == 429
+
+            # 3601 seconds later we should be allowed again.
+            frozen_time.shift(delta=timedelta(seconds=3601))
+            response = self.request(
+                extra_kwargs={
+                    'REMOTE_ADDR': get_random_ip(),
+                    'HTTP_X_FORWARDED_FOR': f'{get_random_ip()}, {get_random_ip()}',
+                },
+            )
+            assert response.status_code == 201
+
+    def test_throttling_ip_burst(self):
+        # Bulk-create a bunch of users we'll need to make sure the user is
+        # different every time, so that we test IP throttling specifically.
+        users = [
+            UserProfile(username='bûlk%d' % i, email='bulk%d@example.com' % i)
+            for i in range(6)
+        ]
+        UserProfile.objects.bulk_create(users)
+        users = UserProfile.objects.filter(email__startswith='bulk')
+        with time_machine.travel('2019-04-08 15:16:23.42', tick=False) as frozen_time:
+            for user in users:
+                self._add_fake_throttling_action(
+                    view_class=AddonVersionViewSet,
+                    url=self.url,
+                    user=user,
+                    remote_addr='63.245.208.194',
+                    throttle_classes=addon_submission_throttles,
+                )
+
+            # At this point we should be throttled since we're using the same
+            # IP. (we're still inside the frozen time context).
+            response = self.request(
+                extra_kwargs={
+                    'REMOTE_ADDR': '63.245.208.194',
+                    'HTTP_X_FORWARDED_FOR': f'63.245.208.194, {get_random_ip()}',
+                },
+            )
+            assert response.status_code == 429, response.content
+
+            # 'Burst' throttling is 1 minute, so 61 seconds later we should be
+            # allowed again.
+            frozen_time.shift(delta=timedelta(seconds=61))
+            response = self.request(
+                extra_kwargs={
+                    'REMOTE_ADDR': '63.245.208.194',
+                    'HTTP_X_FORWARDED_FOR': f'63.245.208.194, {get_random_ip()}',
+                },
+            )
+            assert response.status_code == 201
+
+    def test_throttling_user_burst(self):
+        with time_machine.travel('2019-04-08 15:16:23.42', tick=False) as frozen_time:
+            for _x in range(6):
+                # Make the IP different every time so that we test the user
+                # throttling.
+                self._add_fake_throttling_action(
+                    view_class=AddonVersionViewSet,
+                    url=self.url,
+                    user=self.user,
+                    remote_addr=get_random_ip(),
+                    throttle_classes=addon_submission_throttles,
+                )
+
+            # At this point we should be throttled since we're using the same
+            # user. (we're still inside the frozen time context).
+            response = self.request(
+                extra_kwargs={
+                    'REMOTE_ADDR': get_random_ip(),
+                    'HTTP_X_FORWARDED_FOR': f'{get_random_ip()}, {get_random_ip()}',
+                },
+            )
+            assert response.status_code == 429
+
+            # 'Burst' throttling is 1 minute, so 61 seconds later we should be
+            # allowed again.
+            frozen_time.shift(delta=timedelta(seconds=61))
+            response = self.request(
+                extra_kwargs={
+                    'REMOTE_ADDR': get_random_ip(),
+                    'HTTP_X_FORWARDED_FOR': f'{get_random_ip()}, {get_random_ip()}',
+                },
+            )
+            assert response.status_code == 201
+
+    def test_throttling_user_daily(self):
+        with time_machine.travel('2019-04-08 15:16:23.42', tick=False) as frozen_time:
+            for _x in range(50):
+                # Make the IP different every time so that we test the user
+                # throttling.
+                self._add_fake_throttling_action(
+                    view_class=AddonVersionViewSet,
+                    url=self.url,
+                    user=self.user,
+                    remote_addr=get_random_ip(),
+                    throttle_classes=addon_submission_throttles,
+                )
+
+            # At this point we should be throttled since we're using the same
+            # user. (we're still inside the frozen time context).
+            response = self.request(
+                extra_kwargs={
+                    'REMOTE_ADDR': get_random_ip(),
+                    'HTTP_X_FORWARDED_FOR': f'{get_random_ip()}, {get_random_ip()}',
+                },
+            )
+            assert response.status_code == 429
+
+            # One minute later, past the 'burst' throttling period, we're still
+            # blocked by the 'hourly' limit.
+            frozen_time.shift(delta=timedelta(seconds=61))
+            response = self.request(
+                extra_kwargs={
+                    'REMOTE_ADDR': get_random_ip(),
+                    'HTTP_X_FORWARDED_FOR': f'{get_random_ip()}, {get_random_ip()}',
+                },
+            )
+            assert response.status_code == 429
+
+            # After the hourly limit, still blocked.
+            frozen_time.shift(delta=timedelta(seconds=3601))
+            response = self.request(
+                extra_kwargs={
+                    'REMOTE_ADDR': get_random_ip(),
+                    'HTTP_X_FORWARDED_FOR': f'{get_random_ip()}, {get_random_ip()}',
+                },
+            )
+            assert response.status_code == 429
+
+            # 86401 seconds later we should be allowed again (24h + 1s).
+            frozen_time.shift(delta=timedelta(seconds=86401))
+            response = self.request(
+                extra_kwargs={
+                    'REMOTE_ADDR': get_random_ip(),
+                    'HTTP_X_FORWARDED_FOR': f'{get_random_ip()}, {get_random_ip()}',
+                },
+            )
+            assert response.status_code == 201
 
 
 class TestVersionViewSetCreateJWTAuth(TestVersionViewSetCreate):
@@ -8499,7 +8968,6 @@ class TestAddonPreviewViewSet(TestCase):
         self.user = user_factory(read_dev_agreement=self.days_ago(0))
         self.addon = addon_factory(users=(self.user,))
 
-    @override_settings(API_THROTTLING=False)
     @patch('olympia.addons.serializers.resize_preview.delay')
     def test_create(self, resize_preview_mock):
         def post_with_error(filename):
