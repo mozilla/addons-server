@@ -188,10 +188,10 @@ describe('devhub-header', () => {
       ]);
     });
 
-    it('offers Leave us feedback separately', async () => {
+    it('offers Leave us feedback', async () => {
       signedIn();
       const root = (await header()).shadowRoot as ShadowRoot;
-      const leaveUsFeedback = root.querySelector('.leave-feedback moz-button');
+      const leaveUsFeedback = root.querySelector('moz-button.leave-us-feedback');
 
       expect(leaveUsFeedback?.textContent).toBe('Leave us feedback');
       expect(leaveUsFeedback?.getAttribute('target')).toBe('_blank');

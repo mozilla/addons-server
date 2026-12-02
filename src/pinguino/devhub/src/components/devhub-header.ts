@@ -137,12 +137,6 @@ export class DevhubHeader extends LitElement {
       nav.full {
         flex-wrap: nowrap;
       }
-      .leave-feedback {
-        flex-grow: 1;
-        justify-content: flex-end;
-        text-align: end;
-        white-space: nowrap;
-      }
       .drawer-button {
         display: none;
       }
@@ -152,11 +146,11 @@ export class DevhubHeader extends LitElement {
         nav.full {
           display: none;
         }
+        .end .leave-us-feedback {
+          display: none;
+        }
         .drawer-button {
           display: inline-flex;
-        }
-        .drawer .leave-feedback {
-          text-align: start;
         }
       }
       .drawer::part(dialog) {
@@ -217,7 +211,7 @@ export class DevhubHeader extends LitElement {
       }
       .drawer switch-back-link {
         display: block;
-        margin-block-start: var(--space-large);
+        margin-block: var(--space-large);
       }
       .trigger::part(button) {
         padding-inline: var(--space-small);
@@ -235,11 +229,12 @@ export class DevhubHeader extends LitElement {
       }
       /* Holds the row's height steady while the profile loads, so the bar doesn't
        * jump when the avatar replaces the log-in link. */
-      .account {
+      .end {
         display: flex;
         align-items: center;
         justify-content: flex-end;
         min-block-size: var(--size-item-large);
+        gap: var(--space-large);
       }
     `,
   ];
@@ -273,6 +268,7 @@ export class DevhubHeader extends LitElement {
   #leaveUsFeedbackButton() {
     return html`<moz-button
       icon-start="comment"
+      class="leave-us-feedback"
       target="_blank"
       href="https://survey.alchemer.com/s3/8957813/New-DevHub-Feedback"
       rel="noopener noreferrer"
@@ -462,7 +458,7 @@ export class DevhubHeader extends LitElement {
         </moz-details>`,
       )}
       <switch-back-link>Return to Classic Hub</switch-back-link>
-      <div class="leave-feedback" slot="actions">${this.#leaveUsFeedbackButton()}</div>
+      ${this.#leaveUsFeedbackButton()}
     </moz-dialog>`;
   }
 
@@ -493,8 +489,8 @@ export class DevhubHeader extends LitElement {
           ${menus.map((menu) => this.#menu(menu))}
           <switch-back-link>Return to Classic Hub</switch-back-link>
         </nav>
-        <div class="leave-feedback">${this.#leaveUsFeedbackButton()}</div>
-        <span class="account">
+        <div class="end">
+          ${this.#leaveUsFeedbackButton()}
           ${
             profile.isPending || !profile.data
               ? this.#loginLink()
@@ -502,7 +498,7 @@ export class DevhubHeader extends LitElement {
                     .profile=${profile.data}
                   ></devhub-account-menu>`
           }
-        </span>
+        </div>
       </div>
       ${this.#drawer(menus)}
     `;
