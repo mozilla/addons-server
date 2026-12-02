@@ -15,7 +15,7 @@ class TestDeveloperAgreementSerializer(TestCase):
     def setUp(self):
         self.request = APIRequestFactory().get('/')
         self.request.user = user_factory(display_name=None)
-        self.change_date = datetime(2025, 8, 4, 0, 0)
+        self.change_date = settings.DEV_AGREEMENT_CHANGE_FALLBACK
         set_config(
             amo.config_keys.LAST_DEV_AGREEMENT_CHANGE_DATE,
             self.change_date.isoformat(),
