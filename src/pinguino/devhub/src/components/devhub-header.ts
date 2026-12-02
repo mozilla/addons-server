@@ -103,6 +103,7 @@ export class DevhubHeader extends LitElement {
         display: flex;
         align-items: center;
         gap: var(--space-small);
+        white-space: nowrap;
       }
       .preview {
         display: flex;
@@ -136,17 +137,26 @@ export class DevhubHeader extends LitElement {
       nav.full {
         flex-wrap: nowrap;
       }
+      .leave-feedback {
+        flex-grow: 1;
+        justify-content: flex-end;
+        text-align: end;
+        white-space: nowrap;
+      }
       .drawer-button {
         display: none;
       }
       /* Measured: signed in, the brand, menus, switch-back link and avatar need
-       * 1032px before they collide. */
-      @media (max-width: 1040px) {
+       * 1098px before they collide. */
+      @media (max-width: 1106px) {
         nav.full {
           display: none;
         }
         .drawer-button {
           display: inline-flex;
+        }
+        .drawer .leave-feedback {
+          text-align: start;
         }
       }
       .drawer::part(dialog) {
@@ -258,6 +268,15 @@ export class DevhubHeader extends LitElement {
       @click=${this.#login}
       >Log in</a
     >`;
+  }
+
+  #leaveUsFeedbackButton() {
+    return html`<moz-button
+      icon-start="comment"
+      target="_blank"
+      href="https://survey.alchemer.com/s3/8957813/New-DevHub-Feedback"
+      rel="noopener noreferrer"
+    >Leave us feedback</moz-button>`;
   }
 
   #trigger(id: string, label: string) {
@@ -442,7 +461,8 @@ export class DevhubHeader extends LitElement {
           )}
         </moz-details>`,
       )}
-      <switch-back-link>Switch back to the old Developer Hub</switch-back-link>
+      <switch-back-link>Return to Classic Hub</switch-back-link>
+      <div class="leave-feedback" slot="actions">${this.#leaveUsFeedbackButton()}</div>
     </moz-dialog>`;
   }
 
@@ -471,8 +491,9 @@ export class DevhubHeader extends LitElement {
         </div>
         <nav class="full">
           ${menus.map((menu) => this.#menu(menu))}
-          <switch-back-link>Switch back to the old Developer Hub</switch-back-link>
+          <switch-back-link>Return to Classic Hub</switch-back-link>
         </nav>
+        <div class="leave-feedback">${this.#leaveUsFeedbackButton()}</div>
         <span class="account">
           ${
             profile.isPending || !profile.data

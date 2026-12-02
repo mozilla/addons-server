@@ -188,6 +188,17 @@ describe('devhub-header', () => {
       ]);
     });
 
+    it('offers Leave us feedback separately', async () => {
+      signedIn();
+      const root = (await header()).shadowRoot as ShadowRoot;
+      const leaveUsFeedback = root.querySelector('.leave-feedback moz-button');
+
+      expect(leaveUsFeedback?.textContent).toBe('Leave us feedback');
+      expect(leaveUsFeedback?.getAttribute('target')).toBe('_blank');
+      expect(leaveUsFeedback?.getAttribute('rel')).toBe('noopener noreferrer');
+      expect(leaveUsFeedback?.getAttribute('href')).not.toBeNull();
+    });
+
     it('lists documentation and support, off-site links in a new tab', async () => {
       const { panel } = await menuFor('Documentation & Support');
       const items = [...(panel?.querySelectorAll('moz-panel-item') ?? [])];
@@ -479,7 +490,7 @@ describe('devhub-header', () => {
 
       expect(
         dialog()?.querySelector('switch-back-link')?.textContent?.trim(),
-      ).toBe('Switch back to the old Developer Hub');
+      ).toBe('Return to Classic Hub');
     });
   });
 });
