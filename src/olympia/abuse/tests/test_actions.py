@@ -2509,6 +2509,12 @@ class TestContentActionBlockAddon(TestContentActionDisableAddon):
         )
 
 
+class TestContentActionBlockAddonFromCinder(TestContentActionBlockAddon):
+    def setUp(self):
+        super().setUp()
+        self.decision.update(reviewer_user=None)
+
+
 class TestContentActionDelayedShortSoftBlockAddon(
     NegativeContentActionMixin, BaseContentActionMixin, TestCase
 ):
