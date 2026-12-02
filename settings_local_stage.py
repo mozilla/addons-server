@@ -54,7 +54,6 @@ _django_secret = get_secret('atn/stage/django_secret_key')
 _celery_broker_secret = get_secret('atn/stage/celery_broker')
 _recaptcha_secret = get_secret('atn/stage/recaptcha')
 _fxa_secret = get_secret('atn/stage/fxa')
-_cache_host_secret = get_secret('atn/stage/cache_host')
 _celery_result_backend_secret = get_secret('atn/stage/celery_result_backend')
 _es_host_secret = get_secret('atn/stage/elasticsearch_host')
 
@@ -148,20 +147,17 @@ SLAVE_DATABASES = ['slave']
 CACHE_MIDDLEWARE_KEY_PREFIX = CACHE_KEY_PREFIX
 
 CACHES = {
+    'default': {
+        'BACKEND': 'django.core.cache.backends.memcached.MemcachedCache',
+        'LOCATION': [env('MEMCACHE_LOCATION')],
+        'TIMEOUT': 60,
+        'KEY_PREFIX': CACHE_KEY_PREFIX,
+    },
     'filesystem': {
         'BACKEND': 'django.core.cache.backends.filebased.FileBasedCache',
         'LOCATION': FILESYSTEM_CACHE_ROOT,
-    }
+    },
 }
-
-CACHES['default'] = {
-    'LOCATION': [
-        _cache_host_secret,
-    ]
-}
-CACHES['default']['TIMEOUT'] = 60
-CACHES['default']['BACKEND'] = 'django.core.cache.backends.memcached.MemcachedCache'
-CACHES['default']['KEY_PREFIX'] = CACHE_KEY_PREFIX
 
 SECRET_KEY = _django_secret
 

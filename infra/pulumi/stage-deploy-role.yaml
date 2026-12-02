@@ -1,4 +1,5 @@
 AWSTemplateFormatVersion: "2010-09-09"
+# Operators apply this template separately so the stage release workflow cannot change its own permissions.
 Description: Bootstrap the GitHub Actions deployment role for the ATN stage stack.
 Resources:
   DeployRole:
@@ -56,6 +57,53 @@ Resources:
                 Effect: Allow
                 Action: mq:DescribeBroker
                 Resource: !Sub arn:aws:mq:${AWS::Region}:${AWS::AccountId}:broker:atn-stage-rabbitmq:*
+              - Sid: CreateCacheSecurityGroupInStageVpc
+                Effect: Allow
+                Action: ec2:CreateSecurityGroup
+                Resource: !Sub arn:aws:ec2:${AWS::Region}:${AWS::AccountId}:vpc/vpc-0bc9525f2d47b7efc
+              - Sid: CreateNamedCacheSecurityGroup
+                Effect: Allow
+                Action: ec2:CreateSecurityGroup
+                Resource: !Sub arn:aws:ec2:${AWS::Region}:${AWS::AccountId}:security-group/*
+                Condition:
+                  StringEquals:
+                    aws:RequestTag/Name: thunderbird-addons-stage-memcached
+              - Sid: TagCacheSecurityGroupOnCreate
+                Effect: Allow
+                Action: ec2:CreateTags
+                Resource: !Sub arn:aws:ec2:${AWS::Region}:${AWS::AccountId}:security-group/*
+                Condition:
+                  StringEquals:
+                    ec2:CreateAction: CreateSecurityGroup
+                    aws:RequestTag/Name: thunderbird-addons-stage-memcached
+              - Sid: ConfigureStageCacheSecurityGroup
+                Effect: Allow
+                Action:
+                  - ec2:AuthorizeSecurityGroupIngress
+                  - ec2:RevokeSecurityGroupIngress
+                  - ec2:RevokeSecurityGroupEgress
+                Resource: !Sub arn:aws:ec2:${AWS::Region}:${AWS::AccountId}:security-group/*
+                Condition:
+                  StringEquals:
+                    aws:ResourceTag/Name: thunderbird-addons-stage-memcached
+                  ArnEquals:
+                    ec2:Vpc: !Sub arn:aws:ec2:${AWS::Region}:${AWS::AccountId}:vpc/vpc-0bc9525f2d47b7efc
+              - Sid: CreateStageMemcached
+                Effect: Allow
+                Action: elasticache:CreateCacheCluster
+                Resource:
+                  - !Sub arn:aws:elasticache:${AWS::Region}:${AWS::AccountId}:cluster:thunderbird-addons-stage-memcached
+                  - !Sub arn:aws:elasticache:${AWS::Region}:${AWS::AccountId}:subnetgroup:thunderbird-addons-stage-redis
+                  - !Sub arn:aws:elasticache:${AWS::Region}:${AWS::AccountId}:parametergroup:default.memcached1.6
+              - Sid: ManageStageMemcached
+                Effect: Allow
+                Action:
+                  - elasticache:AddTagsToResource
+                  - elasticache:DescribeCacheClusters
+                  - elasticache:ListTagsForResource
+                  - elasticache:ModifyCacheCluster
+                  - elasticache:RemoveTagsFromResource
+                Resource: !Sub arn:aws:elasticache:${AWS::Region}:${AWS::AccountId}:cluster:thunderbird-addons-stage-memcached
               - Sid: LoadStageBrokerConfiguration
                 Effect: Allow
                 Action: secretsmanager:GetSecretValue

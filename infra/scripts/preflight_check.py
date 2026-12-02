@@ -292,9 +292,6 @@ SECRET_ENDPOINT_CHECKS = {
     "celery_result_backend": {
         "type": "elasticache",
     },
-    "cache_host": {
-        "type": "elasticache_raw",
-    },
     "elasticsearch_host": {
         "type": "opensearch",
     },
@@ -321,15 +318,15 @@ def check_secret_endpoints() -> CheckResult:
     for sec in all_secrets:
         name = sec["Name"]
         short = name.replace(f"{SECRET_PREFIX}/", "")
-        raw = get_secret(name)
-        if raw is None:
-            continue
-
         check_spec = SECRET_ENDPOINT_CHECKS.get(short)
         if check_spec is None:
             results.append(
                 f"  {short}: no endpoint to validate (key material / config)"
             )
+            continue
+
+        raw = get_secret(name)
+        if raw is None:
             continue
 
         host = None
@@ -339,9 +336,6 @@ def check_secret_endpoints() -> CheckResult:
                 host = data.get(check_spec.get("field", "host"))
             except (json.JSONDecodeError, TypeError):
                 host = parse_host_from_url(raw)
-        elif check_spec["type"] == "elasticache_raw":
-            cleaned = raw.strip().strip('"')
-            host = cleaned.split(":")[0] if ":" in cleaned else cleaned
         elif check_spec["type"] in ("broker", "elasticache", "opensearch"):
             host = parse_host_from_url(raw)
             if host is None and raw.startswith("http"):
@@ -365,10 +359,7 @@ def check_secret_endpoints() -> CheckResult:
                 resolved = True
                 resource_desc = f"RDS {rds['id']} ({rds['engine']}) vpc={rds['vpc']}"
 
-        elif (
-            check_spec["type"] == "elasticache"
-            or check_spec["type"] == "elasticache_raw"
-        ):
+        elif check_spec["type"] == "elasticache":
             ec = resolve_elasticache_by_host(host)
             if ec:
                 resolved = True
@@ -763,10 +754,6 @@ EXPECTED_BLOCKED_PORTS = {
     "broker_amqp": 5672,
 }
 
-KNOWN_UNREACHABLE = {
-    "memcached": 11211,
-}
-
 
 def _get_ecs_vpc_cidr() -> Optional[tuple[str, str]]:
     """Derive the ECS VPC ID and CIDR from the first matching ECS service."""
@@ -974,14 +961,6 @@ def check_sg_reachability() -> CheckResult:
                         f"(no inbound rule from {vpc_cidr})"
                     )
 
-    has_known_unreachable = False
-    for label, port in KNOWN_UNREACHABLE.items():
-        has_known_unreachable = True
-        details.append(
-            f"  {label} (port {port}): DEGRADED -- known unreachable from ECS VPC "
-            f"(SG fix pending)"
-        )
-
     if failures > 0:
         return CheckResult(
             "sg_reachability",
@@ -989,18 +968,17 @@ def check_sg_reachability() -> CheckResult:
             f"{failures} SG reachability issue(s)",
             details,
         )
-    if has_known_unreachable:
+    if not all(port_sg_map.values()):
         return CheckResult(
             "sg_reachability",
             Status.WARN,
-            "Required ports reachable; blocked ports confirmed blocked; "
-            "known degraded reachability exists",
+            "Could not verify all peered service security groups",
             details,
         )
     return CheckResult(
         "sg_reachability",
         Status.PASS,
-        "All required ports reachable; blocked ports confirmed blocked",
+        "Peered service security group checks passed",
         details,
     )
 

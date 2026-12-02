@@ -650,6 +650,83 @@ def main():
         )
 
     # =========================================================================
+    # ElastiCache - Redis
+    # =========================================================================
+    elasticache_configs = resources.get(
+        "tb:elasticache:ElastiCacheReplicationGroup", {}
+    )
+    elasticache_clusters = {}
+
+    for cluster_name, cluster_config in elasticache_configs.items():
+        if private_subnets:
+            # Add source access from private subnets
+            if "source_cidrs" not in cluster_config:
+                cluster_config["source_cidrs"] = ["10.100.0.0/16"]  # VPC CIDR
+
+            elasticache_clusters[cluster_name] = (
+                tb_pulumi.elasticache.ElastiCacheReplicationGroup(
+                    name=f"{project.name_prefix}-{cluster_name}",
+                    project=project,
+                    subnets=private_subnets,
+                    **cluster_config,
+                )
+            )
+
+    # =========================================================================
+    # ElastiCache - Memcached
+    # =========================================================================
+    memcached_config = resources["aws:elasticache:Cluster"]["memcached"]
+    name = f"{project.name_prefix}-memcached"
+    cache_sg = aws.ec2.SecurityGroup(
+        name,
+        vpc_id=vpc_resource.id,
+        description="Memcached access from ATN stage tasks",
+        ingress=[
+            {
+                "protocol": "tcp",
+                "from_port": memcached_config["port"],
+                "to_port": memcached_config["port"],
+                "security_groups": [
+                    sg.resources["sg"].id for sg in container_sgs.values()
+                ],
+            }
+        ],
+        tags={**project.common_tags, "Name": name},
+    )
+    memcached = aws.elasticache.Cluster(
+        name,
+        cluster_id=name,
+        subnet_group_name=elasticache_clusters["redis"].resources["subnet_group"].name,
+        security_group_ids=[cache_sg.id],
+        tags=project.common_tags,
+        **memcached_config,
+    )
+    node = memcached.cache_nodes[0]
+    memcached_endpoint = pulumi.Output.format("{}:{}", node.address, node.port)
+    cache_environment = {"name": "MEMCACHE_LOCATION", "value": memcached_endpoint}
+    pulumi.export("memcached_endpoint", memcached_endpoint)
+
+    def configure_django_cache(args):
+        # tb_pulumi serializes container definitions with json.dumps. Add the
+        # resource output after serialization so ECS keeps its dependency on the node.
+        if args.type_ != "aws:ecs/taskDefinition:TaskDefinition":
+            return None
+        containers = json.loads(args.props["container_definitions"])
+        for container in containers:
+            if {
+                "name": "DJANGO_SETTINGS_MODULE",
+                "value": "settings_local_stage",
+            } in container.get("environment", []):
+                container["environment"].append(cache_environment)
+        return pulumi.ResourceTransformationResult(
+            props={
+                **args.props,
+                "container_definitions": pulumi.Output.json_dumps(containers),
+            },
+            opts=args.opts,
+        )
+
+    # =========================================================================
     # Fargate Services
     # =========================================================================
     fargate_configs = resources.get("tb:fargate:FargateClusterWithLogging", {})
@@ -782,7 +859,9 @@ def main():
                     subnets=subnets,  # Pass subnet objects; tb_pulumi extracts .id internally
                     container_security_groups=container_sg_ids,
                     load_balancer_security_groups=lb_sg_ids if not is_internal else [],
-                    opts=pulumi.ResourceOptions(depends_on=depends_on),
+                    opts=pulumi.ResourceOptions(
+                        depends_on=depends_on, transformations=[configure_django_cache]
+                    ),
                     **service_config,
                 )
             )
@@ -910,66 +989,6 @@ def main():
                 service=ecs_service,
                 **scaling_config,
             )
-
-    # =========================================================================
-    # ElastiCache - Redis
-    # =========================================================================
-    elasticache_configs = resources.get(
-        "tb:elasticache:ElastiCacheReplicationGroup", {}
-    )
-    elasticache_clusters = {}
-
-    for cluster_name, cluster_config in elasticache_configs.items():
-        if private_subnets:
-            # Add source access from private subnets
-            if "source_cidrs" not in cluster_config:
-                cluster_config["source_cidrs"] = ["10.100.0.0/16"]  # VPC CIDR
-
-            elasticache_clusters[cluster_name] = (
-                tb_pulumi.elasticache.ElastiCacheReplicationGroup(
-                    name=f"{project.name_prefix}-{cluster_name}",
-                    project=project,
-                    subnets=private_subnets,
-                    **cluster_config,
-                )
-            )
-
-    # =========================================================================
-    # ElastiCache - Memcached
-    # =========================================================================
-    memcached_config = resources.get("aws:elasticache:Cluster", {}).get("memcached")
-    if memcached_config:
-        name = f"{project.name_prefix}-memcached"
-        cache_sg = aws.ec2.SecurityGroup(
-            name,
-            vpc_id=vpc_resource.id,
-            description="Memcached access from ATN stage tasks",
-            ingress=[
-                {
-                    "protocol": "tcp",
-                    "from_port": memcached_config["port"],
-                    "to_port": memcached_config["port"],
-                    "security_groups": [
-                        sg.resources["sg"].id for sg in container_sgs.values()
-                    ],
-                }
-            ],
-            tags={**project.common_tags, "Name": name},
-        )
-        memcached = aws.elasticache.Cluster(
-            name,
-            cluster_id=name,
-            subnet_group_name=elasticache_clusters["redis"]
-            .resources["subnet_group"]
-            .name,
-            security_group_ids=[cache_sg.id],
-            tags=project.common_tags,
-            **memcached_config,
-        )
-        node = memcached.cache_nodes[0]
-        pulumi.export(
-            "memcached_endpoint", pulumi.Output.format("{}:{}", node.address, node.port)
-        )
 
     # =========================================================================
     # Amazon MQ - RabbitMQ (stage-only Celery broker)
@@ -1197,7 +1216,7 @@ def main():
         # ---------------------------------------------------------------------
         # Lightweight task definition for management commands
         # Command here is overridden per schedule via container overrides
-        cron_container_def = json.dumps(
+        cron_container_def = pulumi.Output.json_dumps(
             [
                 {
                     "name": "cron",
@@ -1220,6 +1239,7 @@ def main():
                             "value": "settings_local_stage",
                         },
                         *stage_task_environment(writable),
+                        cache_environment,
                     ],
                     "logConfiguration": {
                         "logDriver": "awslogs",

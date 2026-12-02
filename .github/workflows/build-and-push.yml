@@ -22,6 +22,9 @@ jobs:
     name: Build
     if: github.event_name == 'pull_request' || github.ref != 'refs/heads/stage' || vars.AWS_ROLE_ARN == ''
     runs-on: ubuntu-latest
+    concurrency:
+      group: image-build-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+      cancel-in-progress: true
     permissions:
       contents: read
     steps:
@@ -167,6 +170,8 @@ jobs:
           # Only release resources in the stage stack. It also owns rules in the shared VPC.
           prefix='urn:pulumi:stage::thunderbird-addons::'
           targets=(
+            --target "${prefix}**aws:ec2/securityGroup:SecurityGroup::thunderbird-addons-stage-memcached"
+            --target "${prefix}**aws:elasticache/cluster:Cluster::thunderbird-addons-stage-memcached"
             --target "${prefix}**aws:ecs/taskDefinition:TaskDefinition::thunderbird-addons-stage-*"
             --target "${prefix}**aws:ecs/service:Service::thunderbird-addons-stage-*"
             --target "${prefix}**aws:lb/targetGroup:TargetGroup::thunderbird-addons-stage-search"

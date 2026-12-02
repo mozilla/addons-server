@@ -607,7 +607,6 @@ resources:
 #   - celery_result_backend (Redis connection string)
 #   - django_secret_key
 #   - fxa (JSON with client_id, client_secret)
-#   - cache_host (Memcached endpoint:port)
 #   - email_url (SMTP connection string)
 #   - recaptcha (JSON with public, private)
 #   - inbound_email (JSON with secret_key, validation_key)

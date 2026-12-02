@@ -82,32 +82,13 @@ service-managed encryption. Set `ATN_STAGE_PREVIEW_ONLY=true` on the environment
 to run a publication through preview only. Clearing the variable restores
 automatic deployment.
 
-### Stage Memcached cutover
+### Stage Django cache
 
-From the reviewed checkout in `infra/pulumi`, set `ATN_STAGE_IMAGE_DIGEST`
-to the deployed image digest and record the current version of
-`atn/stage/cache_host`. Before merging, use stage operator credentials to
-provision the cache and store the single node's `host:port` in that secret.
-
-```bash
-export AWS_DEFAULT_REGION=us-west-2
-stack=thunderbird/thunderbird-addons/stage
-prefix='urn:pulumi:stage::thunderbird-addons::'
-targets=(
-  --target "${prefix}aws:ec2/securityGroup:SecurityGroup::thunderbird-addons-stage-memcached"
-  --target "${prefix}aws:elasticache/cluster:Cluster::thunderbird-addons-stage-memcached"
-)
-pulumi preview --stack "$stack" "${targets[@]}"
-pulumi up --stack "$stack" "${targets[@]}" &&
-endpoint=$(pulumi stack output memcached_endpoint --stack "$stack") &&
-  aws secretsmanager put-secret-value \
-    --secret-id atn/stage/cache_host --secret-string "$endpoint"
-```
-
-The release workflow rolls the application tasks on merge, and Django reads
-the new endpoint at startup. To roll back, restore the previous secret version
-to `AWSCURRENT` and recycle the stage web, search, worker and VersionCheck tasks.
-Cron reads the current endpoint on its next launch.
+The stage release manages a single private Memcached node and its security
+group alongside the ECS task definitions. Pulumi sets `MEMCACHE_LOCATION`
+from the node's address and port for web, worker, VersionCheck and cron.
+Search uses the web task definition. Django reads this value at startup.
+An endpoint change produces new task revisions in the same release.
 
 ### First rollout
 
