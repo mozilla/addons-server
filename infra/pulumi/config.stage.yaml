@@ -398,11 +398,15 @@ resources:
       - worker
 
   # =============================================================================
-  # ElastiCache - Memcached (intended to replace current Memcached setup)
+  # ElastiCache - Django cache in the stage VPC
   # =============================================================================
-  # Note: tb_pulumi has ElastiCacheReplicationGroup for Redis
-  # Memcached may need custom implementation or AWS provider direct use
-  # For stage, we might use Redis for both caching and Celery
+  aws:elasticache:Cluster:
+    memcached:
+      engine: memcached
+      engine_version: '1.6.22'
+      node_type: cache.t4g.micro
+      num_cache_nodes: 1
+      port: 11211
 
   # =============================================================================
   # Security Groups

@@ -9,7 +9,7 @@ Architecture:
     - VPC with public/private subnets
     - ECR repository for container images
     - Fargate services: web, worker, versioncheck
-    - ElastiCache Redis for Celery result backend
+    - ElastiCache Redis for Celery results and Memcached for Django
     - Amazon MQ RabbitMQ for Celery broker
     - EFS for add-on storage (dedicated)
     - (Future) RDS MySQL, OpenSearch
@@ -933,6 +933,43 @@ def main():
                     **cluster_config,
                 )
             )
+
+    # =========================================================================
+    # ElastiCache - Memcached
+    # =========================================================================
+    memcached_config = resources.get("aws:elasticache:Cluster", {}).get("memcached")
+    if memcached_config:
+        name = f"{project.name_prefix}-memcached"
+        cache_sg = aws.ec2.SecurityGroup(
+            name,
+            vpc_id=vpc_resource.id,
+            description="Memcached access from ATN stage tasks",
+            ingress=[
+                {
+                    "protocol": "tcp",
+                    "from_port": memcached_config["port"],
+                    "to_port": memcached_config["port"],
+                    "security_groups": [
+                        sg.resources["sg"].id for sg in container_sgs.values()
+                    ],
+                }
+            ],
+            tags={**project.common_tags, "Name": name},
+        )
+        memcached = aws.elasticache.Cluster(
+            name,
+            cluster_id=name,
+            subnet_group_name=elasticache_clusters["redis"]
+            .resources["subnet_group"]
+            .name,
+            security_group_ids=[cache_sg.id],
+            tags=project.common_tags,
+            **memcached_config,
+        )
+        node = memcached.cache_nodes[0]
+        pulumi.export(
+            "memcached_endpoint", pulumi.Output.format("{}:{}", node.address, node.port)
+        )
 
     # =========================================================================
     # Amazon MQ - RabbitMQ (stage-only Celery broker)
