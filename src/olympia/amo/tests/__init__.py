@@ -648,6 +648,7 @@ class TestCase(PatchMixin, InitializeSessionMixin, test.TestCase):
         url=None,
         user=None,
         remote_addr=None,
+        throttle_classes=None,
     ):
         """Trigger the throttling classes on the API view passed in argument
         just like an action happened.
@@ -660,12 +661,14 @@ class TestCase(PatchMixin, InitializeSessionMixin, test.TestCase):
         # some of our views.
         if view_kwargs is None:
             view_kwargs = {}
+        if throttle_classes is None:
+            throttle_classes = view_class.throttle_classes
         path = urlparse(url).path
         factory = APIRequestFactory()
         fake_request = getattr(factory, verb)(path)
         fake_request.user = user
         fake_request.META['REMOTE_ADDR'] = remote_addr
-        for throttle_class in view_class.throttle_classes:
+        for throttle_class in throttle_classes:
             throttle = throttle_class()
             # generate a different value each time, emulating hitting different CDNs
             fake_request.META['HTTP_X_FORWARDED_FOR'] = (

@@ -49,7 +49,7 @@ from olympia.api.permissions import (
     GroupPermission,
     RegionalRestriction,
 )
-from olympia.api.throttling import addon_submission_throttles
+from olympia.api.throttling import addon_submission_throttles, base_api_throttles
 from olympia.api.utils import is_gate_active
 from olympia.constants.browsers import BROWSERS
 from olympia.constants.categories import CATEGORIES_BY_ID
@@ -273,7 +273,11 @@ class AddonViewSet(
     serializer_class = AddonSerializer
     serializer_class_for_developers = DeveloperAddonSerializer
     lookup_value_regex = r'[^/]+'  # Allow '.' for email-like guids.
-    throttle_classes = addon_submission_throttles
+    # throttle_classes get overridden in get_throttles() below for POST and
+    # PUT, and all base_api_throttles only apply to unsafe verbs, so these are
+    # only meant for PATCH and DELETE requests, though we may rate-limit
+    # requests through the WAF.
+    throttle_classes = base_api_throttles
     filter_backends = [OrderingAliasFilter, AddonTypeFilter]
     ordering_fields = (
         'average_daily_users',
@@ -415,6 +419,13 @@ class AddonViewSet(
             raise exceptions.ValidationError('"delete_confirm" token is invalid.')
 
         return super().destroy(request, *args, **kwargs)
+
+    def get_throttles(self):
+        # POST and PUT are meant to create new add-ons, so they should use the
+        # addon submission throttles.
+        if self.request.method in ('POST', 'PUT'):
+            self.throttle_classes = addon_submission_throttles
+        return super().get_throttles()
 
     def update(self, request, *args, **kwargs):
         if kwargs.get('partial'):
@@ -569,7 +580,11 @@ class AddonVersionViewSet(
         JWTKeyAuthentication,
         SessionIDAuthentication,
     ]
-    throttle_classes = addon_submission_throttles
+    # throttle_classes get overridden in get_throttles() below for POST and
+    # PUT, and all base_api_throttles only apply to unsafe verbs, so these are
+    # only meant for PATCH and DELETE requests, though we may rate-limit
+    # requests through the WAF.
+    throttle_classes = base_api_throttles
 
     lookup_value_regex = r'[^/]+'  # Allow '.' for version number lookups.
 
@@ -720,6 +735,13 @@ class AddonVersionViewSet(
             queryset = queryset.transform(Version.transformer_license)
         return queryset
 
+    def get_throttles(self):
+        # (Technically for Versions we don't currently support PUT, but it
+        # doesn't hurt to have it just in case, matching what we do for Addons)
+        if self.request.method in ('POST', 'PUT'):
+            self.throttle_classes = addon_submission_throttles
+        return super().get_throttles()
+
     @method_decorator(require_submissions_enabled)
     def create(self, request, *args, **kwargs):
         addon = self.get_addon_object()
@@ -860,7 +882,7 @@ class AddonPreviewViewSet(
         JWTKeyAuthentication,
         SessionIDAuthentication,
     ]
-    throttle_classes = addon_submission_throttles
+    throttle_classes = base_api_throttles
     serializer_class = PreviewSerializer
 
     def check_permissions(self, request):
@@ -905,7 +927,7 @@ class AddonAuthorViewSet(
         JWTKeyAuthentication,
         SessionIDAuthentication,
     ]
-    throttle_classes = addon_submission_throttles
+    throttle_classes = base_api_throttles
     serializer_class = AddonAuthorSerializer
     lookup_field = 'user__id'
     lookup_url_kwarg = 'user_id'
