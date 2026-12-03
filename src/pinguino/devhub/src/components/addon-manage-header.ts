@@ -45,8 +45,9 @@ export class AddonManageHeader extends LitElement {
     }
     .title {
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
-      gap: var(--space-xlarge);
+      gap: var(--space-small) var(--space-xlarge);
       margin-bottom: var(--space-xsmall);
     }
     h1 {
@@ -76,10 +77,14 @@ export class AddonManageHeader extends LitElement {
       gap: var(--space-xxsmall);
     }
     .actions {
-      flex: none;
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
       gap: var(--space-medium);
+    }
+    promoted-badge::part(badge) {
+      min-block-size: 32px;
+      padding-inline: var(--space-medium);
     }
   `;
 

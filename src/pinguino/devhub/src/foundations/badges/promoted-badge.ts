@@ -41,7 +41,7 @@ export class PromotedBadge extends LitElement {
   render() {
     const { label, icon } = PROMOTED[this.category];
     return html`
-      <moz-status-badge type="neutral" icon-start=${icon}>
+      <moz-status-badge type="neutral" icon-start=${icon} exportparts="badge">
         ${label}
       </moz-status-badge>
     `;

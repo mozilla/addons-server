@@ -80,7 +80,8 @@ export class AddonCard extends LitElement {
       align-items: center;
       gap: var(--space-small);
     }
-    listing-status-badge::part(badge) {
+    listing-status-badge::part(badge),
+    promoted-badge::part(badge) {
       font-size: var(--font-size-small);
       min-block-size: 24px;
       padding-inline: var(--space-medium);
