@@ -1425,6 +1425,16 @@ class TestAddonViewSetCreate(UploadMixin, AddonViewSetCreateUpdateMixin, TestCas
         assert 'agreement' in response.data['detail'].lower()
         assert not Addon.objects.all()
 
+    def test_submission_restrictions_on_create(self):
+        EmailUserRestriction.objects.create(email_pattern=self.user.email)
+        response = self.request()
+        assert response.status_code in [401, 403]
+        assert (
+            response.data['detail']
+            == 'The email address used for your account is not allowed for submissions.'
+        )
+        assert not Addon.objects.all()
+
     def test_waffle_flag_disabled(self):
         gates = {
             'v5': (
@@ -2614,6 +2624,12 @@ class TestAddonViewSetUpdate(AddonViewSetCreateUpdateMixin, TestCase):
         assert response.status_code in [401, 403]  # JWT auth is a 401; web auth is 403
         assert 'agreement' in response.data['detail'].lower()
         assert self.addon.reload().summary != 'summary update!'
+
+    def test_no_submission_restrictions_on_update(self):
+        EmailUserRestriction.objects.create(email_pattern=self.user.email)
+        response = self.request(data={'summary': {'en-US': 'summary update!'}})
+        assert response.status_code == 200, response.content
+        assert self.addon.reload().summary == 'summary update!'
 
     def test_not_your_addon(self):
         self.addon.addonuser_set.get(user=self.user).update(
@@ -4448,6 +4464,16 @@ class TestVersionViewSetCreate(UploadMixin, VersionViewSetCreateUpdateMixin, Tes
         assert 'agreement' in response.data['detail'].lower()
         assert self.addon.reload().versions.count() == 1
 
+    def test_submission_restrictions_on_create(self):
+        EmailUserRestriction.objects.create(email_pattern=self.user.email)
+        response = self.request()
+        assert response.status_code in [401, 403]
+        assert (
+            response.data['detail']
+            == 'The email address used for your account is not allowed for submissions.'
+        )
+        assert self.addon.reload().versions.count() == 1
+
     def test_waffle_flag_disabled(self):
         gates = {
             'v5': (
@@ -5566,6 +5592,20 @@ class TestVersionViewSetUpdate(UploadMixin, VersionViewSetCreateUpdateMixin, Tes
         assert log.user == self.user
         assert log.details is None
         assert log.arguments == [self.addon, self.version]
+
+    def test_no_submission_restrictions_on_update(self):
+        EmailUserRestriction.objects.create(email_pattern=self.user.email)
+        response = self.request(data={'release_notes': {'en-US': 'Something new'}})
+        assert response.status_code == 200, response.content
+        assert self.version.reload().release_notes == 'Something new'
+
+    def test_no_submission_restrictions_on_source_code_upload(self):
+        EmailUserRestriction.objects.create(email_pattern=self.user.email)
+        assert not self.version.source
+        new_source = self.file_path('webextension_with_image.zip')
+        _, self.version = self._submit_source(new_source)
+        self.addon.reload()
+        assert self.version.source
 
     def test_disable_enabled_version(self):
         # first test the case where the file is disabled by rejection or obsolescence

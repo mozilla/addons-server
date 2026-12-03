@@ -53,7 +53,10 @@ from olympia.api.throttling import addon_submission_throttles, base_api_throttle
 from olympia.api.utils import is_gate_active
 from olympia.constants.browsers import BROWSERS
 from olympia.constants.categories import CATEGORIES_BY_ID
-from olympia.devhub.permissions import IsSubmissionAllowedFor
+from olympia.devhub.permissions import (
+    HasReadDeveloperAgreement,
+    IsSubmissionAllowedFor,
+)
 from olympia.search.filters import (
     AddonAppQueryParam,
     AddonAppVersionQueryParam,
@@ -238,11 +241,17 @@ class AddonViewSet(
     DestroyModelMixin,
     GenericViewSet,
 ):
-    write_permission_classes = [
+    create_permission_classes = [
         APIGatePermission('addon-submission-api'),
         AllowAddonAuthor,
         AllowIfNotMozillaDisabled,
         IsSubmissionAllowedFor,
+    ]
+    write_permission_classes = [
+        APIGatePermission('addon-submission-api'),
+        AllowAddonAuthor,
+        AllowIfNotMozillaDisabled,
+        HasReadDeveloperAgreement,
     ]
     delete_permission_classes = [
         APIGatePermission('addon-submission-api'),
@@ -346,7 +355,9 @@ class AddonViewSet(
         for restriction in self.get_georestrictions():
             if not restriction.has_permission(request, self):
                 raise UnavailableForLegalReasons()
-        if self.action in ('create', 'update', 'partial_update'):
+        if self.action == 'create':
+            self.permission_classes = self.create_permission_classes
+        elif self.action in ('update', 'partial_update'):
             self.permission_classes = self.write_permission_classes
         elif self.action in ('destroy', 'delete_confirm'):
             self.permission_classes = self.delete_permission_classes
@@ -448,6 +459,8 @@ class AddonViewSet(
         else:
             # otherwise we create a new add-on
             self.action = 'create'
+            # Recheck permissions due to the action change.
+            self.check_permissions(request)
             return self.create(request, *args, **kwargs)
 
     @method_decorator(require_submissions_enabled)
@@ -515,8 +528,9 @@ class AddonChildMixin:
 
         `permission_classes` can be use passed to change which permission
         classes the parent viewset will be used when loading the Addon object,
-        otherwise AddonViewSet.permission_classes will be used for safe actions and
-        AddonViewSet.write_permission_classes for unsafe actions.
+        otherwise AddonViewSet.permission_classes will be used for safe actions,
+        AddonViewSet.create_permission_classes for submissions and
+        AddonViewSet.write_permission_classes for other unsafe actions.
 
         `georestriction_classes` can be use passed to change which regional
         restriction classes the parent viewset will be used when loading the
@@ -524,13 +538,14 @@ class AddonChildMixin:
         used."""
         if hasattr(self, 'addon_object'):
             return self.addon_object
-        if permission_classes is None:
-            permission_classes = (
-                AddonViewSet.write_permission_classes
-                if self.action
-                in ('create', 'update', 'partial_update', 'destroy', 'rollback')
-                else AddonViewSet.permission_classes
-            )
+        if permission_classes is not None:
+            pass
+        elif self.action in ('create', 'rollback'):
+            permission_classes = AddonViewSet.create_permission_classes
+        elif self.action in ('update', 'partial_update', 'destroy'):
+            permission_classes = AddonViewSet.write_permission_classes
+        else:
+            permission_classes = AddonViewSet.permission_classes
         if georestriction_classes is None:
             georestriction_classes = AddonViewSet.georestriction_classes
 

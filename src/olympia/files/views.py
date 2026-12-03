@@ -22,7 +22,10 @@ from olympia.api.authentication import (
 from olympia.api.permissions import AllowOwner, APIGatePermission
 from olympia.api.throttling import file_upload_throttles
 from olympia.devhub import tasks as devhub_tasks
-from olympia.devhub.permissions import IsSubmissionAllowedFor
+from olympia.devhub.permissions import (
+    HasReadDeveloperAgreement,
+    IsSubmissionAllowedFor,
+)
 
 from .models import FileUpload
 from .serializers import FileUploadSerializer
@@ -60,10 +63,15 @@ def serve_file_upload(request, uuid):
 class FileUploadViewSet(CreateModelMixin, ReadOnlyModelViewSet):
     queryset = FileUpload.objects.all()
     serializer_class = FileUploadSerializer
-    permission_classes = [
+    create_permission_classes = [
         APIGatePermission('addon-submission-api'),
         AllowOwner,
         IsSubmissionAllowedFor,
+    ]
+    permission_classes = [
+        APIGatePermission('addon-submission-api'),
+        AllowOwner,
+        HasReadDeveloperAgreement,
     ]
     authentication_classes = [
         JWTKeyAuthentication,
@@ -74,6 +82,11 @@ class FileUploadViewSet(CreateModelMixin, ReadOnlyModelViewSet):
 
     def get_queryset(self):
         return super().get_queryset().filter(user=self.request.user)
+
+    def get_permissions(self):
+        if self.action == 'create':
+            self.permission_classes = self.create_permission_classes
+        return super().get_permissions()
 
     def get_serializer_context(self):
         context = super().get_serializer_context()
