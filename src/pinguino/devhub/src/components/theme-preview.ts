@@ -17,9 +17,7 @@ export class ThemePreview extends LitElement {
     .preview {
       display: block;
       width: 100%;
-      height: 72px;
       object-fit: cover;
-      object-position: top left;
       border-radius: var(--border-radius-medium, 8px);
     }
   `;
@@ -27,7 +25,7 @@ export class ThemePreview extends LitElement {
   render() {
     const { previewUrl, gradient } = this.addon;
     return previewUrl
-      ? html`<img class="preview" src=${previewUrl} alt="" />`
+      ? html`<img class="preview" part="preview" src=${previewUrl} alt="" />`
       : html`<div class="bar" style="background: ${gradient};"></div>`;
   }
 }

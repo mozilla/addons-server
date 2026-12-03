@@ -25,7 +25,7 @@ export class DistributionBadge extends LitElement {
   render() {
     const { label, icon } = DISTRIBUTION[this.distribution];
     return html`
-      <moz-status-badge type="ghost" icon-start=${icon}>
+      <moz-status-badge type="ghost" icon-start=${icon} exportparts="badge">
         ${label}
       </moz-status-badge>
     `;

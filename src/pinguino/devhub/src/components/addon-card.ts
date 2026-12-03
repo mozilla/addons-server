@@ -86,6 +86,10 @@ export class AddonCard extends LitElement {
       min-block-size: 24px;
       padding-inline: var(--space-medium);
     }
+    theme-preview::part(preview){
+      height: 72px;
+      object-position: top left;
+    }
   `;
 
   render() {

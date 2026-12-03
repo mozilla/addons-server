@@ -51,7 +51,7 @@ import {
   routeVersionErrors,
 } from '../addon-listing/license';
 import { SectionCard, sharedStyles } from '../addon-listing/section-card';
-import '../addon-manage-header';
+import './version-manage-header';
 import '../error-page';
 import './chat-card';
 import androidLogo from '../../static/img/android.svg';
@@ -684,7 +684,7 @@ export class VersionDetail extends SectionCard {
       return html`<error-page .code=${errorStatus(result.error)}></error-page>`;
     }
     return html`
-      <addon-manage-header .addon=${this.addon} .version=${v}></addon-manage-header>
+      <version-manage-header .addon=${this.addon} .version=${v}></version-manage-header>
       <div class="main-content">
         <moz-card class="version-content" appearance="outline" spacing="spacious">
           <div class="version-head">

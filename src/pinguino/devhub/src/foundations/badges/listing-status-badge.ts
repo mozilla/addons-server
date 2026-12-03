@@ -30,7 +30,7 @@ export class ListingStatusBadge extends LitElement {
       align-items: center;
       gap: var(--space-small);
       min-block-size: 32px;
-      padding-inline: var(--space-large);
+      padding-inline: var(--space-medium);
       border: var(--border-width) solid var(--listing-status-border);
       border-radius: var(--border-radius-xlarge);
       background-color: var(--listing-status-background);

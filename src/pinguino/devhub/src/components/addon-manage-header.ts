@@ -1,7 +1,12 @@
-import { css, html, LitElement, nothing } from 'lit';
+import { type CSSResultGroup, css, html, LitElement, nothing } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
 import { BASE } from '../base';
-import { type Addon, resolveListingState, type Version } from '../data';
+import {
+  type Addon,
+  resolveListingState,
+  type StatusInfo,
+  type Version,
+} from '../data';
 import '../foundations/badges';
 import { promotedBadges } from '../foundations/badges/promoted-badge';
 import './addon-actions-menu';
@@ -20,13 +25,13 @@ export class AddonManageHeader extends LitElement {
   @property({ attribute: false }) addon!: Addon;
   @property({ attribute: false }) version?: Version;
 
-  static styles = css`
+  static styles: CSSResultGroup = css`
     :host {
       display: block;
     }
     moz-breadcrumb-group {
       display: block;
-      margin: var(--space-large) 0;
+      margin: var(--space-xlarge) 0;
     }
     .bar {
       display: flex;
@@ -34,47 +39,49 @@ export class AddonManageHeader extends LitElement {
       gap: var(--space-large);
     }
     .logo {
-      width: 56px;
-      height: 56px;
-      border-radius: var(--border-radius-medium, 8px);
-      flex: none;
+      width: 52px;
+      height: 52px;
+      padding: 22px;
+      background: var(--background-color-canvas);
+      border-radius: var(--border-radius-large, 8px);
     }
     .body {
       flex: 1;
       min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-small);
     }
     .title {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       gap: var(--space-small) var(--space-xlarge);
-      margin-bottom: var(--space-xsmall);
     }
     h1 {
       margin: 0;
       font-size: 1.5rem;
     }
     .tagline {
-      margin: 0 0 var(--space-small);
+      margin: 0;
       color: var(--text-color-deemphasized, GrayText);
     }
     .stats {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: var(--space-xsmall) var(--space-small);
-      color: var(--text-color-deemphasized, GrayText);
+      gap: var(--space-xsmall) var(--space-xlarge);
+      font-size: var(--font-size-small);
+      margin-top: var(--space-xsmall);
     }
-    .stats .sep {
-      opacity: 0.5;
-    }
-    .stats a {
-      color: var(--link-color, LinkText);
+    .stats > * {
+      display: flex;
+      align-items: center;
+      gap: var(--space-xsmall);
     }
     .rating {
       display: inline-flex;
-      align-items: center;
-      gap: var(--space-xxsmall);
+      gap: var(--space-small);
     }
     .actions {
       display: flex;
@@ -86,9 +93,20 @@ export class AddonManageHeader extends LitElement {
       min-block-size: 32px;
       padding-inline: var(--space-medium);
     }
+    theme-preview {
+      margin: var(--space-large) 0;
+      max-width: 900px;
+    }
+    .homepage-url {
+      text-decoration: none;
+      color: inherit;
+    }
+    .listing-url {
+      color: var(--link-color, LinkText);
+    }
   `;
 
-  #stats() {
+  stats() {
     const a = this.addon;
     const parts = [];
     if (a.rating != null) {
@@ -108,27 +126,39 @@ export class AddonManageHeader extends LitElement {
     }
     if (a.homepageUrl) {
       parts.push(
-        html`<a href=${a.homepageUrl} target="_blank" rel="noopener"
+        html`<a class="homepage-url" href=${a.homepageUrl} target="_blank" rel="noopener"
           >${hostOf(a.homepageUrl)}</a
         >`,
       );
     }
-    parts.push(html`<span>Last updated ${a.lastUpdated}</span>`);
+    parts.push(html`<span>
+    Last updated ${a.lastUpdated}</span>`);
     if (a.listingUrl) {
       parts.push(
-        html`<a href=${a.listingUrl} target="_blank" rel="noopener"
+        html`<a class="listing-url" href=${a.listingUrl} target="_blank" rel="noopener"
           >View listing page</a
         >`,
       );
     }
-    return parts.flatMap((p, i) =>
-      i === 0 ? [p] : [html`<span class="sep">·</span>`, p],
-    );
+    return parts;
   }
 
-  render() {
+  getPreview() {
+    const { addon: a } = this;
+    return a.type === 'statictheme'
+      ? html`<theme-preview .addon=${a}></theme-preview>`
+      : nothing;
+  }
+
+  getIcon() {
+    const { addon: a } = this;
+    if (a.type !== 'statictheme' && a.iconUrl)
+      return html`<img class="logo" src=${a.iconUrl} alt="" />`;
+    return nothing;
+  }
+
+  getBreadcrumbs() {
     const { addon: a, version: v } = this;
-    const state = resolveListingState(a.status, a.visibility);
     return html`
       <moz-breadcrumb-group label="Breadcrumb">
         <moz-breadcrumb href="${BASE}/">Dashboard</moz-breadcrumb>
@@ -137,25 +167,43 @@ export class AddonManageHeader extends LitElement {
         >
         ${v && html`<moz-breadcrumb>Version ${v.version}</moz-breadcrumb>`}
       </moz-breadcrumb-group>
+    `;
+  }
+
+  getActions(state: StatusInfo) {
+    const { addon: a } = this;
+    return html`
+      <div class="actions">
+        <listing-status-badge type=${state.badge}>
+          ${state.label}
+        </listing-status-badge>
+        ${promotedBadges(a)}
+        <addon-actions-menu .addon=${a}></addon-actions-menu>
+      </div>
+    `;
+  }
+
+  getStats() {
+    return html`
+      <div class="stats">${this.stats()}</div>
+    `;
+  }
+
+  render() {
+    const { addon: a } = this;
+    const state = resolveListingState(a.status, a.visibility);
+    return html`
+      ${this.getBreadcrumbs()}
+      ${this.getPreview()}
       <div class="bar">
-        ${
-          a.type !== 'statictheme' && a.iconUrl
-            ? html`<img class="logo" src=${a.iconUrl} alt="" />`
-            : undefined
-        }
+        ${this.getIcon()}
         <div class="body">
           <div class="title">
             <h1>${a.name}</h1>
-            <div class="actions">
-              <listing-status-badge type=${state.badge}>
-                ${state.label}
-              </listing-status-badge>
-              ${promotedBadges(a)}
-              <addon-actions-menu .addon=${a}></addon-actions-menu>
-            </div>
+            ${this.getActions(state)}
           </div>
           ${a.summary ? html`<p class="tagline">${a.summary}</p>` : nothing}
-          <div class="stats">${this.#stats()}</div>
+          ${this.getStats()}
         </div>
       </div>
     `;
