@@ -275,18 +275,19 @@ class RestrictionChecker:
         if self.user and self.user.bypass_upload_restrictions:
             return True
 
-        restriction_choices = None
         if restriction_classes is not None:
             restriction_choices = filter(
                 lambda item: item[1] in restriction_classes,
                 UserRestrictionHistory.RESTRICTION_CLASSES_CHOICES,
             )
+        else:
+            restriction_choices = None
+
         if check_dev_agreement is False:
             restriction_choices = filter(
                 lambda item: item[1] != DeveloperAgreementRestriction,
                 restriction_choices
-                if restriction_choices
-                else UserRestrictionHistory.RESTRICTION_CLASSES_CHOICES,
+                or UserRestrictionHistory.RESTRICTION_CLASSES_CHOICES,
             )
 
         return self._is_action_allowed(

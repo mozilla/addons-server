@@ -1,5 +1,6 @@
 from rest_framework.permissions import BasePermission
 
+from olympia.users.models import DeveloperAgreementRestriction
 from olympia.users.utils import RestrictionChecker
 
 
@@ -28,8 +29,4 @@ class IsSubmissionAllowedFor(BasePermission):
 
 
 class HasReadDeveloperAgreement(IsSubmissionAllowedFor):
-    @property
-    def restriction_classes(self):
-        from olympia.users.models import DeveloperAgreementRestriction
-
-        return (DeveloperAgreementRestriction,)
+    restriction_classes = (DeveloperAgreementRestriction,)
