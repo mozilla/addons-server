@@ -404,6 +404,7 @@ resources:
     memcached:
       engine: memcached
       engine_version: '1.6.22'
+      parameter_group_name: default.memcached1.6
       node_type: cache.t4g.micro
       num_cache_nodes: 1
       port: 11211
