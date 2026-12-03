@@ -121,7 +121,7 @@ describe('devhub-account-menu', () => {
       [...root.querySelectorAll('moz-segmented-control-item')].map((i) =>
         i.getAttribute('label'),
       ),
-    ).toEqual(['Light', 'Dark', 'Device']);
+    ).toEqual(['Light', 'Dark', 'Auto']);
 
     control?.dispatchEvent(
       new CustomEvent('moz-segmented-control:change', {
