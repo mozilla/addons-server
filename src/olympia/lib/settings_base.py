@@ -1502,6 +1502,7 @@ VALID_LOGIN_REDIRECTS = {
 # Elasticsearch
 ES_HOSTS = [os.environ.get('ELASTICSEARCH_LOCATION', '127.0.0.1:9200')]
 ES_URLS = ['http://%s' % h for h in ES_HOSTS]
+ENABLE_ADDON_STATS_INDEX = True
 ES_INDEXES = {
     'default': 'addons',
     'stats': 'addons_stats',

@@ -14,14 +14,18 @@ from olympia.lib.settings_base import * # noqa
 # AWS Secrets Manager helper
 _secrets_cache = {}
 
-def get_secret(secret_name, region_name="us-west-2"):
+def get_secret(secret_name, region_name="us-west-2", version_id=None):
     """Retrieve a secret from AWS Secrets Manager with caching."""
-    if secret_name in _secrets_cache:
-        return _secrets_cache[secret_name]
+    key = (region_name, secret_name, version_id)
+    if key in _secrets_cache:
+        return _secrets_cache[key]
 
     client = boto3.client(service_name='secretsmanager', region_name=region_name)
+    params = {'SecretId': secret_name}
+    if version_id is not None:
+        params['VersionId'] = version_id
     try:
-        response = client.get_secret_value(SecretId=secret_name)
+        response = client.get_secret_value(**params)
         if 'SecretBinary' in response:
             secret = response['SecretBinary']
         else:
@@ -30,7 +34,7 @@ def get_secret(secret_name, region_name="us-west-2"):
                 secret = json.loads(secret)
             except json.JSONDecodeError:
                 pass
-        _secrets_cache[secret_name] = secret
+        _secrets_cache[key] = secret
         return secret
     except ClientError as e:
         raise Exception(f"Failed to retrieve secret {secret_name}: {e}")
@@ -53,7 +57,9 @@ _inbound_email_secret = get_secret('atn/stage/inbound_email')
 _django_secret = get_secret('atn/stage/django_secret_key')
 _celery_broker_secret = get_secret('atn/stage/celery_broker')
 _recaptcha_secret = get_secret('atn/stage/recaptcha')
-_fxa_secret = get_secret('atn/stage/fxa')
+# Pin the staging client and its provider URLs together for this deployment.
+_fxa_secret = get_secret(
+    'atn/stage/fxa', version_id='5da423b5-b9f7-4fd7-8715-7147487e4fe6')
 _celery_result_backend_secret = get_secret('atn/stage/celery_result_backend')
 _es_host_secret = get_secret('atn/stage/elasticsearch_host')
 
@@ -196,6 +202,7 @@ ES_TIMEOUT = 60
 ES_HOSTS = [_es_host_secret]
 ES_URLS = ['http://%s' % h for h in ES_HOSTS]
 ES_INDEXES = dict((k, '%s_%s' % (v, ENV)) for k, v in ES_INDEXES.items())
+ENABLE_ADDON_STATS_INDEX = False
 
 # TODO: STATSD
 # STATSD_HOST = env('STATSD_HOST')
@@ -242,20 +249,15 @@ GOOGLE_ANALYTICS_DOMAIN = 'addons-stage.thunderbird.net'
 
 NEWRELIC_ENABLE = False
 
-# The legacy two-field secret uses production FxA. A provider switch supplies
-# all three hosts in the same Secrets Manager version as the client pair.
 _stage_fxa_config = {
     'client_id': _fxa_secret['client_id'],
     'client_secret': _fxa_secret['client_secret'],
-    'content_host': 'https://accounts.firefox.com',
-    'oauth_host': 'https://oauth.accounts.firefox.com/v1',
-    'profile_host': 'https://profile.accounts.firefox.com/v1',
+    'content_host': _fxa_secret['content_host'],
+    'oauth_host': _fxa_secret['oauth_host'],
+    'profile_host': _fxa_secret['profile_host'],
     'redirect_url': 'https://%s/api/v3/accounts/authenticate/' % DOMAIN,
     'scope': 'profile',
 }
-_fxa_host_keys = ('content_host', 'oauth_host', 'profile_host')
-if any(key in _fxa_secret for key in _fxa_host_keys):
-    _stage_fxa_config.update({key: _fxa_secret[key] for key in _fxa_host_keys})
 
 FXA_CONFIG = {
     'default': _stage_fxa_config,

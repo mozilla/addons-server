@@ -90,48 +90,38 @@ from the node's address and port for web, worker, VersionCheck and cron.
 Search uses the web task definition. Django reads this value at startup.
 An endpoint change produces new task revisions in the same release.
 
-### First rollout
+### Writable stage
 
-1. Recover the dedicated `atn-stage-rabbitmq` broker in place using its
-   supported instance type in `config.stage.yaml`. Schedule the change for
-   maintenance or reboot that broker to apply it. Wait for `RUNNING` and
-   run `python ../scripts/preflight_check.py --check broker` in the
-   infrastructure virtualenv. The deploy job checks the stage secret's AMQPS
-   endpoint against this broker before applying.
-2. Leave `ATN_STAGE_WRITABLE` unset for the first deployment. Web and worker
-   mount the dedicated stage EFS at `/var/addons` and initially use
-   `/tmp/storage` as their application storage root. VersionCheck uses read-only
-   credentials. The deployment sets the desired count to one task per service.
-   Application Auto Scaling can adjust capacity between deployments.
-   The 16 cron schedules stay disabled.
-3. From the stage task network, run `manage ro_healthcheck --json` with the
-   deployed worker image. Verify the stage database schema, cache and search
-   aliases, broker/vhost and mounted EFS before enabling writes. Rows copied
-   from the legacy database can refer to files absent from stage storage.
-4. Set the environment variable `ATN_STAGE_WRITABLE=true` and rerun **only
-   the deploy job** for the current stage publication. Use `gh run rerun
-   <run-id> --job <deploy-job-id>` to keep its image digest. Web and worker
-   can now write to stage. VersionCheck stays read-only. The variable persists
-   for subsequent releases.
-5. Once the new image is running, record the current and pending version IDs
-   of `atn/stage/fxa`, then promote the verified stage-client version and
-   recycle the stage tasks. Check the anonymous redirect and registered
-   callback. A tester with a Mozilla Accounts staging account completes
-   login and logout in their browser. To undo the credential switch, restore
-   the recorded current version and recycle the tasks.
-6. Correct the Scheduler role's cluster condition before enabling any jobs.
-   From the reviewed stage checkout, set `ATN_STAGE_IMAGE_DIGEST` to the
-   published digest and `ATN_STAGE_WRITABLE` to the environment's mode.
-   Preview and apply only the policy with operator credentials. The CI deploy
-   role can update the stage schedules and pass their role. IAM policy editing
-   is an operator operation.
+`Pulumi.stage.yaml` enables writes for web, search, worker and cron in the
+normal stage release. VersionCheck uses the read-only MySQL credential.
+Writable tasks create the application directories on dedicated stage EFS
+at `/var/addons` during startup. Historical database rows can reference
+packages absent from stage EFS.
 
-   ```bash
-   stack=thunderbird/thunderbird-addons/stage
-   policy='urn:pulumi:stage::thunderbird-addons::aws:iam/policy:Policy::thunderbird-addons-stage-scheduler-policy'
-   pulumi preview --stack "$stack" --target "$policy"
-   pulumi up --stack "$stack" --target "$policy"
-   ```
+Stage sign-in uses the staging Mozilla Accounts client and provider URLs in
+the version of `atn/stage/fxa` pinned in `settings_local_stage.py`. Update
+that version ID when rotating the stage client.
+
+Add-on search uses `addons_tbstage`. Per-add-on statistics return empty
+series on stage and skip indexing. Site-wide reports read MySQL.
+
+After deployment, sign in with a Mozilla Accounts staging user, save a profile
+edit, and upload a stage-owned add-on. Verify worker validation, publication,
+search and the downloaded package hash.
+
+### Enabling scheduled jobs
+
+The 16 schedules are disabled. Before enabling jobs, correct the Scheduler
+role's cluster condition. From the reviewed stage checkout, set
+`ATN_STAGE_IMAGE_DIGEST` to the published digest. Preview and apply the
+policy with operator credentials.
+
+```bash
+stack=thunderbird/thunderbird-addons/stage
+policy='urn:pulumi:stage::thunderbird-addons::aws:iam/policy:Policy::thunderbird-addons-stage-scheduler-policy'
+pulumi preview --stack "$stack" --target "$policy"
+pulumi up --stack "$stack" --target "$policy"
+```
 
 ## Scheduled Tasks
 

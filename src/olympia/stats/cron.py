@@ -1,5 +1,6 @@
 import datetime
 
+from django.conf import settings
 from django.core.management import call_command
 from django.db.models import Max
 
@@ -40,7 +41,8 @@ def update_global_totals(date=None):
 
 
 def index_latest_stats(index=None):
-    if not waffle.switch_is_active('local-statistics-processing'):
+    if (not settings.ENABLE_ADDON_STATS_INDEX or
+            not waffle.switch_is_active('local-statistics-processing')):
         return False
 
     def fmt(d):

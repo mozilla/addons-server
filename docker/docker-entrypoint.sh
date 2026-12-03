@@ -56,8 +56,18 @@ export DJANGO_SETTINGS_MODULE
 # Working directory
 cd /data/olympia
 
+prepare_stage_storage() {
+    if [[ $DJANGO_SETTINGS_MODULE == settings_local_stage && ${BOOTSTRAP_SAFE:-true} == false ]]; then
+        local root=${NETAPP_STORAGE_ROOT:?Writable stage tasks require NETAPP_STORAGE_ROOT}
+        mkdir -p -- "$root"/{files/temp,guarded-addons,git-storage,cache} \
+            "$root/shared_storage/tmp/packager" \
+            "$root/shared_storage/uploads"/{addon_icons,collection_icons,previews,version-previews,userpics,reviewer_attachment}
+    fi
+}
+
 # Function to run Django management commands
 run_manage() {
+    prepare_stage_storage
     log_info "Running management command: $*"
     exec python3 manage.py "$@"
 }
@@ -91,6 +101,7 @@ start_caddy() {
 }
 
 start_web() {
+    prepare_stage_storage
     python3 manage.py update_product_details || log_warn "Failed to update product details"
     start_uvicorn olympia.asgi:application --h11-max-incomplete-event-size 32768 "$@"
 }
@@ -101,6 +112,7 @@ start_versioncheck() {
 
 # Function to start Celery worker
 start_worker() {
+    prepare_stage_storage
     log_info "Starting Celery worker..."
     log_info "Concurrency: ${CELERY_CONCURRENCY}, Queues: ${CELERY_QUEUES}, Loglevel: ${CELERY_LOGLEVEL}"
 

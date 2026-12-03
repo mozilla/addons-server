@@ -67,6 +67,8 @@ def get_series(model, extra_field=None, source=None, **filters):
     application faceting) by passing `extra_field=apps`. `apps` should be in
     the query result.
     """
+    if not settings.ENABLE_ADDON_STATS_INDEX:
+        return
     extra = () if extra_field is None else (extra_field,)
     # Put a slice on it so we get more than 10 (the default), but limit to 365.
     qs = (model.search().order_by('-date').filter(**filters)

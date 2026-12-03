@@ -23,6 +23,13 @@ from olympia.stats.models import (
 from olympia.users.models import UserProfile
 
 
+def test_disabled_addon_stats_index_returns_empty_series(settings):
+    settings.ENABLE_ADDON_STATS_INDEX = False
+    with mock.patch.object(DownloadCount, 'search') as search:
+        assert list(views.get_series(DownloadCount, addon=1)) == []
+        search.assert_not_called()
+
+
 class StatsTest(TestCase):
     fixtures = ['stats/test_views.json', 'stats/test_models.json']
 

@@ -136,7 +136,6 @@ jobs:
     env:
       PULUMI_STACK: thunderbird/thunderbird-addons/stage
       ATN_STAGE_IMAGE_DIGEST: ${{ needs.publish.outputs.image_digest }}
-      ATN_STAGE_WRITABLE: ${{ vars.ATN_STAGE_WRITABLE || 'false' }}
       PREVIEW_ONLY: ${{ inputs.preview_only == true || vars.ATN_STAGE_PREVIEW_ONLY == 'true' }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -227,3 +226,12 @@ jobs:
           done
           curl --fail --silent --show-error "https://addons-stage.thunderbird.net/__version__?commit=$GITHUB_SHA" |
             jq -es --arg commit "$GITHUB_SHA" '.[0].commit == $commit'
+          curl --fail --silent --show-error --output /dev/null --write-out '%{redirect_url}' \
+            https://addons-stage.thunderbird.net/api/v3/accounts/login/start/ |
+            python -c '
+          import sys
+          from urllib.parse import parse_qs, urlsplit
+          url = urlsplit(sys.stdin.read())
+          assert (url.scheme, url.hostname) == ("https", "oauth.stage.mozaws.net"), "Unexpected stage login provider"
+          assert parse_qs(url.query).get("redirect_uri") == ["https://addons-stage.thunderbird.net/api/v3/accounts/authenticate/"], "Unexpected stage login callback"
+          '

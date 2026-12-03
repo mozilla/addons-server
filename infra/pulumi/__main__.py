@@ -14,7 +14,7 @@ Architecture:
     - EFS for add-on storage (dedicated)
     - (Future) RDS MySQL, OpenSearch
 
-Stage deploys use ATN_STAGE_IMAGE_DIGEST and ATN_STAGE_WRITABLE.
+Stage deploys use ATN_STAGE_IMAGE_DIGEST and the stack's writable setting.
 See README.md for the stage preview and release procedure.
 The AWS region is pinned in Pulumi.stage.yaml (required by
 pulumi-aws 6.65.0 to avoid a provider diff bug, pulumi/pulumi-aws#5652).
@@ -48,10 +48,7 @@ def main():
     image_digest = os.environ.get("ATN_STAGE_IMAGE_DIGEST", "")
     if not re.fullmatch(r"sha256:[0-9a-f]{64}", image_digest):
         raise ValueError("ATN_STAGE_IMAGE_DIGEST must be a sha256 image digest")
-    write_mode = os.environ.get("ATN_STAGE_WRITABLE", "false")
-    if write_mode not in {"true", "false"}:
-        raise ValueError("ATN_STAGE_WRITABLE must be true or false")
-    writable = write_mode == "true"
+    writable = pulumi.Config().require_bool("writable")
 
     # Create a ThunderbirdPulumiProject to aggregate resources
     # This loads config.{stack}.yaml automatically
@@ -704,7 +701,6 @@ def main():
     node = memcached.cache_nodes[0]
     memcached_endpoint = pulumi.Output.format("{}:{}", node.address, node.port)
     cache_environment = {"name": "MEMCACHE_LOCATION", "value": memcached_endpoint}
-    pulumi.export("memcached_endpoint", memcached_endpoint)
 
     def configure_django_cache(args):
         # tb_pulumi serializes container definitions with json.dumps. Add the

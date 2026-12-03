@@ -35,7 +35,7 @@ def get_modules(with_stats=True):
         # The 'default' in ES_INDEXES is actually named 'addons'
         settings.ES_INDEXES['default']: addons_indexer,
     }
-    if with_stats:
+    if with_stats and settings.ENABLE_ADDON_STATS_INDEX:
         rval[settings.ES_INDEXES['stats']] = stats_search
 
     return rval

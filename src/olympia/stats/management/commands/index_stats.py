@@ -1,5 +1,6 @@
 from datetime import timedelta
 
+from django.conf import settings
 from django.core.management.base import BaseCommand
 from django.db.models import Max, Min
 
@@ -118,6 +119,9 @@ class Command(BaseCommand):
             help='Optional index name to use.')
 
     def handle(self, *args, **kw):
+        if not settings.ENABLE_ADDON_STATS_INDEX:
+            self.stdout.write('Add-on statistics indexing is disabled.')
+            return
         addons, dates, index = kw['addons'], kw['date'], kw['index']
         workflow = group(
             gather_index_stats_tasks(index=index, addons=addons, dates=dates)
