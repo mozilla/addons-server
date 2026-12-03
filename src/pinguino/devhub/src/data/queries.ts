@@ -53,6 +53,7 @@ import { queryClient } from './query-client';
 import type { AddonVisibility } from './statuses';
 import type {
   ActivityPage,
+  Addon,
   AddonAuthorAdd,
   AddonAuthorRole,
   AddonCreate,
@@ -457,6 +458,41 @@ export function authorsQuery(
     }),
     queryClient,
   );
+}
+
+// The add-on API serves any public add-on to anyone, so whether you may manage
+// it comes from the authors endpoint, which 403s for non-authors. Add-ons in
+// the dashboard lists are already known to be yours.
+export function addonAccessQuery(
+  host: ReactiveControllerHost,
+  getSlug: () => string,
+) {
+  const addon = addonQuery(host, getSlug);
+  const needsCheck = () => {
+    const known = addon().data;
+    return Boolean(known) && !addonFromLists(getSlug(), known?.uuid);
+  };
+  const authors = createQueryController(
+    host,
+    () => ({
+      queryKey: authorsKey(getSlug()),
+      queryFn: () => fetchAuthors(getSlug()),
+      enabled: needsCheck(),
+      retry: retryServerErrors,
+    }),
+    queryClient,
+  );
+  return (): { pending: true } | { error: number } | { addon: Addon } => {
+    const a = addon();
+    if (a.isPending) return { pending: true };
+    if (!a.data) return { error: errorStatus(a.error) };
+    if (needsCheck()) {
+      const au = authors();
+      if (au.isError) return { error: errorStatus(au.error) };
+      if (au.isPending) return { pending: true };
+    }
+    return { addon: a.data };
+  };
 }
 
 // Authors invited but not yet confirmed, shown in their own group.

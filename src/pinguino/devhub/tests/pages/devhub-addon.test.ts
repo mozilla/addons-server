@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { ErrorPage } from '../../src/components/error-page';
 import type { DevhubAddon } from '../../src/pages/addon/templates/devhub-addon';
 import '../../src/pages/addon/templates/devhub-addon';
 import type { Addon } from '../../src/data';
@@ -28,11 +29,14 @@ beforeEach(() => {
   stubRequests(addonPageRequests('ad-blocker'));
 });
 
+const AUTHORS_OK = { ok: true, status: 200, json: async () => [] };
+
 // The page fetches authors and categories too; report only add-on requests.
-function mockDetail(response: object) {
+function mockDetail(response: object, authors: object = AUTHORS_OK) {
   const calls = { detail: [] as string[], list: [] as string[] };
   const fetchMock = vi.fn(async (url: string) => {
     const href = String(url);
+    if (/\/authors\//.test(href)) return authors;
     if (/\/addons\/addon\/\?/.test(href)) calls.list.push(href);
     else if (/\/addons\/addon\/[^/]+\/\?/.test(href)) calls.detail.push(href);
     return response;
@@ -40,6 +44,9 @@ function mockDetail(response: object) {
   vi.stubGlobal('fetch', fetchMock);
   return calls;
 }
+
+const errorCode = (el: DevhubAddon) =>
+  (el.shadowRoot?.querySelector('error-page') as ErrorPage | null)?.code;
 
 describe('devhub-addon', () => {
   it('defaults to the listing editor tab and renders the shell', async () => {
@@ -169,14 +176,39 @@ describe('devhub-addon', () => {
     expect(calls.list).toEqual([]);
   });
 
-  it('shows a not-found message when the API has no such add-on either', async () => {
+  it('shows the 404 page when the API has no such add-on either', async () => {
     mockDetail({ ok: false, status: 404, json: async () => ({}) });
     seedAddons([addon]);
 
     const el = await mount<DevhubAddon>('devhub-addon', { slug: 'unknown' });
     await vi.waitFor(async () => {
       await settle(el);
-      expect(el.shadowRoot?.textContent).toContain("couldn't find that add-on");
+      expect(errorCode(el)).toBe(404);
+    });
+    expect(el.shadowRoot?.querySelector('addon-manage-header')).toBeNull();
+  });
+
+  it("shows the 403 page for someone else's add-on the API can't hide", async () => {
+    mockDetail(
+      {
+        ok: true,
+        status: 200,
+        json: async () => ({
+          slug: 'not-mine',
+          name: { 'en-US': 'Not Mine' },
+          type: 'extension',
+          status: 'public',
+          channels: ['listed'],
+        }),
+      },
+      { ok: false, status: 403, json: async () => ({}) },
+    );
+    seedAddons([addon]);
+
+    const el = await mount<DevhubAddon>('devhub-addon', { slug: 'not-mine' });
+    await vi.waitFor(async () => {
+      await settle(el);
+      expect(errorCode(el)).toBe(403);
     });
     expect(el.shadowRoot?.querySelector('addon-manage-header')).toBeNull();
   });

@@ -6,11 +6,12 @@ import '../../../components/addon-listing';
 import '../../../components/addon-manage-header';
 import '../../../components/addon-version/addon-version';
 import '../../../components/coming-soon';
+import '../../../components/error-page';
 import {
   SECTION,
   type SectionId,
 } from '../../../components/addon-listing/sections';
-import { type Addon, addonQuery } from '../../../data';
+import { type Addon, addonAccessQuery } from '../../../data';
 import { setPageTitle } from '../../../page-title';
 
 // Each tab is its own URL under <base>/addon/:slug/<tab>, so a tab is linkable
@@ -35,10 +36,11 @@ export class DevhubAddon extends LitElement {
   // 1-based page for the paginated tabs (versions, activity).
   @property({ type: Number }) page = 1;
 
-  #addon = addonQuery(this, () => this.slug);
+  #access = addonAccessQuery(this, () => this.slug);
 
   updated() {
-    setPageTitle(this.#pageTitle, this.#addon().data?.name);
+    const access = this.#access();
+    if ('addon' in access) setPageTitle(this.#pageTitle, access.addon.name);
   }
 
   get #pageTitle(): string {
@@ -59,8 +61,11 @@ export class DevhubAddon extends LitElement {
   }
 
   static styles = css`
+    /* See addon-routes. */
     :host {
-      display: block;
+      display: flex;
+      flex-direction: column;
+      flex: 1;
     }
     moz-segmented-control {
       margin-block: var(--space-large) var(--space-xlarge);
@@ -117,17 +122,14 @@ export class DevhubAddon extends LitElement {
   }
 
   render() {
-    const result = this.#addon();
-    if (result.isPending) {
+    const access = this.#access();
+    if ('pending' in access) {
       return html`<p class="stub">Loading…</p>`;
     }
-    const a = result.data;
-    if (!a) {
-      return html`
-        <p><a href="${BASE}/">&larr; Back to dashboard</a></p>
-        <p class="stub">We couldn't find that add-on.</p>
-      `;
+    if ('error' in access) {
+      return html`<error-page .code=${access.error}></error-page>`;
     }
+    const a = access.addon;
 
     return html`
       <addon-manage-header .addon=${a}></addon-manage-header>
