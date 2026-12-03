@@ -144,6 +144,9 @@ class BurstIPBaseAPIThrottle(ThrottleOnlyUnsafeMethodsMixin, GranularIPRateThrot
     rate = '30/minute'
 
 
+# Base, fairly generous throttles for our APIs. Meant for unsafe verbs only
+# (WAF should take care of high-level rate-limiting for read requests).
+# If changing this, remember to check view(set)s using it.
 base_api_throttles = (
     BurstUserBaseAPIThrottle,
     BurstIPBaseAPIThrottle,
@@ -185,6 +188,7 @@ class HourlyIPAddonSubmissionThrottle(
     rate = '50/hour'
 
 
+# Throttles for add-on/version submission specifically.
 addon_submission_throttles = (
     BurstUserAddonSubmissionThrottle,
     HourlyUserAddonSubmissionThrottle,

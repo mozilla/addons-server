@@ -273,6 +273,10 @@ class AddonViewSet(
     serializer_class = AddonSerializer
     serializer_class_for_developers = DeveloperAddonSerializer
     lookup_value_regex = r'[^/]+'  # Allow '.' for email-like guids.
+    # throttle_classes get overridden in get_throttles() below for POST and
+    # PUT, and all base_api_throttles only apply to unsafe verbs, so these are
+    # only meant for PATCH and DELETE requests, though we may rate-limit
+    # requests through the WAF.
     throttle_classes = base_api_throttles
     filter_backends = [OrderingAliasFilter, AddonTypeFilter]
     ordering_fields = (
@@ -576,6 +580,10 @@ class AddonVersionViewSet(
         JWTKeyAuthentication,
         SessionIDAuthentication,
     ]
+    # throttle_classes get overridden in get_throttles() below for POST and
+    # PUT, and all base_api_throttles only apply to unsafe verbs, so these are
+    # only meant for PATCH and DELETE requests, though we may rate-limit
+    # requests through the WAF.
     throttle_classes = base_api_throttles
 
     lookup_value_regex = r'[^/]+'  # Allow '.' for version number lookups.
