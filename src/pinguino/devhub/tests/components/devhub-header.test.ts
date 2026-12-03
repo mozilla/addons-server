@@ -241,7 +241,7 @@ describe('devhub-header', () => {
       expect(labels(panel)).toEqual([
         'Ad Blocker',
         'Dark Mode',
-        'Submit a New Add-on',
+        'Submit a New Extension',
         'Submit a New Theme',
       ]);
       const [extension, theme] = [

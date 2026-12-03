@@ -378,7 +378,7 @@ export class DevhubHeader extends LitElement {
           label: 'Create New Add-on',
           items: [
             {
-              label: 'Submit a New Add-on',
+              label: 'Submit a New Extension',
               href: `${BASE}/addon/submit/agreement`,
             },
             {
