@@ -448,6 +448,7 @@ class AddonViewSet(
         else:
             # otherwise we create a new add-on
             self.action = 'create'
+            # Recheck permissions due to the action change.
             self.check_permissions(request)
             return self.create(request, *args, **kwargs)
 
