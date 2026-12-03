@@ -1931,6 +1931,47 @@ class TestGetVersion(TestCase):
         assert version == new_version
         assert latest == True
 
+    def test_latest_compatible_version_only_loads_the_matching_version(self):
+        older = version_factory(
+            addon=self.addon, application=self.app.id,
+            min_app_version='91.0', max_app_version='91.0',
+            file_kw={'status': amo.STATUS_PUBLIC, 'strict_compatibility': True})
+        version_factory(
+            addon=self.addon, application=self.app.id,
+            min_app_version='128.0', max_app_version='128.0',
+            file_kw={'status': amo.STATUS_PUBLIC, 'binary_components': True})
+        request = Mock(META={'HTTP_USER_AGENT': 'Thunderbird/91.0'})
+        with patch.object(Version, 'transformer',
+                          wraps=Version.transformer) as transform:
+            version, latest = self.addon.latest_compatible_version(request, self.app)
+        assert version == older
+        assert not latest
+        transform.assert_called_once_with([older])
+
+    def test_latest_compatible_version_requires_files_and_all_must_be_public(self):
+        # A regular public file is compatible by default, even with no
+        # declared Thunderbird range.
+        expected = version_factory(
+            addon=self.addon, application=amo.FIREFOX.id,
+            file_kw={'status': amo.STATUS_PUBLIC})
+        mixed = version_factory(
+            addon=self.addon, file_kw={'status': amo.STATUS_PUBLIC})
+        File.objects.create(version=mixed, status=amo.STATUS_DISABLED,
+                            platform=amo.PLATFORM_LINUX.id)
+        version_factory(addon=self.addon, file_kw=False)
+        version, _ = self.addon.latest_compatible_version(None, self.app)
+        assert version == expected
+
+    def test_latest_compatible_version_falls_back_to_current(self):
+        addon = addon_factory(
+            version_kw={'application': self.app.id, 'min_app_version': '91.0',
+                        'max_app_version': '91.0'},
+            file_kw={'status': amo.STATUS_PUBLIC, 'strict_compatibility': True})
+        request = Mock(META={'HTTP_USER_AGENT': 'Thunderbird/128.0'})
+        assert addon.latest_compatible_version(request, self.app) == (
+            addon.current_version, True)
+
+
 class TestAddonGetURLPath(TestCase):
 
     def test_get_url_path(self):

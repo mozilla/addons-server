@@ -884,7 +884,7 @@ class Addon(OnChangeMixin, ModelBase):
 
         Defaults to the current version
         """
-        if app is not THUNDERBIRD:
+        if app is not THUNDERBIRD or not self.is_public():
             return self.current_version, True
 
         app_version = product_details.thunderbird_versions['LATEST_THUNDERBIRD_VERSION']
@@ -896,21 +896,25 @@ class Addon(OnChangeMixin, ModelBase):
             if version_match is not None:
                 app_version_int = version_int(version_match.group(1))
 
-        for v in self.versions.all():
-            if not v.is_public() or not v.all_files:
-                continue
-
-            compat = v.compatible_apps.get(app)
-            within_version_range = False
-
-            # Check if we're within compat versions
-            if compat is not None:
-                within_version_range = compat.min.version_int <= app_version_int and compat.max.version_int >= app_version_int
-
-            # Is this version compatible?
-            if v.is_compatible_by_default or within_version_range:
-                return v, v == self.current_version
-
+        # Select the winner before Version.transformer loads its files and
+        # application ranges. Every file must be public, including on a
+        # version with files for multiple platforms.
+        files = File.objects.filter(version_id=models.OuterRef('pk'))
+        versions = self.versions.annotate(
+            has_file=models.Exists(files),
+            has_nonpublic_file=models.Exists(
+                files.exclude(status=amo.STATUS_PUBLIC)),
+            requires_app_range=models.Exists(files.filter(
+                Q(binary_components=True) | Q(strict_compatibility=True))),
+        ).filter(has_file=True, has_nonpublic_file=False)
+        compatible = Q(requires_app_range=False)
+        if self.type not in amo.NO_COMPAT:
+            compatible |= Q(apps__application=app.id,
+                            apps__min__version_int__lte=app_version_int,
+                            apps__max__version_int__gte=app_version_int)
+        version = versions.filter(compatible).first()
+        if version is not None:
+            return version, version.pk == self._current_version_id
 
         return self.current_version, True
 
