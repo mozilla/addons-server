@@ -23,6 +23,25 @@ function serveLocalePrefixed(): Plugin {
   };
 }
 
+// The same icon the Django pages link with static('img/favicon.ico'), served
+// from the static prefix the app's own assets already use.
+function favicon(): Plugin {
+  return {
+    name: 'pinguino-favicon',
+    transformIndexHtml: () => [
+      {
+        tag: 'link',
+        attrs: {
+          rel: 'icon',
+          type: 'image/x-icon',
+          href: `${STATIC_URL_PREFIX}img/favicon.ico`,
+        },
+        injectTo: 'head',
+      },
+    ],
+  };
+}
+
 export default defineConfig(({ mode }) => {
   // Under `make up` the browser reaches Vite through nginx (Vite's port isn't
   // published), so the HMR socket must target that proxied port. The compose
@@ -32,7 +51,7 @@ export default defineConfig(({ mode }) => {
 
   return {
     base: ASSET_BASE,
-    plugins: [serveLocalePrefixed()],
+    plugins: [serveLocalePrefixed(), favicon()],
     server: {
       host: true,
       port: 5273,
