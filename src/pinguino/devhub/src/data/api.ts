@@ -29,6 +29,7 @@ import type {
   EulaPolicyEdit,
   FileUpload,
   Localized,
+  PromotedCategory,
   SiteStatus,
   Update,
   Version,
@@ -82,6 +83,7 @@ interface ApiAddon {
   latest_unlisted_version?: Version | null;
   latest_enterprise_version?: Version | null;
   channels: AddonDistribution[];
+  promoted?: { category: string }[];
   submit_notification_warning?: Partial<
     Record<AddonDistribution, string | null>
   >;
@@ -159,6 +161,9 @@ export function formatDate(iso: string | null | undefined): string {
   return `${month} ${date.getUTCDate()} ${date.getUTCFullYear()}`;
 }
 
+const isBadged = (category: string): category is PromotedCategory =>
+  category === 'line' || category === 'recommended';
+
 export function mapAddon(a: ApiAddon): Addon {
   const preview = a.previews?.[0];
 
@@ -172,6 +177,7 @@ export function mapAddon(a: ApiAddon): Addon {
     visibility: resolveVisibility(a.is_disabled ?? false),
     canChangeVisibility: canChangeVisibility(a.status),
     channels: a.channels,
+    promoted: a.promoted?.map((p) => p.category).filter(isBadged),
     iconUrl: a.icon_url,
     previewUrl: preview?.image_url ?? preview?.thumbnail_url,
     screenshots: a.previews?.map((p) => ({

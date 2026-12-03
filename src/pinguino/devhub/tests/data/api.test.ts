@@ -103,6 +103,21 @@ describe('mapAddon', () => {
     expect(byMozilla.canChangeVisibility).toBe(false);
   });
 
+  it('keeps only the badged promoted groups', () => {
+    const addon = mapAddon({
+      slug: 'a',
+      name: { 'en-US': 'A' },
+      type: 'extension',
+      channels: ['listed'],
+      promoted: [
+        { category: 'notable' },
+        { category: 'line' },
+        { category: 'recommended' },
+      ],
+    });
+    expect(addon.promoted).toEqual(['line', 'recommended']);
+  });
+
   it('decodes HTML entities in the plain-text fields (name, summary)', () => {
     const addon = mapAddon({
       slug: 'x',

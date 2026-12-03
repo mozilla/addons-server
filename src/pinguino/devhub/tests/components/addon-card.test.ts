@@ -153,4 +153,20 @@ describe('addon-card', () => {
       'https://cdn/preview.png',
     );
   });
+  it('badges a live promoted add-on', async () => {
+    const root = await card({ promoted: ['line', 'recommended'] });
+    expect(
+      [...root.querySelectorAll('promoted-badge')].map((b) =>
+        b.getAttribute('category'),
+      ),
+    ).toEqual(['line', 'recommended']);
+  });
+
+  it.each([
+    { status: ADDON_STATUS.nominated },
+    { visibility: 'invisible' as const },
+  ])('hides the promoted badge unless live: %o', async (state) => {
+    const root = await card({ promoted: ['recommended'], ...state });
+    expect(root.querySelector('promoted-badge')).toBeNull();
+  });
 });

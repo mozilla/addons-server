@@ -3,6 +3,7 @@ import { customElement, property } from 'lit/decorators.js';
 import { BASE } from '../base';
 import { type Addon, resolveListingState, type Version } from '../data';
 import '../foundations/badges';
+import { promotedBadges } from '../foundations/badges/promoted-badge';
 import './addon-actions-menu';
 
 // Host only (strip scheme/path) for the compact homepage link in the stats row.
@@ -44,8 +45,9 @@ export class AddonManageHeader extends LitElement {
     }
     .title {
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
-      gap: var(--space-xlarge);
+      gap: var(--space-small) var(--space-xlarge);
       margin-bottom: var(--space-xsmall);
     }
     h1 {
@@ -75,10 +77,14 @@ export class AddonManageHeader extends LitElement {
       gap: var(--space-xxsmall);
     }
     .actions {
-      flex: none;
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
       gap: var(--space-medium);
+    }
+    promoted-badge::part(badge) {
+      min-block-size: 32px;
+      padding-inline: var(--space-medium);
     }
   `;
 
@@ -144,6 +150,7 @@ export class AddonManageHeader extends LitElement {
               <listing-status-badge type=${state.badge}>
                 ${state.label}
               </listing-status-badge>
+              ${promotedBadges(a)}
               <addon-actions-menu .addon=${a}></addon-actions-menu>
             </div>
           </div>

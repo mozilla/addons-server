@@ -49,6 +49,9 @@ export interface AddonScreenshot {
   caption?: string;
 }
 
+// The promoted groups AMO badges on the listing; the others aren't shown to users.
+export type PromotedCategory = 'line' | 'recommended';
+
 export interface Addon {
   slug: string;
   name: string;
@@ -62,6 +65,7 @@ export interface Addon {
   // disabled or deleted it, which `visibility` alone can't distinguish.
   canChangeVisibility: boolean;
   channels?: AddonDistribution[];
+  promoted?: PromotedCategory[];
   // Extension logo (icon_url) and theme preview (previews[].image_url) from the
   // API; the card falls back to an icon / gradient bar when either is absent.
   iconUrl?: string;

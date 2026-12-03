@@ -2,6 +2,7 @@ import type { MozPanelList } from '@mozilla/lit-web-components';
 import { describe, expect, it, vi } from 'vitest';
 import type { DistributionBadge } from '../../../src/foundations/badges/distribution-badge';
 import type { ListingStatusBadge } from '../../../src/foundations/badges/listing-status-badge';
+import type { PromotedBadge } from '../../../src/foundations/badges/promoted-badge';
 import type { VisibilityBadge } from '../../../src/foundations/badges/visibility-badge';
 import '../../../src/foundations/badges';
 import { mount } from '../../helpers/fixture';
@@ -77,6 +78,18 @@ describe('distribution-badge', () => {
       const el = await mount<DistributionBadge>('distribution-badge', {
         distribution,
       });
+      expect(label(el.shadowRoot as ShadowRoot)).toBe(expected);
+    }
+  });
+});
+
+describe('promoted-badge', () => {
+  it('maps each badged group to its label', async () => {
+    for (const [category, expected] of [
+      ['line', 'By Firefox'],
+      ['recommended', 'Recommended'],
+    ] as const) {
+      const el = await mount<PromotedBadge>('promoted-badge', { category });
       expect(label(el.shadowRoot as ShadowRoot)).toBe(expected);
     }
   });
