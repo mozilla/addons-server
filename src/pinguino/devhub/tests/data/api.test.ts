@@ -396,10 +396,11 @@ describe('endpoints', () => {
     expect(page).toEqual({ items: [DEFAULT_VERSION], total: 58 });
   });
 
-  it('fetchProfile maps the id, name, picture url and site status', async () => {
+  it('fetchProfile maps the id, name, email, picture url and site status', async () => {
     mockJson({
       id: 99,
       name: 'Kate',
+      email: 'kate@example.com',
       picture_url: 'https://cdn/a.png',
       site_status: {
         read_only: true,
@@ -410,6 +411,7 @@ describe('endpoints', () => {
     expect(await fetchProfile()).toEqual({
       id: '99',
       name: 'Kate',
+      email: 'kate@example.com',
       pictureUrl: 'https://cdn/a.png',
       siteStatus: {
         readOnly: true,

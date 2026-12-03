@@ -12,6 +12,7 @@ export interface SiteStatus {
 export interface Developer {
   id: string;
   name: string;
+  email?: string;
   pictureUrl?: string;
   siteStatus: SiteStatus;
 }
