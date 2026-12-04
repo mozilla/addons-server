@@ -1080,10 +1080,6 @@ class ContentActionBlockAddon(BlockMixin, ContentActionDisableAddon):
         )
 
     def process_action(self, *, release_hold=False, extra_details=None):
-        if not self.decision.reviewer_user:
-            # For now this action should only be used automatically by scanners and
-            # monitoring tasks, not cinder webhook
-            raise NotImplementedError
         self.prevent_auto_approval()
         self.restrict_authors()
         versions = list(self.versions_block_will_affect)
