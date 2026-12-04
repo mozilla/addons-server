@@ -142,9 +142,49 @@ class TestBackfillSourceBuilderResults(TestCase):
         'olympia.scanners.management.commands.'
         'backfill_source_builder_results._call_webhook'
     )
+    def test_force_replays_results_with_empty_build_info(self, _call_webhook_mock):
+        _call_webhook_mock.return_value = {'message': 'Task created'}
+        sr = self._make_stuck_result(
+            results={
+                'version': '1.12.0',
+                'buildInfo': {
+                    'error': None,
+                    'conclusion': None,
+                    'buildScript': None,
+                    'workflowUrl': None,
+                },
+                'annotations': {},
+                'matchedRules': [],
+            }
+        )
+
+        self._run('--force')
+
+        assert _call_webhook_mock.call_count == 1
+        sr.reload()
+        assert sr.results == {'message': 'Task created'}
+
+    @mock.patch(
+        'olympia.scanners.management.commands.'
+        'backfill_source_builder_results._call_webhook'
+    )
     def test_ignores_non_matching_rows(self, _call_webhook_mock):
         # Different message.
         self._make_stuck_result(results={'message': 'something else'})
+        # Build that ran.
+        self._make_stuck_result(
+            results={
+                'version': '1.12.0',
+                'buildInfo': {
+                    'error': None,
+                    'conclusion': 'success',
+                    'buildScript': 'build.sh',
+                    'workflowUrl': 'https://example.org/run/1',
+                },
+                'annotations': {},
+                'matchedRules': [],
+            }
+        )
         # Different event.
         other_event = ScannerWebhookEvent.objects.create(
             webhook=self.webhook, event=WEBHOOK_DURING_VALIDATION
