@@ -1,6 +1,7 @@
 import functools
 
 from django.contrib import admin
+from django.core.exceptions import ValidationError
 from django.core.paginator import Paginator
 from django.db.models import Count
 from django.http import (
@@ -401,9 +402,28 @@ class CinderPolicyAdmin(AMOModelAdmin):
     def has_delete_permission(self, request, obj=None):
         return False
 
+    def changelist_view(self, request, extra_context=None):
+        response = super().changelist_view(request, extra_context=extra_context)
+        context_data = getattr(response, 'context_data', None)
+        if context_data and 'cl' in context_data:
+            context_data['invalid_policies'] = [
+                (policy, error)
+                for policy in context_data['cl'].queryset
+                if (error := self.enforcement_actions_error(policy))
+            ]
+        return response
+
+    def enforcement_actions_error(self, obj):
+        try:
+            obj.clean()
+        except ValidationError as ve:
+            return ve.message
+        return None
+
     @admin.display(description='Enforcement actions')
     def pretty_enforcement_actions(self, obj):
-        return ', '.join(
+        err = self.enforcement_actions_error(obj)
+        values = ', '.join(
             [
                 DECISION_ACTIONS.from_api_value(action).label
                 if action in DECISION_ACTIONS.api_values
@@ -411,6 +431,11 @@ class CinderPolicyAdmin(AMOModelAdmin):
                 for action in obj.enforcement_actions or []
             ]
         )
+        if err:
+            return format_html(
+                '<span style="color: red;" title="{}">🚫 {}</span>', err, values
+            )
+        return values
 
     @admin.display(ordering='reviewactionreason__name')
     def linked_review_reasons(self, obj):

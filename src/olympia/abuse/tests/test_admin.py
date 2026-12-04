@@ -607,14 +607,16 @@ class TestCinderPolicyAdmin(TestCase):
         )
         CinderPolicy.objects.create(name='Ipsum', uuid=uuid.uuid4())
 
-        with self.assertNumQueries(6):
+        with self.assertNumQueries(7):
             # - 2 savepoints (tests)
             # - 2 current user & groups
             # - 1 count cinder policies
             # - 1 cinder policies
+            # - 1 cinder policies again, for the invalid policies banner
             response = self.client.get(self.list_url)
         assert response.status_code == 200
         doc = pq(response.content)
+        assert not doc('ul.messagelist')
         assert len(doc('#result_list tbody tr')) == CinderPolicy.objects.count()
         assert doc('#result_list td.field-name').text() == 'Foo Ipsum Lorem Bar Zab'
         assert (
@@ -637,6 +639,40 @@ class TestCinderPolicyAdmin(TestCase):
         self.login(permission=None)
         response = self.client.get(self.list_url)
         assert response.status_code == 403
+
+    def test_list_invalid_policies_banner(self):
+        self.login()
+        valid = CinderPolicy.objects.create(
+            name='Valid',
+            uuid=uuid.uuid4(),
+            status_in_cinder=CinderPolicy.POLICY_STATUSES.PUBLISHED,
+            enforcement_actions=['amo-disable-addon'],
+        )
+        invalid = CinderPolicy.objects.create(
+            name='Invalid',
+            uuid=uuid.uuid4(),
+            status_in_cinder=CinderPolicy.POLICY_STATUSES.PUBLISHED,
+            enforcement_actions=[],
+        )
+
+        response = self.client.get(self.list_url)
+        assert response.status_code == 200
+        doc = pq(response.content)
+        assert doc('h2').text().startswith('1 policy in this list')
+        errors = doc('ul.messagelist li.error')
+        links = errors('a')
+        assert len(links) == 1
+        assert links.text() == invalid.name
+        assert links[0].attrib['href'] == reverse(
+            'admin:abuse_cinderpolicy_change', args=(invalid.pk,)
+        )
+        assert 'No primary enforcement action' in errors.text()
+        assert valid.name not in errors.text()
+
+        # The banner is derived from the filtered queryset.
+        invalid.update(status_in_cinder=CinderPolicy.POLICY_STATUSES.ARCHIVED)
+        response = self.client.get(self.list_url)
+        assert not pq(response.content)('ul.messagelist')
 
     def test_list(self):
         self.login()

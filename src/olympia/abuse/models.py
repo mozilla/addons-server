@@ -3,7 +3,7 @@ from itertools import chain
 from string import Formatter
 
 from django.conf import settings
-from django.core.exceptions import ImproperlyConfigured
+from django.core.exceptions import ImproperlyConfigured, ValidationError
 from django.db import models
 from django.db.models import Exists, OuterRef, Q
 from django.db.transaction import atomic
@@ -47,7 +47,7 @@ from .cinder import (
     CinderUnauthenticatedReporter,
     CinderUser,
 )
-from .utils import split_enforcement_actions
+from .utils import filter_enforcement_actions, split_enforcement_actions
 
 
 log = olympia.core.logger.getLogger('z.abuse')
@@ -979,6 +979,47 @@ class CinderPolicy(ModelBase):
 
     def get_text_formatter_pairs(self):
         return [(text, key) for text, key, _, _ in Formatter().parse(self.text)]
+
+    def clean(self):
+        super().clean()
+        self.clean_enforcement_actions()
+
+    def clean_enforcement_actions(self):
+        """Attempts to validate this policy would be processed by the webhook
+        correctly. Raises if the policy is invalid."""
+        found = False
+        found_addon = False
+        actions = self.split_enforcement_actions
+        for entity in (Addon, UserProfile, Collection, Rating):
+            entity_primary = filter_enforcement_actions(actions.primary, entity)
+            if len(entity_primary) == 0:
+                continue
+            # check each entity type there is at most one primary enforcment action
+            if len(entity_primary) > 1:
+                raise ValidationError(
+                    f'More than one primary enforcement action for {entity.__name__}'
+                )
+            if entity == Addon:
+                found_addon = True
+            found = True
+
+        # check at least one entity type matches
+        if (
+            not found
+            and self.status_in_cinder == self.POLICY_STATUSES.PUBLISHED
+            and not self.children.exists()
+        ):
+            raise ValidationError(
+                'No primary enforcement action found for any entity type'
+            )
+        # check follow-up enforcment actions are paired with addon primary actions only
+        if (
+            not found_addon
+            and len(filter_enforcement_actions(actions.followup, Addon)) > 0
+        ):
+            raise ValidationError(
+                'Follow-up enforcement actions exist without a primary Addon action'
+            )
 
 
 class ContentDecisionManager(ManagerBase):
