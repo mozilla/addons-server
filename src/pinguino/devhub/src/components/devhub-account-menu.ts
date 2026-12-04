@@ -1,12 +1,20 @@
-import { css, html, LitElement } from 'lit';
+import type { IconName } from '@mozilla/lit-web-components';
+import { css, html, LitElement, nothing } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
 import { BASE, LOCALE } from '../base';
 import type { Developer } from '../data';
 import { logout } from '../data';
 import { panelPointer } from '../foundations/panel';
+import { setTheme, ThemeController, type ThemePreference } from '../theme';
 
 // The user's AMO profile page lives on the frontend so prefix the locale.
 const profileUrl = (id: string) => `/${LOCALE}/firefox/user/${id}/`;
+
+const THEMES: { value: ThemePreference; label: string; icon: IconName }[] = [
+  { value: 'light', label: 'Light', icon: 'sun' },
+  { value: 'dark', label: 'Dark', icon: 'moon' },
+  { value: 'auto', label: 'Auto', icon: 'local-host' },
+];
 
 // An account avatar plus dropdown menu, show for logged-in developers.
 @customElement('devhub-account-menu')
@@ -39,10 +47,60 @@ export class DevhubAccountMenu extends LitElement {
         font-weight: 600;
         background: light-dark(rgba(21, 20, 26, 0.1), rgba(251, 251, 254, 0.16));
       }
+      #account-menu {
+        box-sizing: border-box;
+        inline-size: 313px;
+        padding: var(--space-xlarge);
+        --panel-border-radius: var(--border-radius-large);
+        --panel-separator-padding-block: var(--space-xsmall);
+        --panel-menuitem-padding-inline: 0;
+      }
+      #account-menu::part(list) {
+        gap: var(--space-medium);
+      }
+      .section {
+        display: flex;
+        flex-direction: column;
+        align-items: start;
+        gap: var(--space-large);
+      }
+      .identity {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-small);
+        max-inline-size: 100%;
+      }
+      .name,
+      .email {
+        margin: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .name {
+        font-size: var(--font-size-heading-medium);
+        font-weight: var(--font-weight-heading);
+      }
+      .email {
+        color: var(--text-color-deemphasized);
+      }
+      .theme-label {
+        margin: 0;
+      }
+      .theme moz-segmented-control {
+        align-self: stretch;
+      }
     `,
   ];
 
   @property({ attribute: false }) profile!: Developer;
+
+  #theme = new ThemeController(this);
+
+  #selectTheme = (e: Event) => {
+    const { value } = (e as CustomEvent<{ value: ThemePreference }>).detail;
+    setTheme(value);
+  };
 
   // Log out by ending the session server-side, then reload so everything is rebuilt as
   // signed-out. Reload even if the request fails - the session may already be gone.
@@ -72,12 +130,43 @@ export class DevhubAccountMenu extends LitElement {
               >`
         }
       </moz-button>
-      <moz-panel-list id="account-menu" label="${profile.name || 'Account'}">
-        <moz-panel-item class="profile" href="${profileUrl(profile.id)}"
-          >${profile.name || 'Profile'}</moz-panel-item
-        >
-        <moz-panel-item class="api-keys" href="${BASE}/addon/api/key"
-          >Manage API Keys</moz-panel-item
+      <moz-panel-list
+        id="account-menu"
+        type="slot"
+        label="${profile.name || 'Account'}"
+      >
+        <div class="section profile">
+          <div class="identity">
+            <p class="name">${profile.name}</p>
+            ${profile.email ? html`<p class="email">${profile.email}</p>` : nothing}
+          </div>
+          <moz-button href="${profileUrl(profile.id)}">View profile</moz-button>
+        </div>
+        <hr />
+        <div class="section theme">
+          <p class="theme-label">Theme</p>
+          <moz-segmented-control
+            label="Theme"
+            fill
+            size="small"
+            value=${this.#theme.value}
+            @moz-segmented-control:change=${this.#selectTheme}
+          >
+            ${THEMES.map(
+              (t) => html`<moz-segmented-control-item
+                value=${t.value}
+                label=${t.label}
+                icon-start=${t.icon}
+              ></moz-segmented-control-item>`,
+            )}
+          </moz-segmented-control>
+        </div>
+        <hr />
+        <moz-panel-item
+          class="api-keys"
+          icon-start="passkey"
+          href="${BASE}/addon/api/key"
+          >Manage API keys</moz-panel-item
         >
         <moz-panel-item class="logout" @click=${this.#logout}
           >Log out</moz-panel-item
