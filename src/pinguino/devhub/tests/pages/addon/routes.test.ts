@@ -185,4 +185,37 @@ describe('version-routes', () => {
       expect(el.shadowRoot?.querySelector('error-page')).not.toBeNull();
     });
   });
+
+  it("shows the 403 page for someone else's public add-on", async () => {
+    stubRequests({
+      '/api/v5/addons/addon/not-mine/': {
+        slug: 'not-mine',
+        name: { 'en-US': 'Not Mine' },
+        type: 'extension',
+        status: 'public',
+        channels: ['listed'],
+      },
+    });
+    const guard = globalThis.fetch;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) =>
+        String(input).includes('/not-mine/authors/')
+          ? Response.json({}, { status: 403 })
+          : guard(input, init),
+      ),
+    );
+    seedAddons([]);
+    const el = await mount<LitElement & { slug: string }>('version-routes', {
+      slug: 'not-mine',
+    });
+
+    await vi.waitFor(async () => {
+      await settle(el);
+      const page = el.shadowRoot?.querySelector('error-page') as {
+        code?: number;
+      } | null;
+      expect(page?.code).toBe(403);
+    });
+  });
 });

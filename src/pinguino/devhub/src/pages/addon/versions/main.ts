@@ -1,6 +1,6 @@
-import { html, LitElement, nothing } from 'lit';
+import { css, html, LitElement, nothing } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
-import { addonQuery } from '../../../data';
+import { addonAccessQuery } from '../../../data';
 import { createRoutes } from '../../../utils/helper';
 
 import '../../../components/addon-version/version-detail';
@@ -11,7 +11,21 @@ import './submit/main';
 class VersionRoutes extends LitElement {
   @property() slug = '';
 
-  #addon = addonQuery(this, () => this.slug);
+  // See addon-routes.
+  static styles = css`
+    :host {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+    }
+  `;
+
+  #access = addonAccessQuery(this, () => this.slug);
+
+  get #addon() {
+    const access = this.#access();
+    return 'addon' in access ? access.addon : undefined;
+  }
 
   private _routes = createRoutes(this, [
     {
@@ -23,16 +37,18 @@ class VersionRoutes extends LitElement {
       path: ':versionId',
       render: ({ versionId }) =>
         html`<version-detail
-          .addon=${this.#addon().data}
+          .addon=${this.#addon}
           .versionId=${Number(versionId)}
         ></version-detail>`,
     },
   ]);
 
   render() {
-    const addon = this.#addon();
-    if (addon.isPending) return nothing;
-    if (!addon.data) return html`<error-page></error-page>`;
+    const access = this.#access();
+    if ('pending' in access) return nothing;
+    if ('error' in access) {
+      return html`<error-page .code=${access.error}></error-page>`;
+    }
     return this._routes.outlet();
   }
 }

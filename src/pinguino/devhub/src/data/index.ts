@@ -14,6 +14,7 @@ export {
   acceptAgreement,
   activityInfiniteQuery,
   activityQuery,
+  addonAccessQuery,
   addonFromUpload,
   addonOwnershipQuery,
   addonQuery,
