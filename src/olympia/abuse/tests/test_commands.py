@@ -11,9 +11,22 @@ import responses
 from olympia import amo
 from olympia.amo.tests import TestCase, addon_factory, user_factory, version_factory
 from olympia.constants.abuse import DECISION_ACTIONS
+from olympia.constants.scanners import YARA
 from olympia.reviewers.models import NeedsHumanReview
+from olympia.scanners.models import ScannerRule
+from olympia.users.models import (
+    RESTRICTION_TYPES,
+    EmailUserRestriction,
+    IPNetworkUserRestriction,
+)
 
-from ..models import AbuseReport, CinderJob, CinderQueueMove, ContentDecision
+from ..models import (
+    AbuseReport,
+    CinderJob,
+    CinderQueueMove,
+    ContentDecision,
+    ContentDecisionRestriction,
+)
 
 
 @pytest.mark.django_db
@@ -384,3 +397,160 @@ class TestAutoResolveReports(TestCase):
         assert not NeedsHumanReview.objects.filter(
             version__addon=addon1, is_active=True
         ).exists()
+
+
+class TestBackfillContentDecisionRestrictions(TestCase):
+    def setUp(self):
+        self.rule = ScannerRule.objects.create(scanner=YARA, name='Some yara rule')
+        self.addon = addon_factory(users=[user_factory()])
+        self.version = version_factory(addon=self.addon)
+        self.action_date = datetime(2026, 6, 1, 12, 0, 0)
+        self.decision = self._decision()
+
+    def _decision(self, action_date=None):
+        action_date = action_date or self.action_date
+        decision = ContentDecision.objects.create(
+            addon=self.addon,
+            action=DECISION_ACTIONS.AMO_BLOCK_ADDON,
+            metadata={
+                'scanner_match_rule': self.rule.pk,
+                'scanner_match_version': self.version.pk,
+            },
+            action_date=action_date,
+        )
+        return decision
+
+    def _get_reason(self, addon=None):
+        addon = addon or self.addon
+        return (
+            f'Automatically added because of a match by rule "{self.rule}" on Addon '
+            f'{addon.pk} Version {self.version.pk}.'
+        )
+
+    def _email_restriction(self, *, created=None, **kwargs):
+        restriction = EmailUserRestriction.objects.create(
+            **{
+                'restriction_type': RESTRICTION_TYPES.ADDON_SUBMISSION,
+                'reason': self._get_reason(),
+                **kwargs,
+            }
+        )
+        restriction.update(created=created or self.action_date)
+        return restriction
+
+    def _ip_restriction(self, *, created=None, **kwargs):
+        restriction = IPNetworkUserRestriction.objects.create(
+            **{
+                'restriction_type': RESTRICTION_TYPES.ADDON_SUBMISSION,
+                'reason': self._get_reason(),
+                **kwargs,
+            }
+        )
+        restriction.update(created=created or self.action_date)
+        return restriction
+
+    def test_backfill(self):
+        email_restriction = self._email_restriction(email_pattern='author@example.com')
+        # A second author restricted by the same decision shares the same reason.
+        email_restriction2 = self._email_restriction(
+            email_pattern='other-author@example.com'
+        )
+        ip_restriction = self._ip_restriction(network='1.2.3.4/32')
+
+        call_command('backfill_contentdecisionrestrictions')
+
+        assert set(
+            self.decision.restrictions.values_list('user_restriction', 'ip_restriction')
+        ) == {
+            (email_restriction.pk, None),
+            (email_restriction2.pk, None),
+            (None, ip_restriction.pk),
+        }
+
+    def test_backfill_only_links_relevant_restrictions(self):
+        in_window = self._email_restriction(
+            email_pattern='in@example.com',
+            created=self.action_date + timedelta(minutes=1),
+        )
+        # Same reason but created well before the action (i.e. a restriction that
+        # already existed) or well after it - not created by this decision.
+        self._email_restriction(
+            email_pattern='before@example.com',
+            created=self.action_date - timedelta(hours=1),
+        )
+        self._email_restriction(
+            email_pattern='after@example.com',
+            created=self.action_date + timedelta(hours=1),
+        )
+        # Different addon/version/rule -> different reason -> not linked.
+        self._email_restriction(
+            email_pattern='someone@example.com',
+            reason=self._get_reason(addon=addon_factory()),
+        )
+        # Right reason but approval restriction type (not created by block action).
+        self._email_restriction(
+            email_pattern='approval@example.com',
+            restriction_type=RESTRICTION_TYPES.ADDON_APPROVAL,
+        )
+
+        call_command('backfill_contentdecisionrestrictions')
+
+        assert list(
+            self.decision.restrictions.values_list('user_restriction', flat=True)
+        ) == [in_window.pk]
+
+    def test_backfill_skips_decisions_already_backfilled(self):
+        email_restriction = self._email_restriction(email_pattern='author@example.com')
+        ContentDecisionRestriction.objects.create(
+            decision=self.decision, user_restriction=email_restriction
+        )
+
+        call_command('backfill_contentdecisionrestrictions')
+
+        # Not re-created: still exactly one link.
+        assert self.decision.restrictions.count() == 1
+
+    def test_backfill_ignores(self):
+        self._email_restriction(email_pattern='author@example.com')
+        # Before the 2026-01-01 cut-off.
+        self.decision.update(action_date=datetime(2025, 6, 1))
+
+        call_command('backfill_contentdecisionrestrictions')
+        assert not self.decision.restrictions.exists()
+
+        # Right date but not a block action.
+        self.decision.update(
+            action_date=self.action_date,
+            action=DECISION_ACTIONS.AMO_DISABLE_ADDON,
+        )
+        call_command('backfill_contentdecisionrestrictions')
+        assert not self.decision.restrictions.exists()
+
+        # A block decision not caused by a scanner match has no metadata to
+        # reconstruct the restriction reason from.
+        self.decision.update(action=DECISION_ACTIONS.AMO_BLOCK_ADDON, metadata={})
+
+        call_command('backfill_contentdecisionrestrictions')
+        assert not self.decision.restrictions.exists()
+
+        # The rule referenced in the metadata does not exist, so we can't reconstruct
+        # the reason: the decision is skipped rather than crashing.
+        self.decision.update(
+            metadata={
+                'scanner_match_rule': 123456,
+                'scanner_match_version': self.version.pk,
+            }
+        )
+
+        call_command('backfill_contentdecisionrestrictions')
+        assert not self.decision.restrictions.exists()
+
+        self.decision.update(
+            metadata={
+                'scanner_match_rule': self.rule.pk,
+                'scanner_match_version': self.version.pk,
+            }
+        )
+
+        call_command('backfill_contentdecisionrestrictions')
+        assert self.decision.restrictions.exists()

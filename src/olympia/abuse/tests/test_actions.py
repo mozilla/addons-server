@@ -79,6 +79,7 @@ from ..models import (
     CinderPolicy,
     ContentDecision,
     ContentDecisionFollowupAction,
+    ContentDecisionRestriction,
 )
 
 
@@ -2348,13 +2349,76 @@ class TestContentActionBlockAddon(TestContentActionDisableAddon):
         self.decision.metadata['scanner_match_version'] = self.version.pk
         self.decision.metadata['scanner_match_rule'] = rule.pk
         super().test_execute_action()
-        assert EmailUserRestriction.objects.filter(
+        user_restriction = EmailUserRestriction.objects.get(
             email_pattern=self.author.email,
             restriction_type=RESTRICTION_TYPES.ADDON_SUBMISSION,
-        ).exists()
-        assert IPNetworkUserRestriction.objects.filter(
+        )
+        ip_restriction = IPNetworkUserRestriction.objects.get(
             network=f'{self.author.last_login_ip}/32'
+        )
+        # The restrictions we added should be linked to the decision so that
+        # they can be removed if the decision is reversed.
+        assert set(
+            ContentDecisionRestriction.objects.filter(
+                decision=self.decision
+            ).values_list('user_restriction', 'ip_restriction')
+        ) == {(user_restriction.pk, None), (None, ip_restriction.pk)}
+
+    def test_execute_action_restrict_already_restricted(self):
+        # Restrictions that already existed are not re-created and are not
+        # linked to the decision, so that reversing it later doesn't remove
+        # restrictions it didn't add.
+        rule = ScannerRule.objects.create(scanner=YARA, name='Some yara rule')
+        self.decision.metadata['scanner_match_version'] = self.version.pk
+        self.decision.metadata['scanner_match_rule'] = rule.pk
+        EmailUserRestriction.objects.create(
+            email_pattern=self.author.email,
+            restriction_type=RESTRICTION_TYPES.ADDON_SUBMISSION,
+        )
+        IPNetworkUserRestriction.objects.create(
+            network=f'{self.author.last_login_ip}/32',
+            restriction_type=RESTRICTION_TYPES.ADDON_SUBMISSION,
+        )
+        super().test_execute_action()
+        assert not ContentDecisionRestriction.objects.filter(
+            decision=self.decision
         ).exists()
+
+    def test_reverse_action_removes_author_restrictions(self):
+        rule = ScannerRule.objects.create(scanner=YARA, name='Some yara rule')
+        self.decision.metadata['scanner_match_version'] = self.version.pk
+        self.decision.metadata['scanner_match_rule'] = rule.pk
+        self.decision.update(action=self.default_decision_action)
+        self.ActionClass(self.decision).process_action()
+        user_restriction = EmailUserRestriction.objects.get(
+            email_pattern=self.author.email,
+            restriction_type=RESTRICTION_TYPES.ADDON_SUBMISSION,
+        )
+        ip_restriction = IPNetworkUserRestriction.objects.get(
+            network=f'{self.author.last_login_ip}/32'
+        )
+        assert (
+            ContentDecisionRestriction.objects.filter(decision=self.decision).count()
+            == 2
+        )
+        # A restriction belonging to another decision shouldn't be touched.
+        other_restriction = EmailUserRestriction.objects.create(
+            email_pattern='someone-else@example.com',
+            restriction_type=RESTRICTION_TYPES.ADDON_SUBMISSION,
+        )
+
+        new_decision = ContentDecision.objects.create(
+            addon=self.addon, action=DECISION_ACTIONS.AMO_APPROVE
+        )
+        self.ActionClass.reverse_action(
+            reversed_decision=self.decision, new_decision=new_decision
+        )
+
+        assert not EmailUserRestriction.objects.filter(pk=user_restriction.pk).exists()
+        assert not IPNetworkUserRestriction.objects.filter(
+            pk=ip_restriction.pk
+        ).exists()
+        assert EmailUserRestriction.objects.filter(pk=other_restriction.pk).exists()
 
     def test_execute_action_cant_restrict_incorrect_metadata_rule(self):
         self.decision.metadata['scanner_match_version'] = self.version.pk

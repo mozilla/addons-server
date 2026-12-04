@@ -39,6 +39,7 @@ from olympia.scanners.actions import (
     _disable_and_block,
     _flag_for_human_review,
     _no_action,
+    _restrict_future_approvals_or_submissions,
 )
 from olympia.scanners.models import (
     ScannerResult,
@@ -799,6 +800,54 @@ class TestActions(TestCase):
         # We shouldn't re-flag either.
         assert not version.needshumanreview_set.filter(is_active=True).exists()
         assert not version.due_date
+
+    def test_restrict_future_approvals_or_submissions_returns_only_new_restrictions(
+        self,
+    ):
+        user1 = user_factory(last_login_ip='5.6.7.8')
+        user3 = user_factory(last_login_ip='')
+        # user1 and their IP are already restricted, so they shouldn't be
+        # returned as newly created; user3 and the upload IP should be.
+        EmailUserRestriction.objects.create(
+            email_pattern=user1.email,
+            restriction_type=RESTRICTION_TYPES.ADDON_SUBMISSION,
+        )
+        IPNetworkUserRestriction.objects.create(
+            network='5.6.7.8/32', restriction_type=RESTRICTION_TYPES.ADDON_SUBMISSION
+        )
+        addon = addon_factory(users=[user1])
+        FileUpload.objects.create(
+            addon=addon,
+            user=user3,
+            version=addon.current_version.version,
+            ip_address='1.2.3.4',
+            source=amo.UPLOAD_SOURCE_DEVHUB,
+            channel=amo.CHANNEL_LISTED,
+        )
+        version = addon.current_version
+
+        user_restrictions, ip_restrictions = _restrict_future_approvals_or_submissions(
+            version=version,
+            rule=None,
+            restriction_type=RESTRICTION_TYPES.ADDON_SUBMISSION,
+        )
+
+        # Only the restrictions that didn't exist before are returned.
+        assert [restriction.email_pattern for restriction in user_restrictions] == [
+            EmailUserRestriction.normalize_email(user3.email)
+        ]
+        assert [str(restriction.network) for restriction in ip_restrictions] == [
+            '1.2.3.4/32'
+        ]
+
+        # Calling again creates (and so returns) nothing new.
+        user_restrictions, ip_restrictions = _restrict_future_approvals_or_submissions(
+            version=version,
+            rule=None,
+            restriction_type=RESTRICTION_TYPES.ADDON_SUBMISSION,
+        )
+        assert user_restrictions == []
+        assert ip_restrictions == []
 
     def test_delay_auto_approval_indefinitely_and_restrict_future_approvals(self):
         user1 = user_factory(last_login_ip='5.6.7.8')
