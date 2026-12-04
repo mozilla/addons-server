@@ -1,6 +1,7 @@
 import uuid
 
 from django.core.management.base import BaseCommand
+from django.db.models import Q
 from django.urls import reverse
 
 import olympia.core.logger
@@ -27,7 +28,8 @@ class Command(BaseCommand):
     on_source_code_uploaded event whose recorded response is `{"message": "Task
     created"}`, which indicates that the tasks have been submitted to the
     service but the build didn't start or the service didn't send the results
-    back to AMO.
+    back to AMO, or whose `buildInfo` only contains `null` values, which older
+    versions of the service returned when the build didn't run.
 
     This command does not create new scanner results, it simply calls the
     source-builder service again.
@@ -48,9 +50,15 @@ class Command(BaseCommand):
         event_name = WEBHOOK_EVENTS[WEBHOOK_ON_SOURCE_CODE_UPLOADED]
 
         qs = ScannerResult.objects.filter(
+            Q(results__message='Task created')
+            | Q(
+                results__buildInfo__error=None,
+                results__buildInfo__conclusion=None,
+                results__buildInfo__buildScript=None,
+                results__buildInfo__workflowUrl=None,
+            ),
             scanner=WEBHOOK,
             webhook_event__event=WEBHOOK_ON_SOURCE_CODE_UPLOADED,
-            results__message='Task created',
         ).select_related('webhook_event__webhook', 'version__addon', 'activity_log')
 
         total = qs.count()
