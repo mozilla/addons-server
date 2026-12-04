@@ -119,6 +119,14 @@ async function typeReply(el: VersionDetail, root: ShadowRoot, text: string) {
 }
 
 describe('version-detail', () => {
+  it('populates the version header', async () => {
+    const { root } = await mountDetail(version);
+    const header = root.querySelector('version-manage-header');
+    expect(header?.addon.slug).toBe('ad-blocker');
+    expect(header?.version?.version).toBe('3.2.1');
+    expect(root.querySelector('addon-manage-header')).toBeNull();
+  });
+
   it('renders the version details', async () => {
     const updates = [1, 2, 3, 4, 5].map((n) => ({
       ...update,
