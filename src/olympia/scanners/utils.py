@@ -1,7 +1,10 @@
 import jsonschema
 
+from olympia.constants.scanners import ACTIONS_BY_KEY
+
 
 SCANNER_RESULTS_SCHEMA = {
+    '$schema': 'https://json-schema.org/draft/2020-12/schema',
     'type': 'object',
     'required': ['version', 'matchedRules'],
     'properties': {
@@ -14,6 +17,13 @@ SCANNER_RESULTS_SCHEMA = {
             'type': 'object',
             'additionalProperties': {
                 'type': 'array',
+                # First entry may hold the rule config.
+                'prefixItems': [
+                    {
+                        'type': 'object',
+                        'properties': {'action': {'enum': list(ACTIONS_BY_KEY)}},
+                    }
+                ],
                 'items': {'type': 'object'},
             },
         },

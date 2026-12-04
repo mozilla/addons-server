@@ -200,8 +200,11 @@ def maybe_call_webhooks_on_version_scanned(scanner_result):
 
 
 def maybe_run_actions_for_webhook_result(scanner_result):
-    """Queue the scanner actions for a webhook result that has just been
-    completed, if its event runs actions on results."""
+    """Update the rule actions from a webhook result that has just been
+    completed, then queue the scanner actions if its event runs actions on
+    results."""
+    scanner_result.update_rule_actions()
+
     if (
         scanner_result.webhook_event.event
         in WEBHOOK_EVENTS_SHOULD_RUN_ACTIONS_ON_RESULTS

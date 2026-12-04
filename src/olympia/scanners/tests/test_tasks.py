@@ -4,6 +4,8 @@ from datetime import datetime
 from unittest import mock
 
 from django.conf import settings
+from django.contrib.admin.models import CHANGE, LogEntry
+from django.contrib.contenttypes.models import ContentType
 from django.core.files import File as DjangoFile
 from django.test.utils import override_settings
 from django.urls import reverse
@@ -26,8 +28,10 @@ from olympia.constants.scanners import (
     ABORTED,
     ABORTING,
     COMPLETED,
+    FLAG_FOR_HUMAN_REVIEW,
     NARC,
     NEW,
+    NO_ACTION,
     RUNNING,
     SCANNER_RESULTS_MISSING_RULE_NAME,
     SCHEDULED,
@@ -260,6 +264,51 @@ class TestMaybeRunActionsForWebhookResult(TestCase):
         )
 
         delay_mock.assert_not_called()
+
+    def test_updates_rule_actions(self, delay_mock):
+        # 'some-rule' doesn't exist yet, it gets created by the first result.
+        inactive_rule = ScannerRule.objects.create(
+            name='inactive-rule', scanner=WEBHOOK, is_active=False
+        )
+
+        for annotations, expected in (
+            (
+                [{'action': 'flag_for_human_review'}, {'file': 'foo.js'}],
+                FLAG_FOR_HUMAN_REVIEW,
+            ),
+            # Only the first entry can hold the action.
+            ([{'file': 'foo.js'}, {'action': 'no_action'}], FLAG_FOR_HUMAN_REVIEW),
+            ([], FLAG_FOR_HUMAN_REVIEW),
+            ([{'action': 'no_action'}], NO_ACTION),
+        ):
+            maybe_run_actions_for_webhook_result(
+                self._create_result(
+                    results={
+                        'matchedRules': ['some-rule', 'inactive-rule'],
+                        'annotations': {
+                            'some-rule': annotations,
+                            'inactive-rule': annotations,
+                        },
+                    }
+                )
+            )
+            rule = ScannerRule.objects.get(name='some-rule', scanner=WEBHOOK)
+            assert rule.action == expected
+            assert inactive_rule.reload().action == expected
+
+        logs = LogEntry.objects.filter(
+            content_type=ContentType.objects.get_for_model(ScannerRule)
+        )
+        assert {log.user for log in logs} == {self.event.webhook.service_account}
+        assert {log.action_flag for log in logs} == {CHANGE}
+        # Nothing logged when the action is missing or unchanged.
+        msg = 'Changed action from "{}" to "{}".'
+        assert sorted((log.object_repr, log.change_message) for log in logs) == [
+            ('inactive-rule', msg.format('Flag for human review', 'No action')),
+            ('inactive-rule', msg.format('No action', 'Flag for human review')),
+            ('some-rule', msg.format('Flag for human review', 'No action')),
+            ('some-rule', msg.format('No action', 'Flag for human review')),
+        ]
 
 
 class TestCallWebhooksOnListingChanged(TestCase):
