@@ -276,14 +276,21 @@ class PersonasFilter(BaseFilter):
     def filter_rating(self):
         return self.base_queryset.order_by('-bayesian_rating')
 
+
+def static_theme_categories(app):
+    categories = Category.objects.filter(type=amo.ADDON_STATICTHEME)
+    if app == amo.ANDROID:
+        return categories.filter(application=amo.ANDROID.id)
+    return categories.exclude(application=amo.ANDROID.id)
+
+
 @non_atomic_requests
 def staticthemes(request, category=None):
     TYPE = amo.ADDON_STATICTHEME
 
-    categories = Category.objects.filter(type=TYPE)
+    categories = static_theme_categories(request.APP)
     if category is not None:
-        q = Category.objects.filter(type=TYPE)
-        category = get_object_or_404(q, slug=category)
+        category = get_object_or_404(categories, slug=category)
 
     sort = request.GET.get('sort')
     if not sort and category and category.count > 4:
@@ -309,7 +316,7 @@ def staticthemes(request, category=None):
 def personas_listing(request, category_slug=None):
     # Common pieces used by browse and search.
     TYPE = amo.ADDON_STATICTHEME
-    qs = Category.objects.filter(type=TYPE)
+    qs = static_theme_categories(request.APP)
     categories = sorted(qs, key=attrgetter('weight', 'name'))
 
     frozen = list(FrozenAddon.objects.values_list('addon', flat=True))
@@ -319,7 +326,7 @@ def personas_listing(request, category_slug=None):
     cat = None
     if category_slug is not None:
         try:
-            cat = Category.objects.filter(slug=category_slug, type=TYPE)[0]
+            cat = qs.filter(slug=category_slug)[0]
         except IndexError:
             # Maybe it's a Complete Theme?
             try:

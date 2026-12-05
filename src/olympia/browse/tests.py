@@ -586,6 +586,20 @@ class TestFeaturedLocale(TestCase):
         res = self.client.get(url.replace('en-US', 'es'))
         assert addon in res.context['filter'].all()['featured']
 
+    def test_static_theme_category_with_matching_android_slug(self):
+        thunderbird = Category.objects.create(
+            slug='sports', type=amo.ADDON_STATICTHEME,
+            application=amo.THUNDERBIRD.id)
+        android = Category.objects.create(
+            slug='sports', type=amo.ADDON_STATICTHEME,
+            application=amo.ANDROID.id)
+
+        response = self.client.get('/en-US/thunderbird/static-themes/sports/')
+
+        assert response.status_code == 200
+        assert response.context['category'] == thunderbird
+        assert android not in response.context['categories']
+
     def test_homepage(self):
         url = reverse('home')
         res = self.client.get(url)
