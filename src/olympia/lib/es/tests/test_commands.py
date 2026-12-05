@@ -2,16 +2,142 @@ import threading
 import time
 
 from django.core import management
+from django.core.management.base import CommandError
 from django.db import connection
+from django.test import SimpleTestCase, override_settings
 from django.test.testcases import TransactionTestCase
 
 import mock
+import pytest
 import six
 
-from olympia.amo.tests import ESTestCase, addon_factory, create_switch
+from olympia import amo
+from olympia.addons.models import AddonManager, AppSupport
+from olympia.amo.tests import ESTestCase, TestCase, addon_factory, create_switch
 from olympia.amo.urlresolvers import reverse
 from olympia.amo.utils import urlparams
+from olympia.lib.es.management.commands import bootstrap_stage_search
 from olympia.lib.es.utils import is_reindexing_amo, unflag_reindexing_amo
+
+
+STAGE_SEARCH_URL = 'https://vpc-atn-stage-search-example.us-west-2.es.amazonaws.com'
+
+
+@override_settings(ENV='tbstage', STAGE_SEARCH_URL=STAGE_SEARCH_URL,
+                   ES_HOSTS=[STAGE_SEARCH_URL], ES_INDEXES={'default': 'addons_tbstage'},
+                   ENABLE_ADDON_STATS_INDEX=False)
+class TestStageSearchBootstrap(SimpleTestCase):
+    @override_settings(STAGE_SEARCH_URL='https://vpc-amo-tb-example.us-west-2.es.amazonaws.com')
+    def test_rejects_shared_search_domain(self):
+        with mock.patch.object(bootstrap_stage_search, 'get_es') as get_es:
+            with pytest.raises(CommandError, match='dedicated stage search domain'):
+                management.call_command('bootstrap_stage_search')
+        get_es.assert_not_called()
+
+    def test_skips_existing_catalog(self):
+        with mock.patch.object(bootstrap_stage_search, 'get_es') as get_es:
+            es = get_es.return_value
+            es.indices.get_alias.return_value = {'existing': {}}
+            es.count.return_value = {'count': 2}
+
+            management.call_command('bootstrap_stage_search')
+
+        es.count.assert_called_once_with(index='addons_tbstage')
+        es.indices.update_aliases.assert_not_called()
+
+    @mock.patch.object(bootstrap_stage_search, 'create_new_index')
+    @mock.patch.object(bootstrap_stage_search, 'index_addons')
+    @mock.patch.object(bootstrap_stage_search, 'get_es')
+    @mock.patch.object(AddonManager, 'public')
+    def test_publishes_complete_catalog(self, public, get_es, index_addons, create_index):
+        add_ons = public.return_value.filter.return_value.order_by.return_value
+        add_ons.values_list.return_value.distinct.return_value = [7, 8]
+        es = get_es.return_value
+        es.indices.get_alias.return_value = {}
+        es.count.return_value = {'count': 2}
+
+        management.call_command('bootstrap_stage_search')
+
+        index = create_index.call_args[0][0]
+        index_addons.assert_called_once_with([7, 8], index=index)
+        es.indices.refresh.assert_called_once_with(index=index)
+        es.indices.update_aliases.assert_called_once_with(body={'actions': [
+            {'remove': {'index': 'addons_tbstage-bootstrap-*', 'alias': 'addons_tbstage'}},
+            {'add': {'index': index, 'alias': 'addons_tbstage'}},
+        ]})
+
+    @mock.patch.object(bootstrap_stage_search, 'create_new_index')
+    @mock.patch.object(bootstrap_stage_search, 'index_addons')
+    @mock.patch.object(bootstrap_stage_search, 'get_es')
+    @mock.patch.object(AddonManager, 'public')
+    def test_does_not_publish_partial_catalog(self, public, get_es, index_addons, create_index):
+        add_ons = public.return_value.filter.return_value.order_by.return_value
+        add_ons.values_list.return_value.distinct.return_value = [7, 8]
+        es = get_es.return_value
+        es.indices.get_alias.return_value = {}
+        es.indices.exists_alias.return_value = False
+        es.count.return_value = {'count': 1}
+
+        with pytest.raises(CommandError, match='Stage catalog is incomplete'):
+            management.call_command('bootstrap_stage_search')
+
+        index_addons.assert_called_once_with([7, 8], index=create_index.call_args[0][0])
+        es.indices.update_aliases.assert_not_called()
+        es.indices.delete.assert_called_once_with(index=create_index.call_args[0][0], ignore=404)
+
+    @mock.patch.object(bootstrap_stage_search, 'create_new_index')
+    @mock.patch.object(bootstrap_stage_search, 'index_addons')
+    @mock.patch.object(bootstrap_stage_search, 'get_es')
+    @mock.patch.object(AddonManager, 'public')
+    def test_alias_timeout_keeps_published_index(self, public, get_es, index_addons, create_index):
+        add_ons = public.return_value.filter.return_value.order_by.return_value
+        add_ons.values_list.return_value.distinct.return_value = [7]
+        es = get_es.return_value
+        es.indices.get_alias.return_value = {}
+        es.indices.exists_alias.return_value = True
+        es.count.return_value = {'count': 1}
+        es.indices.update_aliases.side_effect = RuntimeError('alias response lost')
+
+        with pytest.raises(RuntimeError, match='alias response lost'):
+            management.call_command('bootstrap_stage_search')
+
+        es.indices.delete.assert_not_called()
+
+
+@override_settings(ENV='tbstage', STAGE_SEARCH_URL=STAGE_SEARCH_URL,
+                   ES_HOSTS=[STAGE_SEARCH_URL], ES_INDEXES={'default': 'addons_tbstage'},
+                   ENABLE_ADDON_STATS_INDEX=False)
+class TestStageCatalogSelection(TestCase):
+    @mock.patch('olympia.addons.tasks.index_addons.delay')
+    @mock.patch.object(bootstrap_stage_search, 'create_new_index')
+    @mock.patch.object(bootstrap_stage_search, 'index_addons')
+    @mock.patch.object(bootstrap_stage_search, 'get_es')
+    def test_rebuild_includes_public_cross_app_themes(self, get_es, index_addons, create_index, queue):
+        theme = addon_factory(type=amo.ADDON_STATICTHEME)
+        addon_factory()
+        addon_factory(type=amo.ADDON_STATICTHEME, status=amo.STATUS_DISABLED)
+        thunderbird = addon_factory(version_kw={'application': amo.THUNDERBIRD.id})
+        assert set(AppSupport.objects.filter(addon=theme).values_list('app', flat=True)) == {
+            amo.FIREFOX.id,
+        }
+        es = get_es.return_value
+        previous = 'addons_tbstage-bootstrap-old'
+        orphan = 'addons_tbstage-bootstrap-orphan'
+        es.indices.get_alias.return_value = {previous: {}}
+        es.indices.get.return_value = {previous: {'aliases': {}}, orphan: {'aliases': {}}}
+        es.count.return_value = {'count': 2}
+
+        management.call_command('bootstrap_stage_search', rebuild=True)
+
+        index = create_index.call_args[0][0]
+        index_addons.assert_called_once_with([theme.pk, thunderbird.pk], index=index)
+        es.indices.update_aliases.assert_called_once_with(body={'actions': [
+            {'remove': {'index': 'addons_tbstage-bootstrap-*', 'alias': 'addons_tbstage'}},
+            {'add': {'index': index, 'alias': 'addons_tbstage'}},
+        ]})
+        assert es.indices.delete.call_args_list == [
+            mock.call(index=orphan, ignore=404), mock.call(index=previous, ignore=404),
+        ]
 
 
 class TestIndexCommand(ESTestCase):

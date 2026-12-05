@@ -19,7 +19,7 @@ Tier 1 checks (implemented here):
 Tier 2 checks (implemented here):
   4. EventBridge state  -- schedules match expected ENABLED/DISABLED
   5. IAM scope          -- task roles only reach atn/stage/*
-  6. SG reachability    -- required ports have CIDR rules from ECS VPC
+  6. SG reachability    -- peered services have CIDR rules from ECS VPC
 
 Proposed usage:
     python preflight_check.py                          # all checks (Tier 1 + 2)
@@ -292,9 +292,6 @@ SECRET_ENDPOINT_CHECKS = {
     "celery_result_backend": {
         "type": "elasticache",
     },
-    "elasticsearch_host": {
-        "type": "opensearch",
-    },
 }
 
 
@@ -336,7 +333,7 @@ def check_secret_endpoints() -> CheckResult:
                 host = data.get(check_spec.get("field", "host"))
             except (json.JSONDecodeError, TypeError):
                 host = parse_host_from_url(raw)
-        elif check_spec["type"] in ("broker", "elasticache", "opensearch"):
+        elif check_spec["type"] in ("broker", "elasticache"):
             host = parse_host_from_url(raw)
             if host is None and raw.startswith("http"):
                 host = parse_host_from_url(raw)
@@ -366,11 +363,6 @@ def check_secret_endpoints() -> CheckResult:
                 resource_desc = (
                     f"ElastiCache {ec['id']} ({ec['engine']}) status={ec['status']}"
                 )
-
-        elif check_spec["type"] == "opensearch":
-            if "es.amazonaws.com" in host:
-                resolved = True
-                resource_desc = f"OpenSearch VPC endpoint {host}"
 
         elif check_spec["type"] == "broker":
             if is_private_ip(host):
@@ -746,8 +738,6 @@ def check_iam_scope() -> CheckResult:
 REQUIRED_PORTS = {
     "rds_mysql": 3306,
     "redis": 6379,
-    "opensearch_https": 443,
-    "opensearch_http": 9200,
 }
 
 EXPECTED_BLOCKED_PORTS = {
@@ -821,25 +811,6 @@ def _get_rds_sg_ids(host: str) -> list[str]:
         return []
 
 
-def _get_opensearch_sg_ids(host: str) -> list[str]:
-    """Find the SG IDs for the OpenSearch domain whose VPC endpoint matches *host*"""
-    if ".es.amazonaws.com" not in host:
-        return []
-    try:
-        for d in client("opensearch").list_domain_names().get("DomainNames", []):
-            detail = client("opensearch").describe_domain(DomainName=d["DomainName"])
-            vpc_endpoint = detail["DomainStatus"].get("Endpoints", {}).get("vpc", "")
-            if host in vpc_endpoint or vpc_endpoint in host:
-                return (
-                    detail["DomainStatus"]
-                    .get("VPCOptions", {})
-                    .get("SecurityGroupIds", [])
-                )
-    except ClientError:
-        pass
-    return []
-
-
 def check_sg_reachability() -> CheckResult:
     """
     For each required service port, verify the destination SG has an inbound
@@ -867,16 +838,6 @@ def check_sg_reachability() -> CheckResult:
             pass
     rds_sgs = _get_rds_sg_ids(rds_host) if rds_host else []
 
-    es_host = None
-    es_raw = get_secret(f"{SECRET_PREFIX}/elasticsearch_host")
-    if es_raw:
-        es_host = parse_host_from_url(es_raw)
-        if not es_host:
-            match = re.search(r"([\w.-]+\.es\.amazonaws\.com)", es_raw)
-            if match:
-                es_host = match.group(1)
-    es_sgs = _get_opensearch_sg_ids(es_host) if es_host else []
-
     redis_raw = get_secret(f"{SECRET_PREFIX}/celery_result_backend")
     redis_host = parse_host_from_url(redis_raw) if redis_raw else None
     redis_sgs: list[str] = []
@@ -896,8 +857,6 @@ def check_sg_reachability() -> CheckResult:
     port_sg_map = {
         "rds_mysql": rds_sgs,
         "redis": redis_sgs,
-        "opensearch_https": es_sgs,
-        "opensearch_http": es_sgs,
     }
 
     for label, port in REQUIRED_PORTS.items():

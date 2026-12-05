@@ -129,7 +129,7 @@ jobs:
       run:
         shell: bash
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 120
     permissions:
       contents: read
       id-token: write
@@ -146,6 +146,7 @@ jobs:
           role-to-assume: ${{ vars.AWS_STAGE_DEPLOY_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
           allowed-account-ids: ${{ env.AWS_ACCOUNT_ID }}
+          role-duration-seconds: 7200
 
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
@@ -168,9 +169,18 @@ jobs:
         run: |
           # Only release resources in the stage stack. It also owns rules in the shared VPC.
           prefix='urn:pulumi:stage::thunderbird-addons::'
-          targets=(
+          prepare_targets=(
             --target "${prefix}**aws:ec2/securityGroup:SecurityGroup::thunderbird-addons-stage-memcached"
             --target "${prefix}**aws:elasticache/cluster:Cluster::thunderbird-addons-stage-memcached"
+            --target "${prefix}**aws:ec2/securityGroup:SecurityGroup::thunderbird-addons-stage-search-domain"
+            --target "${prefix}**aws:elasticsearch/domain:Domain::thunderbird-addons-stage-search-domain"
+            --target "${prefix}**aws:ecs/taskDefinition:TaskDefinition::thunderbird-addons-stage-search-bootstrap"
+          )
+          worker_targets=(
+            --target "${prefix}**aws:ecs/taskDefinition:TaskDefinition::thunderbird-addons-stage-worker-taskdef"
+            --target "${prefix}**aws:ecs/service:Service::thunderbird-addons-stage-worker-service"
+          )
+          release_targets=(
             --target "${prefix}**aws:ecs/taskDefinition:TaskDefinition::thunderbird-addons-stage-*"
             --target "${prefix}**aws:ecs/service:Service::thunderbird-addons-stage-*"
             --target "${prefix}**aws:lb/targetGroup:TargetGroup::thunderbird-addons-stage-search"
@@ -181,26 +191,38 @@ jobs:
             --target "${prefix}**aws:efs/accessPoint:AccessPoint::thunderbird-addons-stage-efs-ap-addons"
             --target "${prefix}**aws:efs/mountTarget:MountTarget::thunderbird-addons-stage-efs-mt-*"
           )
-          plan="$RUNNER_TEMP/stage.plan"
-          preview="$RUNNER_TEMP/stage-preview.json"
-          pulumi preview --stack "$PULUMI_STACK" "${targets[@]}" --refresh --json --save-plan "$plan" > "$preview"
-          jq -r '.steps[] | select(.op != "same") | [.op, .urn] | @tsv' "$preview"
-          # A new revision replaces its old ECS task definition. All other
-          # release resources may be created or updated in place only.
-          jq -e 'all(.steps[];
-            (.op == "same" or .op == "read" or .op == "refresh" or .op == "create" or .op == "update") or
-            ((.urn | contains("aws:ecs/taskDefinition:TaskDefinition::thunderbird-addons-stage-")) and
-             (.op == "replace" or .op == "create-replacement" or .op == "delete-replaced")))' "$preview"
-          if [[ "$PREVIEW_ONLY" == true ]]; then exit 0; fi
+          apply_targets() {
+            local plan="$RUNNER_TEMP/stage.plan"
+            local preview="$RUNNER_TEMP/stage-preview.json"
+            pulumi preview --stack "$PULUMI_STACK" "$@" --refresh --json --save-plan "$plan" > "$preview"
+            jq -r '.steps[] | select(.op != "same") | [.op, .urn] | @tsv' "$preview"
+            # ECS revisions can be replaced. Other resources can only be created or updated.
+            jq -e 'all(.steps[];
+              (.op == "same" or .op == "read" or .op == "refresh" or .op == "create" or .op == "update") or
+              ((.urn | contains("aws:ecs/taskDefinition:TaskDefinition::thunderbird-addons-stage-")) and
+               (.op == "replace" or .op == "create-replacement" or .op == "delete-replaced")))' "$preview"
+            if [[ "$PREVIEW_ONLY" == true ]]; then return; fi
 
-          head=$(git ls-remote --exit-code origin refs/heads/stage | cut -f1)
-          if [[ "$head" != "$GITHUB_SHA" ]]; then
-            echo "::error::A newer stage commit superseded this release."
-            exit 1
+            local head
+            head=$(git ls-remote --exit-code origin refs/heads/stage | cut -f1)
+            if [[ "$head" != "$GITHUB_SHA" ]]; then
+              echo "::error::A newer stage commit superseded this release."
+              exit 1
+            fi
+            pulumi up --stack "$PULUMI_STACK" "$@" --refresh --plan "$plan" --skip-preview --yes
+          }
+
+          if [[ "$PREVIEW_ONLY" == true ]]; then
+            apply_targets "${prepare_targets[@]}" "${release_targets[@]}"
+            exit 0
           fi
           .venv/bin/python ../scripts/preflight_check.py --check broker --json |
             jq -e '.[0] | .message, (.status == "PASS")'
-          pulumi up --stack "$PULUMI_STACK" "${targets[@]}" --refresh --plan "$plan" --skip-preview --yes
+          apply_targets "${prepare_targets[@]}"
+          export -f apply_targets
+          .venv/bin/python ../scripts/prepare_stage_search.py \
+            bash -euo pipefail -c 'apply_targets "$@"' stage-worker "${worker_targets[@]}"
+          apply_targets "${release_targets[@]}"
 
       - name: Verify the running stage release
         if: env.PREVIEW_ONLY != 'true'
@@ -226,6 +248,9 @@ jobs:
           done
           curl --fail --silent --show-error "https://addons-stage.thunderbird.net/__version__?commit=$GITHUB_SHA" |
             jq -es --arg commit "$GITHUB_SHA" '.[0].commit == $commit'
+          curl --fail --silent --show-error --max-time 15 \
+            'https://services-stage.thunderbird.net/api/v4/addons/search/?app=thunderbird&page_size=1' |
+            jq -e '(.results | length) == 1'
           curl --fail --silent --show-error --output /dev/null --write-out '%{redirect_url}' \
             https://addons-stage.thunderbird.net/api/v3/accounts/login/start/ |
             python -c '

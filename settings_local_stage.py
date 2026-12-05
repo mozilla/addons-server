@@ -61,7 +61,6 @@ _recaptcha_secret = get_secret('atn/stage/recaptcha')
 _fxa_secret = get_secret(
     'atn/stage/fxa', version_id='5da423b5-b9f7-4fd7-8715-7147487e4fe6')
 _celery_result_backend_secret = get_secret('atn/stage/celery_result_backend')
-_es_host_secret = get_secret('atn/stage/elasticsearch_host')
 
 
 EMAIL_URL = env.email_url('EMAIL_URL', default=_email_url_secret)
@@ -199,9 +198,13 @@ NOBOT_RECAPTCHA_PUBLIC_KEY = _recaptcha_secret['public']
 NOBOT_RECAPTCHA_PRIVATE_KEY = _recaptcha_secret['private']
 
 ES_TIMEOUT = 60
-# Note: there is no separate stage ES domain; amo-tb is shared.
-ES_HOSTS = [_es_host_secret]
-ES_URLS = ['http://%s' % h for h in ES_HOSTS]
+# Pulumi supplies the private HTTPS endpoint to the ECS tasks.
+STAGE_SEARCH_URL = env('STAGE_SEARCH_URL')
+ES_HOSTS = [STAGE_SEARCH_URL]
+ES_URLS = ES_HOSTS
+ES_VERIFY_CERTS = True
+ES_DEFAULT_NUM_SHARDS = 1
+ES_DEFAULT_NUM_REPLICAS = 0
 ES_INDEXES = dict((k, '%s_%s' % (v, ENV)) for k, v in ES_INDEXES.items())
 ENABLE_ADDON_STATS_INDEX = False
 
@@ -283,8 +286,6 @@ ALLOWED_FXA_CONFIGS = ['default', 'amo']
 # CORS_ENDPOINT_OVERRIDES = cors_endpoint_overrides([...])
 
 VALIDATOR_TIMEOUT = 360
-
-ES_DEFAULT_NUM_SHARDS = 10
 
 READ_ONLY = env.bool("READ_ONLY", default=BOOTSTRAP_SAFE)
 

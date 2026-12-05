@@ -12,7 +12,8 @@ Architecture:
     - ElastiCache Redis for Celery results and Memcached for Django
     - Amazon MQ RabbitMQ for Celery broker
     - EFS for add-on storage (dedicated)
-    - (Future) RDS MySQL, OpenSearch
+    - Private Elasticsearch domain for the stage catalog
+    - (Future) RDS MySQL
 
 Stage deploys use ATN_STAGE_IMAGE_DIGEST and the stack's writable setting.
 See README.md for the stage preview and release procedure.
@@ -702,9 +703,60 @@ def main():
     memcached_endpoint = pulumi.Output.format("{}:{}", node.address, node.port)
     cache_environment = {"name": "MEMCACHE_LOCATION", "value": memcached_endpoint}
 
-    def configure_django_cache(args):
+    search_domain_name = "atn-stage-search"
+    search_sg_name = f"{project.name_prefix}-search-domain"
+    search_sg = aws.ec2.SecurityGroup(
+        search_sg_name,
+        vpc_id=vpc_resource.id,
+        description="HTTPS access to the stage add-on index from ATN tasks",
+        ingress=[
+            {
+                "protocol": "tcp",
+                "from_port": 443,
+                "to_port": 443,
+                "security_groups": [
+                    sg.resources["sg"].id for sg in container_sgs.values()
+                ],
+            }
+        ],
+        tags={**project.common_tags, "Name": search_sg_name},
+    )
+    search_domain = aws.elasticsearch.Domain(
+        search_sg_name,
+        domain_name=search_domain_name,
+        vpc_options={
+            "subnet_ids": [private_subnets[0].id],
+            "security_group_ids": [search_sg.id],
+        },
+        domain_endpoint_options={
+            "enforce_https": True,
+            "tls_security_policy": "Policy-Min-TLS-1-2-2019-07",
+        },
+        # The legacy unsigned client can reach this endpoint only from the task security groups.
+        access_policies=json.dumps(
+            {
+                "Version": "2012-10-17",
+                "Statement": [
+                    {
+                        "Effect": "Allow",
+                        "Principal": "*",
+                        "Action": "es:ESHttp*",
+                        "Resource": f"arn:aws:es:{project.aws_region}:{project.aws_account_id}:domain/{search_domain_name}/*",
+                    }
+                ],
+            }
+        ),
+        tags=project.common_tags,
+        **resources["aws:elasticsearch:Domain"],
+    )
+    search_environment = {
+        "name": "STAGE_SEARCH_URL",
+        "value": pulumi.Output.format("https://{}", search_domain.endpoint),
+    }
+
+    def configure_django_dependencies(args):
         # tb_pulumi serializes container definitions with json.dumps. Add the
-        # resource output after serialization so ECS keeps its dependency on the node.
+        # endpoints after serialization to track their resource dependencies.
         if args.type_ != "aws:ecs/taskDefinition:TaskDefinition":
             return None
         containers = json.loads(args.props["container_definitions"])
@@ -713,7 +765,7 @@ def main():
                 "name": "DJANGO_SETTINGS_MODULE",
                 "value": "settings_local_stage",
             } in container.get("environment", []):
-                container["environment"].append(cache_environment)
+                container["environment"].extend([cache_environment, search_environment])
         return pulumi.ResourceTransformationResult(
             props={
                 **args.props,
@@ -856,7 +908,8 @@ def main():
                     container_security_groups=container_sg_ids,
                     load_balancer_security_groups=lb_sg_ids if not is_internal else [],
                     opts=pulumi.ResourceOptions(
-                        depends_on=depends_on, transformations=[configure_django_cache]
+                        depends_on=depends_on,
+                        transformations=[configure_django_dependencies],
                     ),
                     **service_config,
                 )
@@ -1236,6 +1289,7 @@ def main():
                         },
                         *stage_task_environment(writable),
                         cache_environment,
+                        search_environment,
                     ],
                     "logConfiguration": {
                         "logDriver": "awslogs",
@@ -1280,6 +1334,46 @@ def main():
             opts=pulumi.ResourceOptions(
                 depends_on=efs_mount_targets if efs_mount_targets else None,
             ),
+        )
+
+        # Run index initialization before ECS switches the web and worker services.
+        aws.ecs.TaskDefinition(
+            f"{project.name_prefix}-search-bootstrap",
+            family=f"{project.name_prefix}-search-bootstrap",
+            cpu="512",
+            memory="1024",
+            network_mode="awsvpc",
+            requires_compatibilities=["FARGATE"],
+            execution_role_arn=cron_execution_role.arn,
+            task_role_arn=cron_task_role.arn,
+            container_definitions=pulumi.Output.json_dumps(
+                [
+                    {
+                        "name": "search-bootstrap",
+                        "image": image,
+                        "essential": True,
+                        "command": ["manage", "bootstrap_stage_search"],
+                        "environment": [
+                            {
+                                "name": "DJANGO_SETTINGS_MODULE",
+                                "value": "settings_local_stage",
+                            },
+                            *stage_task_environment(False),
+                            cache_environment,
+                            search_environment,
+                        ],
+                        "logConfiguration": {
+                            "logDriver": "awslogs",
+                            "options": {
+                                "awslogs-group": f"/ecs/{project.name_prefix}-cron",
+                                "awslogs-region": project.aws_region,
+                                "awslogs-stream-prefix": "search-bootstrap",
+                            },
+                        },
+                    }
+                ]
+            ),
+            tags=project.common_tags,
         )
 
         # ---------------------------------------------------------------------

@@ -22,6 +22,8 @@ def get_es(hosts=None, timeout=None, **settings):
     hosts = hosts or getattr(dj_settings, 'ES_HOSTS', DEFAULT_HOSTS)
     timeout = (timeout if timeout is not None else
                getattr(dj_settings, 'ES_TIMEOUT', DEFAULT_TIMEOUT))
+    if getattr(dj_settings, 'ES_VERIFY_CERTS', False):
+        settings.setdefault('verify_certs', True)
 
     if os.environ.get('RUNNING_IN_CI'):
         settings['http_auth'] = ('elastic', 'changeme')

@@ -349,6 +349,19 @@ resources:
       port: 6379
       # source_cidrs will be populated from VPC CIDR
 
+  # Dedicated stage search. Elasticsearch 5.6 matches the app's typed mappings.
+  aws:elasticsearch:Domain:
+    elasticsearch_version: '5.6'
+    cluster_config:
+      instance_type: t3.small.elasticsearch
+      instance_count: 1
+    ebs_options:
+      ebs_enabled: true
+      volume_type: gp3
+      volume_size: 20
+      iops: 3000
+      throughput: 125
+
   # =============================================================================
   # ECS Service Autoscaling
   # =============================================================================

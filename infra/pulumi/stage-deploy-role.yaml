@@ -6,6 +6,7 @@ Resources:
     Type: AWS::IAM::Role
     Properties:
       RoleName: thunderbird-addons-stage-gha-deploy
+      MaxSessionDuration: 7200
       AssumeRolePolicyDocument:
         Version: "2012-10-17"
         Statement:
@@ -57,26 +58,30 @@ Resources:
                 Effect: Allow
                 Action: mq:DescribeBroker
                 Resource: !Sub arn:aws:mq:${AWS::Region}:${AWS::AccountId}:broker:atn-stage-rabbitmq:*
-              - Sid: CreateCacheSecurityGroupInStageVpc
+              - Sid: CreateReleaseSecurityGroupInStageVpc
                 Effect: Allow
                 Action: ec2:CreateSecurityGroup
                 Resource: !Sub arn:aws:ec2:${AWS::Region}:${AWS::AccountId}:vpc/vpc-0bc9525f2d47b7efc
-              - Sid: CreateNamedCacheSecurityGroup
+              - Sid: CreateNamedReleaseSecurityGroup
                 Effect: Allow
                 Action: ec2:CreateSecurityGroup
                 Resource: !Sub arn:aws:ec2:${AWS::Region}:${AWS::AccountId}:security-group/*
                 Condition:
                   StringEquals:
-                    aws:RequestTag/Name: thunderbird-addons-stage-memcached
-              - Sid: TagCacheSecurityGroupOnCreate
+                    aws:RequestTag/Name:
+                      - thunderbird-addons-stage-memcached
+                      - thunderbird-addons-stage-search-domain
+              - Sid: TagReleaseSecurityGroupOnCreate
                 Effect: Allow
                 Action: ec2:CreateTags
                 Resource: !Sub arn:aws:ec2:${AWS::Region}:${AWS::AccountId}:security-group/*
                 Condition:
                   StringEquals:
                     ec2:CreateAction: CreateSecurityGroup
-                    aws:RequestTag/Name: thunderbird-addons-stage-memcached
-              - Sid: ConfigureStageCacheSecurityGroup
+                    aws:RequestTag/Name:
+                      - thunderbird-addons-stage-memcached
+                      - thunderbird-addons-stage-search-domain
+              - Sid: ConfigureStageReleaseSecurityGroup
                 Effect: Allow
                 Action:
                   - ec2:AuthorizeSecurityGroupIngress
@@ -85,7 +90,9 @@ Resources:
                 Resource: !Sub arn:aws:ec2:${AWS::Region}:${AWS::AccountId}:security-group/*
                 Condition:
                   StringEquals:
-                    aws:ResourceTag/Name: thunderbird-addons-stage-memcached
+                    aws:ResourceTag/Name:
+                      - thunderbird-addons-stage-memcached
+                      - thunderbird-addons-stage-search-domain
                   ArnEquals:
                     ec2:Vpc: !Sub arn:aws:ec2:${AWS::Region}:${AWS::AccountId}:vpc/vpc-0bc9525f2d47b7efc
               - Sid: CreateStageMemcached
@@ -110,6 +117,28 @@ Resources:
                 Resource:
                   - !Sub arn:aws:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:atn/stage/mq_credentials-??????
                   - !Sub arn:aws:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:atn/stage/celery_broker-??????
+              - Sid: ManageStageSearchDomain
+                Effect: Allow
+                Action:
+                  - es:CreateElasticsearchDomain
+                  - es:DescribeElasticsearchDomain
+                  - es:DescribeElasticsearchDomainConfig
+                  - es:UpdateElasticsearchDomainConfig
+                  - es:AddTags
+                  - es:ListTags
+                  - es:RemoveTags
+                Resource: !Sub arn:aws:es:${AWS::Region}:${AWS::AccountId}:domain/atn-stage-search
+              - Sid: RunStageSearchBootstrap
+                Effect: Allow
+                Action: ecs:RunTask
+                Resource: !Sub arn:aws:ecs:${AWS::Region}:${AWS::AccountId}:task-definition/thunderbird-addons-stage-search-bootstrap:*
+                Condition:
+                  ArnEquals:
+                    ecs:cluster: !Sub arn:aws:ecs:${AWS::Region}:${AWS::AccountId}:cluster/thunderbird-addons-stage-worker
+              - Sid: ReadStageSearchBootstrapLogs
+                Effect: Allow
+                Action: logs:GetLogEvents
+                Resource: !Sub arn:aws:logs:${AWS::Region}:${AWS::AccountId}:log-group:/ecs/thunderbird-addons-stage-cron:log-stream:search-bootstrap/search-bootstrap/*
               - Sid: RegisterStageRevisions
                 Effect: Allow
                 Action: [ecs:RegisterTaskDefinition, ecs:TagResource]

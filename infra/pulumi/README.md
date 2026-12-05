@@ -99,6 +99,24 @@ from the node's address and port for web, worker, VersionCheck and cron.
 Search uses the web task definition. Django reads this value at startup.
 An endpoint change produces new task revisions in the same release.
 
+### Stage search
+
+Pulumi provisions `atn-stage-search`, a private single-node Elasticsearch 5.6
+domain with HTTPS access from the stage task security groups. Pulumi supplies
+`STAGE_SEARCH_URL` to the app tasks. The index uses one shard and zero replicas.
+
+When the endpoint changes, the workflow pauses stage's Celery worker while an
+ECS task builds the public Thunderbird and SeaMonkey catalog and cross-app
+static themes from stage MySQL. The task verifies the index count and publishes
+the alias. The workflow starts the worker on the new endpoint so it can process
+queued changes, then updates the web and search services. Later releases verify
+the existing alias and check the public search API after ECS stabilizes. Stage
+keeps statistics indexing disabled.
+
+Apply the updated `stage-deploy-role.yaml` separately before merging the first
+dedicated search release. The permissions cover the stage domain, its security
+group and the catalog initialization task.
+
 ### Writable stage
 
 `Pulumi.stage.yaml` enables writes for web, search, worker and cron in the
