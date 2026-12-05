@@ -275,7 +275,7 @@ resources:
     # ===========================================================================
     # Versioncheck Service - Fargate (intended to replace current versioncheck)
     # ===========================================================================
-    # Separate ALB endpoint for version checking API (versioncheck.addons.thunderbird.net)
+    # Separate ALB endpoint for version checks at versioncheck-stage.thunderbird.net.
     # Lightweight service - c7a.medium equivalent
     versioncheck:
       desired_count: 1

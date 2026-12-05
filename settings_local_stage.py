@@ -88,7 +88,8 @@ DOMAIN = 'addons-stage.thunderbird.net'
 
 SERVER_EMAIL = 'thunderbird-seamonkey-ops@mozilla.com'
 SITE_URL = 'https://' + DOMAIN
-SERVICES_URL = 'https://services.addons-stage.thunderbird.net'
+SERVICES_DOMAIN = 'services-stage.thunderbird.net'
+SERVICES_URL = 'https://' + SERVICES_DOMAIN
 STATIC_URL = '%s/static/' % CDN_HOST
 MEDIA_URL = '%s/user-media/' % CDN_HOST
 
@@ -320,7 +321,7 @@ DEFAULT_APP = 'thunderbird'
 
 # URL paths
 # paths for images, e.g. mozcdn.com/amo or '/static'
-VAMO_URL = 'https://versioncheck.addons-stage.thunderbird.net'
+VAMO_URL = 'https://versioncheck-stage.thunderbird.net'
 NEW_PERSONAS_UPDATE_URL = VAMO_URL + '/%(locale)s/themes/update-check/%(id)d'
 
 # TODO Outgoing URL bouncer

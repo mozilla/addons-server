@@ -45,7 +45,16 @@ files. A successful conditional download can therefore appear in the Caddy
 access log with upstream status 200 and final status 304. Use the
 `X-AMO-Request-ID` to correlate Caddy with application diagnostics.
 
-Both stage listeners expose HTTPS. At production cutover, preserve the
+Both stage listeners expose HTTPS. Cloudflare DNS-only CNAMEs point
+`services-stage.thunderbird.net` to the stage web load balancer and
+`versioncheck-stage.thunderbird.net` to the stage VersionCheck load balancer.
+Both names are covered by the listener certificates' `*.thunderbird.net` entry.
+
+Copy the [stage `user.js`](../../tests/ui/thunderbird-stage/user.js) into a
+disposable Thunderbird profile before starting Thunderbird. It directs add-on
+browsing, discovery, and foreground and background update checks to stage.
+
+At production cutover, preserve the
 existing VersionCheck port-80 redirect to `https://addons.thunderbird.net`
 with the original path and query on the production ALB. Production task
 sizing is a separate decision.
