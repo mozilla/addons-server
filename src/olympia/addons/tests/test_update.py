@@ -544,22 +544,19 @@ class TestDefaultToCompat(VersionCheckMixin, TestCase):
     def test_min_max_version(self):
         # Tests the minimum requirement of the app maxVersion.
         av = self.addon.current_version.apps.all()[0]
-        av.min_id = 233  # Firefox 3.0.
-        av.max_id = 268  # Firefox 3.5.
+        av.min_id = 233  # Thunderbird 3.0.
+        av.max_id = 268  # Thunderbird 3.5.
         av.save()
         self.expected.update({
-            '3.0-normal': self.ver_1_3,
             '3.0-strict': self.ver_1_3,
             '3.0-ignore': self.ver_1_3,
-            '4.0-normal': self.ver_1_3,
             '4.0-ignore': self.ver_1_3,
-            '5.0-normal': self.ver_1_3,
             '5.0-ignore': self.ver_1_3,
             '6.0-strict': self.ver_1_2,
-            #'6.0-normal': self.ver_1_2,
+            '6.0-normal': self.ver_1_2,
             '7.0-strict': self.ver_1_2,
-            #'7.0-normal': self.ver_1_2,
-            #'8.0-normal': self.ver_1_2,
+            '7.0-normal': self.ver_1_2,
+            '8.0-normal': self.ver_1_2,
         })
         self.check(self.expected)
 

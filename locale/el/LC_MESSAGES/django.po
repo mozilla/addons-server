@@ -7998,3 +7998,69 @@ msgstr "Αυτές οι εκδόσεις εμφανίζονται για ανα�
 
 msgid "Deleted versions can`t be changed."
 msgstr "Οι διαγραμμένες εκδόσεις δεν μπορούν να αλλάξουν."
+
+#: src/olympia/constants/categories.py
+msgid "Appearance and Customization"
+msgstr "Εμφάνιση και εξατομίκευση"
+
+#: src/olympia/constants/categories.py
+msgid "Calendar and Date/Time"
+msgstr "Ημερολόγιο και ημερομηνίες/ώρα"
+
+#: src/olympia/constants/categories.py
+msgid "Chat and IM"
+msgstr "Συνομιλίες και ΙΜ"
+
+#: src/olympia/constants/categories.py
+msgid "Message Composition"
+msgstr "Σύνταξη μηνυμάτων"
+
+#: src/olympia/constants/categories.py
+msgid "Contacts"
+msgstr "Επαφές"
+
+#: src/olympia/constants/categories.py
+msgid "Folders and Filters"
+msgstr "Φάκελοι και φίλτρα"
+
+#: src/olympia/constants/categories.py
+msgid "Import/Export"
+msgstr "Εισαγωγή/Εξαγωγή"
+
+#: src/olympia/constants/categories.py
+msgid "Message and News Reading"
+msgstr "Ανάγνωση μηνυμάτων και ειδήσεων"
+
+#: src/olympia/constants/categories.py
+msgid "Privacy and Security"
+msgstr "Απόρρητο και ασφάλεια"
+
+#: src/olympia/constants/categories.py
+msgctxt "Thunderbird theme category"
+msgid "Abstract"
+msgstr "Αφηρημένα"
+
+#: src/olympia/constants/categories.py
+msgctxt "Thunderbird theme category"
+msgid "Causes"
+msgstr "Εκδηλώσεις"
+
+#: src/olympia/constants/categories.py
+msgctxt "Thunderbird theme category"
+msgid "Film and TV"
+msgstr "Κινηματογράφος & τηλεόραση"
+
+#: src/olympia/constants/categories.py
+msgctxt "Thunderbird theme category"
+msgid "Holiday"
+msgstr "Γιορτές"
+
+#: src/olympia/constants/categories.py
+msgctxt "Thunderbird theme category"
+msgid "Seasonal"
+msgstr "Εποχικά"
+
+#: src/olympia/constants/categories.py
+msgctxt "Thunderbird theme category"
+msgid "Solid"
+msgstr "Συμπαγή"

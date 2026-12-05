@@ -8059,3 +8059,65 @@ msgstr "Tute wersije so za referencne a testowanske zaměry pokazuja. Wužiwajć
 
 msgid "Deleted versions can`t be changed."
 msgstr "Zhašane wersije njedadźa so změnić."
+
+#: src/olympia/constants/categories.py
+msgid "Appearance and Customization"
+msgstr "Napohlad a přiměrjenje"
+
+#: src/olympia/constants/categories.py
+msgid "Calendar and Date/Time"
+msgstr "Protyka a datum/čas"
+
+#: src/olympia/constants/categories.py
+msgid "Chat and IM"
+msgstr "Chat a hnydomne powěsće"
+
+#: src/olympia/constants/categories.py
+msgid "Message Composition"
+msgstr "Powěsće pisać"
+
+#: src/olympia/constants/categories.py
+msgid "Contacts"
+msgstr "Kontakty"
+
+#: src/olympia/constants/categories.py
+msgid "Folders and Filters"
+msgstr "Rjadowaki a filtry"
+
+#: src/olympia/constants/categories.py
+msgid "Message and News Reading"
+msgstr "E-mejlki a powěsće čitać"
+
+#: src/olympia/constants/categories.py
+msgid "Privacy and Security"
+msgstr "Priwatnosć a wěstota"
+
+#: src/olympia/constants/categories.py
+msgctxt "Thunderbird theme category"
+msgid "Abstract"
+msgstr "Abstraktne"
+
+#: src/olympia/constants/categories.py
+msgctxt "Thunderbird theme category"
+msgid "Causes"
+msgstr "Přiležnosće"
+
+#: src/olympia/constants/categories.py
+msgctxt "Thunderbird theme category"
+msgid "Film and TV"
+msgstr "Film a telewizija"
+
+#: src/olympia/constants/categories.py
+msgctxt "Thunderbird theme category"
+msgid "Holiday"
+msgstr "Dowol"
+
+#: src/olympia/constants/categories.py
+msgctxt "Thunderbird theme category"
+msgid "Seasonal"
+msgstr "Počasy"
+
+#: src/olympia/constants/categories.py
+msgctxt "Thunderbird theme category"
+msgid "Solid"
+msgstr "Solidne"

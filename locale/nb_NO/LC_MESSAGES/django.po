@@ -8091,3 +8091,44 @@ msgstr ""
 
 msgid "Deleted versions can`t be changed."
 msgstr ""
+
+#: src/olympia/constants/categories.py
+msgid "Appearance and Customization"
+msgstr "Utseende og tilpasninger"
+
+#: src/olympia/constants/categories.py
+msgid "Calendar and Date/Time"
+msgstr "Kalender og dato/tid"
+
+#: src/olympia/constants/categories.py
+msgid "Contacts"
+msgstr "Kontakter"
+
+#: src/olympia/constants/categories.py
+msgid "Folders and Filters"
+msgstr "Mapper og filtre"
+
+#: src/olympia/constants/categories.py
+msgctxt "Thunderbird theme category"
+msgid "Abstract"
+msgstr "Abstrakt"
+
+#: src/olympia/constants/categories.py
+msgctxt "Thunderbird theme category"
+msgid "Causes"
+msgstr "Formål"
+
+#: src/olympia/constants/categories.py
+msgctxt "Thunderbird theme category"
+msgid "Film and TV"
+msgstr "Film og TV"
+
+#: src/olympia/constants/categories.py
+msgctxt "Thunderbird theme category"
+msgid "Holiday"
+msgstr "Ferie"
+
+#: src/olympia/constants/categories.py
+msgctxt "Thunderbird theme category"
+msgid "Solid"
+msgstr "Fast"

@@ -896,6 +896,19 @@ class Addon(OnChangeMixin, ModelBase):
             if version_match is not None:
                 app_version_int = version_int(version_match.group(1))
 
+        # Discovery loads versions with their files and app ranges in bulk.
+        prefetched_versions = getattr(self, 'prefetched_versions', None)
+        if prefetched_versions is not None:
+            for version in prefetched_versions:
+                if not version.all_files or not version.is_public():
+                    continue
+                compat = version.compatible_apps.get(app)
+                if version.is_compatible_by_default or (
+                        compat and compat.min.version_int <= app_version_int <=
+                        compat.max.version_int):
+                    return version, version.pk == self._current_version_id
+            return self.current_version, True
+
         # Select the winner before Version.transformer loads its files and
         # application ranges. Every file must be public, including on a
         # version with files for multiple platforms.
@@ -2168,8 +2181,10 @@ class CompatOverride(ModelBase):
     def compat_ranges(self):
         return list(self._compat_ranges.all())
 
-    def collapsed_ranges(self):
-        """Collapse identical version ranges into one entity."""
+    def collapsed_ranges(self, applications=None):
+        """Collapse identical version ranges for the requested applications."""
+        if applications is None:
+            applications = amo.APPS_ALL
         Range = collections.namedtuple('Range', 'type min max apps')
         AppRange = collections.namedtuple('AppRange', 'app min max')
         rv = []
@@ -2177,16 +2192,15 @@ class CompatOverride(ModelBase):
         def sort_key(x):
             return (x.min_version, x.max_version, x.type)
 
-        for key, compats in sorted_groupby(self.compat_ranges, key=sort_key):
+        supported_ranges = (compat for compat in self.compat_ranges
+                            if compat.app in applications)
+        for _, compats in sorted_groupby(supported_ranges, key=sort_key):
             compats = list(compats)
             first = compats[0]
-            item = Range(first.override_type(), first.min_version,
-                         first.max_version, [])
-            for compat in compats:
-                app = AppRange(amo.APPS_ALL[compat.app],
-                               compat.min_app_version, compat.max_app_version)
-                item.apps.append(app)
-            rv.append(item)
+            apps = [AppRange(applications[compat.app], compat.min_app_version,
+                             compat.max_app_version) for compat in compats]
+            rv.append(Range(first.override_type(), first.min_version,
+                            first.max_version, apps))
         return rv
 
 

@@ -7976,3 +7976,65 @@ msgstr "Tieto verzie sú zobrazené na ukážku a testovacie účely. Vždy by s
 
 msgid "Deleted versions can`t be changed."
 msgstr "Odstránené verzie nemožno meniť."
+
+#: src/olympia/constants/categories.py
+msgid "Appearance and Customization"
+msgstr "Vzhľad a prispôsobenie"
+
+#: src/olympia/constants/categories.py
+msgid "Calendar and Date/Time"
+msgstr "Kalendár a dátum/čas"
+
+#: src/olympia/constants/categories.py
+msgid "Chat and IM"
+msgstr "Konverzácie a IM"
+
+#: src/olympia/constants/categories.py
+msgid "Message Composition"
+msgstr "Písanie správ"
+
+#: src/olympia/constants/categories.py
+msgid "Contacts"
+msgstr "Kontakty"
+
+#: src/olympia/constants/categories.py
+msgid "Folders and Filters"
+msgstr "Priečinky a filtre"
+
+#: src/olympia/constants/categories.py
+msgid "Message and News Reading"
+msgstr "Čítanie správ"
+
+#: src/olympia/constants/categories.py
+msgid "Privacy and Security"
+msgstr "Súkromie a bezpečnosť"
+
+#: src/olympia/constants/categories.py
+msgctxt "Thunderbird theme category"
+msgid "Abstract"
+msgstr "Abstraktné"
+
+#: src/olympia/constants/categories.py
+msgctxt "Thunderbird theme category"
+msgid "Causes"
+msgstr "Príležitosti"
+
+#: src/olympia/constants/categories.py
+msgctxt "Thunderbird theme category"
+msgid "Film and TV"
+msgstr "Film a televízia"
+
+#: src/olympia/constants/categories.py
+msgctxt "Thunderbird theme category"
+msgid "Holiday"
+msgstr "Prázdniny a dovolenky"
+
+#: src/olympia/constants/categories.py
+msgctxt "Thunderbird theme category"
+msgid "Seasonal"
+msgstr "Sezónne"
+
+#: src/olympia/constants/categories.py
+msgctxt "Thunderbird theme category"
+msgid "Solid"
+msgstr "Jednoduché"

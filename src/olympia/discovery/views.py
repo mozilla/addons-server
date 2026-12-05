@@ -1,5 +1,6 @@
 import re
 
+from django.db.models import Prefetch
 from django.db.transaction import non_atomic_requests
 from django.utils.decorators import classonlymethod
 
@@ -46,7 +47,7 @@ class DiscoveryViewSet(ListModelMixin, GenericViewSet):
         qs = (
             DiscoveryItem.objects
             .prefetch_related(
-                'addon__versions',
+                Prefetch('addon__versions', to_attr='prefetched_versions'),
                 'addon___current_version__previews',  # Backport from AMO
             )
             .filter(**{position_field + '__gt': 0})

@@ -7877,3 +7877,49 @@ msgstr ""
 
 msgid "Deleted versions can`t be changed."
 msgstr ""
+
+#: src/olympia/constants/categories.py
+msgid "Contacts"
+msgstr "संपर्क"
+
+#: src/olympia/constants/categories.py
+msgid "Folders and Filters"
+msgstr "फ़ोल्डर और फ़िल्टर"
+
+#: src/olympia/constants/categories.py
+msgid "Message and News Reading"
+msgstr "संदेश और समाचार पठन"
+
+#: src/olympia/constants/categories.py
+msgid "Privacy and Security"
+msgstr "गोपनीयता और सुरक्षा"
+
+#: src/olympia/constants/categories.py
+msgctxt "Thunderbird theme category"
+msgid "Abstract"
+msgstr "सार"
+
+#: src/olympia/constants/categories.py
+msgctxt "Thunderbird theme category"
+msgid "Causes"
+msgstr "कारण"
+
+#: src/olympia/constants/categories.py
+msgctxt "Thunderbird theme category"
+msgid "Film and TV"
+msgstr "फिल्म और टीवी"
+
+#: src/olympia/constants/categories.py
+msgctxt "Thunderbird theme category"
+msgid "Holiday"
+msgstr "छुट्टी"
+
+#: src/olympia/constants/categories.py
+msgctxt "Thunderbird theme category"
+msgid "Seasonal"
+msgstr "सामयिक"
+
+#: src/olympia/constants/categories.py
+msgctxt "Thunderbird theme category"
+msgid "Solid"
+msgstr "ठोस"

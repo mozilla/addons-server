@@ -2992,6 +2992,20 @@ class TestIncompatibleVersions(TestCase):
         self.app = amo.APP_IDS[amo.FIREFOX.id]
         self.addon = Addon.objects.create(guid='r@b', type=amo.ADDON_EXTENSION)
 
+    def test_worker_keeps_legacy_ranges_outside_public_registry(self):
+        override = CompatOverride.objects.create(addon=self.addon, guid='r@b')
+        apps = (amo.FIREFOX, amo.ANDROID, amo.THUNDERBIRD)
+        for app in apps:
+            CompatOverrideRange.objects.create(compat=override, app=app.id)
+
+        with patch.dict(amo.APPS_ALL):
+            del amo.APPS_ALL[amo.FIREFOX.id]
+            del amo.APPS_ALL[amo.ANDROID.id]
+            version = Version.objects.create(addon=self.addon, version='1.0')
+
+        assert set(IncompatibleVersions.objects.filter(version=version)
+                   .values_list('app', flat=True)) == {app.id for app in apps}
+
     def test_signals_min(self):
         assert IncompatibleVersions.objects.count() == 0
 

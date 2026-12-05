@@ -18,10 +18,11 @@ from waffle.testutils import override_switch
 
 from olympia import amo
 from olympia.addons.models import (
-    Addon, AddonCategory, AppSupport, Category, FrozenAddon, Persona)
+    Addon, AddonCategory, AppSupport, Category, CompatOverride,
+    CompatOverrideRange, FrozenAddon, Persona)
 from olympia.amo.templatetags.jinja_helpers import (
     absolutify, format_date, numberfmt, urlparams)
-from olympia.amo.tests import TestCase
+from olympia.amo.tests import TestCase, addon_factory
 from olympia.amo.urlresolvers import reverse
 from olympia.bandwagon.models import (
     Collection, CollectionAddon, FeaturedCollection)
@@ -94,6 +95,23 @@ class TestListing(TestCase):
     def test_default_sort(self):
         r = self.client.get(self.url)
         assert r.context['sorting'] == 'featured'
+
+    def test_thunderbird_listing_with_mixed_app_overrides(self):
+        addon = addon_factory(version_kw={'application': amo.THUNDERBIRD.id})
+        override = CompatOverride.objects.create(addon=addon, guid=addon.guid)
+        CompatOverrideRange.objects.create(compat=override, app=amo.FIREFOX.id)
+        CompatOverrideRange.objects.create(
+            compat=override, app=amo.THUNDERBIRD.id,
+            min_app_version='68.0', max_app_version='68.*')
+
+        with mock.patch.dict(amo.APPS_ALL):
+            del amo.APPS_ALL[amo.FIREFOX.id]
+            response = self.client.get('/en-US/thunderbird/extensions/',
+                                       {'sort': 'created'})
+
+        assert response.status_code == 200
+        install = pq(response.content)('.install[data-addon="%d"]' % addon.id)
+        assert install.attr('data-compat-overrides') == '[["68.0", "68.*"]]'
 
     def test_featured_sort(self):
         r = self.client.get(urlparams(self.url, sort='featured'))

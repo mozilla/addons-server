@@ -8129,3 +8129,45 @@ msgstr ""
 
 msgid "Deleted versions can`t be changed."
 msgstr ""
+
+#: src/olympia/constants/categories.py
+msgid "Contacts"
+msgstr "تماس‌ها"
+
+#: src/olympia/constants/categories.py
+msgid "Message and News Reading"
+msgstr "خواندن پیام‌ها"
+
+#: src/olympia/constants/categories.py
+msgid "Privacy and Security"
+msgstr "خصوصی و امنیت"
+
+#: src/olympia/constants/categories.py
+msgctxt "Thunderbird theme category"
+msgid "Abstract"
+msgstr "تجسمی"
+
+#: src/olympia/constants/categories.py
+msgctxt "Thunderbird theme category"
+msgid "Causes"
+msgstr "جنبش‌ها"
+
+#: src/olympia/constants/categories.py
+msgctxt "Thunderbird theme category"
+msgid "Film and TV"
+msgstr "فیلم و تلویزیون"
+
+#: src/olympia/constants/categories.py
+msgctxt "Thunderbird theme category"
+msgid "Holiday"
+msgstr "تعطیلات"
+
+#: src/olympia/constants/categories.py
+msgctxt "Thunderbird theme category"
+msgid "Seasonal"
+msgstr "مناسبت‌ها"
+
+#: src/olympia/constants/categories.py
+msgctxt "Thunderbird theme category"
+msgid "Solid"
+msgstr "تک‌رنگ"

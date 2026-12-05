@@ -9,7 +9,8 @@ from waffle.testutils import override_switch
 
 from olympia import amo
 from olympia.amo.templatetags.jinja_helpers import absolutify
-from olympia.amo.tests import TestCase, addon_factory, reverse_ns, user_factory
+from olympia.amo.tests import (
+    TestCase, addon_factory, reverse_ns, user_factory, version_factory)
 from olympia.discovery.models import DiscoveryItem
 from olympia.discovery.utils import replace_extensions
 
@@ -146,6 +147,26 @@ class TestDiscoveryViewList(DiscoveryTestMixin, TestCase):
                 self._check_disco_theme(result, discopane_items[i])
             else:
                 self._check_disco_addon(result, discopane_items[i])
+
+    def test_list_selects_version_for_thunderbird_user_agent(self):
+        addon = addon_factory(
+            version_kw={'application': amo.THUNDERBIRD.id,
+                        'min_app_version': '91.0', 'max_app_version': '91.0'},
+            file_kw={'strict_compatibility': True})
+        older = addon.current_version
+        newer = version_factory(
+            addon=addon, application=amo.THUNDERBIRD.id,
+            min_app_version='128.0', max_app_version='128.0',
+            file_kw={'strict_compatibility': True})
+        DiscoveryItem.objects.create(addon=addon, position=8)
+
+        for app_version, expected in (('91.0', older), ('128.0', newer)):
+            response = self.client.get(
+                self.url, HTTP_USER_AGENT='Thunderbird/%s' % app_version)
+            assert response.status_code == 200
+            result = response.data['results'][-1]['addon']
+            assert result['id'] == addon.id
+            assert result['current_version']['id'] == expected.id
 
     def test_list_card_fields(self):
         addon = self.addons[2]  # The first extension in the list.

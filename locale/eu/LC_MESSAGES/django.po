@@ -8183,3 +8183,40 @@ msgstr "Bertsio hauek erreferentzia gisa eta probetarako bistaratzen dira. Gehig
 
 msgid "Deleted versions can`t be changed."
 msgstr ""
+
+#: src/olympia/constants/categories.py
+msgid "Contacts"
+msgstr "Kontaktuak"
+
+#: src/olympia/constants/categories.py
+msgid "Message and News Reading"
+msgstr "Mezuak irakurtzea"
+
+#: src/olympia/constants/categories.py
+msgid "Privacy and Security"
+msgstr "Pribatutasuna eta segurtasuna"
+
+#: src/olympia/constants/categories.py
+msgctxt "Thunderbird theme category"
+msgid "Abstract"
+msgstr "Abstraktua"
+
+#: src/olympia/constants/categories.py
+msgctxt "Thunderbird theme category"
+msgid "Film and TV"
+msgstr "Filmak eta telebista"
+
+#: src/olympia/constants/categories.py
+msgctxt "Thunderbird theme category"
+msgid "Holiday"
+msgstr "Oporrak"
+
+#: src/olympia/constants/categories.py
+msgctxt "Thunderbird theme category"
+msgid "Seasonal"
+msgstr "Garaikoak"
+
+#: src/olympia/constants/categories.py
+msgctxt "Thunderbird theme category"
+msgid "Solid"
+msgstr "Sendoak"

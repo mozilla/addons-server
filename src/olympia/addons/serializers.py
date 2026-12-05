@@ -726,14 +726,11 @@ class StaticCategorySerializer(serializers.Serializer):
     id = serializers.IntegerField()
     name = serializers.CharField()
     slug = serializers.CharField()
-    application = serializers.SerializerMethodField()
+    application = serializers.CharField(source='application_short')
     misc = serializers.BooleanField()
     type = serializers.SerializerMethodField()
     weight = serializers.IntegerField()
     description = serializers.CharField()
-
-    def get_application(self, obj):
-        return APPS_ALL[obj.application].short
 
     def get_type(self, obj):
         return ADDON_TYPE_CHOICES_API[obj.type]

@@ -1618,6 +1618,15 @@ class TestAddonSubmitFinish(TestSubmitBase):
         # Third back to my submissions.
         assert links[2].attrib['href'] == reverse('devhub.addons')
 
+    def test_finish_with_thunderbird_miscellaneous_category(self):
+        category = Category.objects.create(
+            id=50, slug='miscellaneous', type=amo.ADDON_EXTENSION,
+            application=amo.THUNDERBIRD.id, misc=True)
+        AddonCategory.objects.filter(addon=self.addon).delete()
+        AddonCategory.objects.create(addon=self.addon, category=category)
+
+        assert self.client.get(self.url).status_code == 200
+
     def test_finish_submitting_unlisted_addon(self):
         self.make_addon_unlisted(self.addon)
 

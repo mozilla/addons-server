@@ -6,6 +6,7 @@ from functools import total_ordering
 from django.urls import reverse
 from django.utils.encoding import force_bytes, python_2_unicode_compatible
 from django.utils.translation import gettext_lazy as _
+from django.utils.translation import pgettext_lazy
 
 import six
 
@@ -46,6 +47,10 @@ class StaticCategory(object):
 
     def __lt__(self, other):
         return (self.weight, self.name) < (other.weight, other.name)
+
+    @property
+    def application_short(self):
+        return _CATEGORY_APP_SLUGS[self.application]
 
     def get_url_path(self):
         try:
@@ -369,8 +374,8 @@ for type_ in CATEGORIES_NO_APP:
 # These numbers are ids for Category model instances in the database.
 # For existing categories they MUST match, for the fk in AddonCategory to work.
 # To add a category to an app you can use any unused id (needs a migration too)
-CATEGORIES = {
-    FIREFOX.id: {
+_CATEGORY_IDS = {
+    FIREFOX: {
         ADDON_EXTENSION: {
             'alerts-updates': 72,
             'appearance': 14,
@@ -457,7 +462,7 @@ CATEGORIES = {
             'websites': 116,
         }
     },
-    ANDROID.id: {
+    ANDROID: {
         ADDON_EXTENSION: {
             'device-features-location': 145,
             'experimental': 151,
@@ -489,7 +494,7 @@ CATEGORIES = {
             'websites': 416,
         },
     },
-    THUNDERBIRD.id: {
+    THUNDERBIRD: {
         ADDON_EXTENSION: {
             'appearance': 208,
             'calendar': 204,
@@ -500,6 +505,7 @@ CATEGORIES = {
             'importexport': 206,
             'language-support': 69,
             'message-and-news-reading': 58,
+            'miscellaneous': 50,
             'privacy-and-security': 66,
             'tags': 212,
         },
@@ -531,7 +537,7 @@ CATEGORIES = {
             'general': 99
         }
     },
-    SEAMONKEY.id: {
+    SEAMONKEY: {
         ADDON_EXTENSION: {
             'bookmarks': 51,
             'downloading-and-file-management': 42,
@@ -557,15 +563,39 @@ CATEGORIES = {
     },
 }
 
+_CATEGORY_APP_SLUGS = {app.id: app.short for app in _CATEGORY_IDS}
+
+# These shared theme names have different translations on Thunderbird.
+_THUNDERBIRD_THEME_NAMES = {
+    'abstract': pgettext_lazy('Thunderbird theme category', u'Abstract'),
+    'causes': pgettext_lazy('Thunderbird theme category', u'Causes'),
+    'film-and-tv': pgettext_lazy('Thunderbird theme category', u'Film and TV'),
+    'holiday': pgettext_lazy('Thunderbird theme category', u'Holiday'),
+    'seasonal': pgettext_lazy('Thunderbird theme category', u'Seasonal'),
+    'solid': pgettext_lazy('Thunderbird theme category', u'Solid'),
+}
+
+CATEGORIES = {}
 CATEGORIES_BY_ID = {}
 
-for app in CATEGORIES:
-    for type_ in CATEGORIES[app]:
-        for slug, id_ in CATEGORIES[app][type_].items():
+for app, category_types in _CATEGORY_IDS.items():
+    CATEGORIES[app.id] = {}
+    for type_, categories in category_types.items():
+        CATEGORIES[app.id][type_] = {}
+        for slug, id_ in categories.items():
             cat = copy.copy(CATEGORIES_NO_APP[type_][slug])
+            # Preserve Thunderbird's labels and descriptions from production.
+            if app == THUNDERBIRD:
+                if type_ == ADDON_EXTENSION and slug == 'appearance':
+                    object.__setattr__(
+                        cat, 'name', _(u'Appearance and Customization'))
+                elif type_ == ADDON_STATICTHEME:
+                    object.__setattr__(cat, 'description', None)
+                    object.__setattr__(
+                        cat, 'name', _THUNDERBIRD_THEME_NAMES.get(slug, cat.name))
             # Flatten some values and set them, avoiding immutability
             # of `StaticCategory` by calling `object.__setattr__` directly.
             object.__setattr__(cat, 'id', id_)
-            object.__setattr__(cat, 'application', app)
+            object.__setattr__(cat, 'application', app.id)
             CATEGORIES_BY_ID[id_] = cat
-            CATEGORIES[app][type_][slug] = cat
+            CATEGORIES[app.id][type_][slug] = cat

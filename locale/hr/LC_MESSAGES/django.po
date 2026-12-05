@@ -8143,3 +8143,69 @@ msgstr ""
 
 msgid "Deleted versions can`t be changed."
 msgstr ""
+
+#: src/olympia/constants/categories.py
+msgid "Appearance and Customization"
+msgstr "Izgled i prilagodbe"
+
+#: src/olympia/constants/categories.py
+msgid "Calendar and Date/Time"
+msgstr "Kalendar i vrijeme/datum"
+
+#: src/olympia/constants/categories.py
+msgid "Chat and IM"
+msgstr "Chat i IM"
+
+#: src/olympia/constants/categories.py
+msgid "Message Composition"
+msgstr "Sastavljanje poruka"
+
+#: src/olympia/constants/categories.py
+msgid "Contacts"
+msgstr "Kontakti"
+
+#: src/olympia/constants/categories.py
+msgid "Folders and Filters"
+msgstr "Mape i filteri"
+
+#: src/olympia/constants/categories.py
+msgid "Import/Export"
+msgstr "Uvoz/izvoz"
+
+#: src/olympia/constants/categories.py
+msgid "Message and News Reading"
+msgstr "Čitanje poruka i novosti"
+
+#: src/olympia/constants/categories.py
+msgid "Privacy and Security"
+msgstr "Privatnost i sigurnost"
+
+#: src/olympia/constants/categories.py
+msgctxt "Thunderbird theme category"
+msgid "Abstract"
+msgstr "Abstraktno"
+
+#: src/olympia/constants/categories.py
+msgctxt "Thunderbird theme category"
+msgid "Causes"
+msgstr "Povodi"
+
+#: src/olympia/constants/categories.py
+msgctxt "Thunderbird theme category"
+msgid "Film and TV"
+msgstr "Film i TV"
+
+#: src/olympia/constants/categories.py
+msgctxt "Thunderbird theme category"
+msgid "Holiday"
+msgstr "Blagdan"
+
+#: src/olympia/constants/categories.py
+msgctxt "Thunderbird theme category"
+msgid "Seasonal"
+msgstr "Sezonske"
+
+#: src/olympia/constants/categories.py
+msgctxt "Thunderbird theme category"
+msgid "Solid"
+msgstr "Jednobojne"

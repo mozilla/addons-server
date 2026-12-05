@@ -8005,3 +8005,69 @@ msgstr "Versi berikut ditampilkan sebagai referensi dan keperluan pengujian. And
 
 msgid "Deleted versions can`t be changed."
 msgstr "Versi terhapus tidak bisa diubah."
+
+#: src/olympia/constants/categories.py
+msgid "Appearance and Customization"
+msgstr "Tampilan dan Ubahsuaian"
+
+#: src/olympia/constants/categories.py
+msgid "Calendar and Date/Time"
+msgstr "Kalendar dan Waktu"
+
+#: src/olympia/constants/categories.py
+msgid "Chat and IM"
+msgstr "Ngobrol & IM"
+
+#: src/olympia/constants/categories.py
+msgid "Message Composition"
+msgstr "Membuat Pesan"
+
+#: src/olympia/constants/categories.py
+msgid "Contacts"
+msgstr "Buku Alamat & Kontak"
+
+#: src/olympia/constants/categories.py
+msgid "Folders and Filters"
+msgstr "Folder & Filter"
+
+#: src/olympia/constants/categories.py
+msgid "Import/Export"
+msgstr "Impor-Ekspor"
+
+#: src/olympia/constants/categories.py
+msgid "Message and News Reading"
+msgstr "Baca Email dan Pesan"
+
+#: src/olympia/constants/categories.py
+msgid "Privacy and Security"
+msgstr "Keamanan dan Privasi"
+
+#: src/olympia/constants/categories.py
+msgctxt "Thunderbird theme category"
+msgid "Abstract"
+msgstr "Abstrak"
+
+#: src/olympia/constants/categories.py
+msgctxt "Thunderbird theme category"
+msgid "Causes"
+msgstr "Gerakan"
+
+#: src/olympia/constants/categories.py
+msgctxt "Thunderbird theme category"
+msgid "Film and TV"
+msgstr "Film dan TV"
+
+#: src/olympia/constants/categories.py
+msgctxt "Thunderbird theme category"
+msgid "Holiday"
+msgstr "Liburan"
+
+#: src/olympia/constants/categories.py
+msgctxt "Thunderbird theme category"
+msgid "Seasonal"
+msgstr "Musim"
+
+#: src/olympia/constants/categories.py
+msgctxt "Thunderbird theme category"
+msgid "Solid"
+msgstr "Polos"

@@ -7859,3 +7859,69 @@ msgstr ""
 
 msgid "Deleted versions can`t be changed."
 msgstr ""
+
+#: src/olympia/constants/categories.py
+msgid "Appearance and Customization"
+msgstr "రూపురేఖలు, అభిమతీకరణ"
+
+#: src/olympia/constants/categories.py
+msgid "Calendar and Date/Time"
+msgstr "క్యాలెండర్ మరియు తేదీ/Time"
+
+#: src/olympia/constants/categories.py
+msgid "Chat and IM"
+msgstr "సంభాషణ మరియు IM"
+
+#: src/olympia/constants/categories.py
+msgid "Message Composition"
+msgstr "సందేశ కూర్పు"
+
+#: src/olympia/constants/categories.py
+msgid "Contacts"
+msgstr "పరిచయాలు"
+
+#: src/olympia/constants/categories.py
+msgid "Folders and Filters"
+msgstr "సంచయాలు, వడపోతలు"
+
+#: src/olympia/constants/categories.py
+msgid "Import/Export"
+msgstr "దిగుమతి/Export"
+
+#: src/olympia/constants/categories.py
+msgid "Message and News Reading"
+msgstr "సందేశాలు, వార్తా వీక్షణం"
+
+#: src/olympia/constants/categories.py
+msgid "Privacy and Security"
+msgstr "అంతరంగికత, భద్రత"
+
+#: src/olympia/constants/categories.py
+msgctxt "Thunderbird theme category"
+msgid "Abstract"
+msgstr "సంక్షిప్తము"
+
+#: src/olympia/constants/categories.py
+msgctxt "Thunderbird theme category"
+msgid "Causes"
+msgstr "కారణాలు"
+
+#: src/olympia/constants/categories.py
+msgctxt "Thunderbird theme category"
+msgid "Film and TV"
+msgstr "సినిమా మరియు టీవీ"
+
+#: src/olympia/constants/categories.py
+msgctxt "Thunderbird theme category"
+msgid "Holiday"
+msgstr "సెలవు"
+
+#: src/olympia/constants/categories.py
+msgctxt "Thunderbird theme category"
+msgid "Seasonal"
+msgstr "రుతువు"
+
+#: src/olympia/constants/categories.py
+msgctxt "Thunderbird theme category"
+msgid "Solid"
+msgstr "ముదురు"

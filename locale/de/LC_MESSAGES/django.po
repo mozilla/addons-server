@@ -8048,3 +8048,65 @@ msgstr "Diese Versionen werden zu Referenz- und Testzwecken angezeigt. Sie sollt
 
 msgid "Deleted versions can`t be changed."
 msgstr "Gelöschte Versionen können nicht geändert werden."
+
+#: src/olympia/constants/categories.py
+msgid "Appearance and Customization"
+msgstr "Anzeige und Personalisierung"
+
+#: src/olympia/constants/categories.py
+msgid "Calendar and Date/Time"
+msgstr "Kalender und Datum/Zeit"
+
+#: src/olympia/constants/categories.py
+msgid "Chat and IM"
+msgstr "Chat und Nachrichten"
+
+#: src/olympia/constants/categories.py
+msgid "Message Composition"
+msgstr "Nachrichten schreiben"
+
+#: src/olympia/constants/categories.py
+msgid "Contacts"
+msgstr "Kontakte"
+
+#: src/olympia/constants/categories.py
+msgid "Folders and Filters"
+msgstr "Verzeichnisse und Filter"
+
+#: src/olympia/constants/categories.py
+msgid "Message and News Reading"
+msgstr "E-Mails lesen"
+
+#: src/olympia/constants/categories.py
+msgid "Privacy and Security"
+msgstr "Datenschutz und Sicherheit"
+
+#: src/olympia/constants/categories.py
+msgctxt "Thunderbird theme category"
+msgid "Abstract"
+msgstr "Abstrakt"
+
+#: src/olympia/constants/categories.py
+msgctxt "Thunderbird theme category"
+msgid "Causes"
+msgstr "Anlässe"
+
+#: src/olympia/constants/categories.py
+msgctxt "Thunderbird theme category"
+msgid "Film and TV"
+msgstr "Film und Fernsehen"
+
+#: src/olympia/constants/categories.py
+msgctxt "Thunderbird theme category"
+msgid "Holiday"
+msgstr "Urlaub"
+
+#: src/olympia/constants/categories.py
+msgctxt "Thunderbird theme category"
+msgid "Seasonal"
+msgstr "Jahreszeiten"
+
+#: src/olympia/constants/categories.py
+msgctxt "Thunderbird theme category"
+msgid "Solid"
+msgstr "Ausgefüllte Themen"

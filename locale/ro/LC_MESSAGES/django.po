@@ -8075,3 +8075,57 @@ msgstr "Aceste versiuni sunt afișate în scopuri de testare și de referință.
 
 msgid "Deleted versions can`t be changed."
 msgstr ""
+
+#: src/olympia/constants/categories.py
+msgid "Appearance and Customization"
+msgstr "Aspect şi personalizare"
+
+#: src/olympia/constants/categories.py
+msgid "Calendar and Date/Time"
+msgstr "Calendar şi Data/Time"
+
+#: src/olympia/constants/categories.py
+msgid "Contacts"
+msgstr "Contacte"
+
+#: src/olympia/constants/categories.py
+msgid "Import/Export"
+msgstr "Importă/Exportă"
+
+#: src/olympia/constants/categories.py
+msgid "Message and News Reading"
+msgstr "Citit mesaje"
+
+#: src/olympia/constants/categories.py
+msgid "Privacy and Security"
+msgstr "Intimitate şi securitate"
+
+#: src/olympia/constants/categories.py
+msgctxt "Thunderbird theme category"
+msgid "Abstract"
+msgstr "Abstract"
+
+#: src/olympia/constants/categories.py
+msgctxt "Thunderbird theme category"
+msgid "Causes"
+msgstr "Cauze"
+
+#: src/olympia/constants/categories.py
+msgctxt "Thunderbird theme category"
+msgid "Film and TV"
+msgstr "Film și TV"
+
+#: src/olympia/constants/categories.py
+msgctxt "Thunderbird theme category"
+msgid "Holiday"
+msgstr "Vacanțe și sărbători"
+
+#: src/olympia/constants/categories.py
+msgctxt "Thunderbird theme category"
+msgid "Seasonal"
+msgstr "De sezon"
+
+#: src/olympia/constants/categories.py
+msgctxt "Thunderbird theme category"
+msgid "Solid"
+msgstr "Solid"

@@ -3385,7 +3385,7 @@ class TestStaticCategoryView(TestCase):
         assert response.status_code == 200
         data = json.loads(force_text(response.content))
 
-        assert len(data) == 128
+        assert len(data) == 129
 
         # some basic checks to verify integrity
         assert data[0] == {
@@ -3398,8 +3398,7 @@ class TestStaticCategoryView(TestCase):
             u'type': u'extension',
             u'slug': u'feeds-news-blogging'
         }
-        # FIXME: This is the first addon with a non-None description
-        assert data[61] == {
+        assert next(category for category in data if category['id'] == 100) == {
             'name': 'Abstract',
             'weight': 0,
             'misc': False,
@@ -3413,6 +3412,37 @@ class TestStaticCategoryView(TestCase):
             'slug': 'abstract'
         }
 
+    def test_categories_keep_legacy_app_slugs(self):
+        expected = self.client.get(self.url).data
+        with patch.dict(amo.APPS_ALL):
+            del amo.APPS_ALL[amo.FIREFOX.id]
+            del amo.APPS_ALL[amo.ANDROID.id]
+            response = self.client.get(self.url)
+
+        assert response.status_code == 200
+        assert response.data == expected
+
+    def test_thunderbird_categories(self):
+        response = self.client.get(self.url)
+        categories = {category['id']: category for category in response.data
+                      if category['application'] == 'thunderbird'}
+
+        assert len(categories) == 31
+        assert categories[50] == {
+            'id': 50,
+            'name': 'Miscellaneous',
+            'slug': 'miscellaneous',
+            'application': 'thunderbird',
+            'misc': True,
+            'type': 'extension',
+            'weight': 0,
+            'description': None,
+        }
+        assert categories[208]['name'] == 'Appearance and Customization'
+        for category in categories.values():
+            if category['type'] == 'statictheme':
+                assert category['description'] is None
+
     def test_with_description(self):
         # StaticCategory is immutable, so avoid calling it's __setattr__
         # directly.
@@ -3422,7 +3452,7 @@ class TestStaticCategoryView(TestCase):
         assert response.status_code == 200
         data = json.loads(force_text(response.content))
 
-        assert len(data) == 128
+        assert len(data) == 129
 
         # some basic checks to verify integrity
         entry = data[0]
@@ -3447,6 +3477,9 @@ class TestStaticCategoryView(TestCase):
         data = json.loads(force_text(response.content))
 
         assert data[0]['name'] == 'RSS-Feeds, Nachrichten & Bloggen'
+        categories = {category['id']: category['name'] for category in data}
+        assert categories[50] == 'Verschiedenes'
+        assert categories[208] == 'Anzeige und Personalisierung'
 
     def test_cache_control(self):
         response = self.client.get(self.url)
@@ -3762,23 +3795,20 @@ class TestReplacementAddonView(TestCase):
 
 
 class TestCompatOverrideView(TestCase):
-    """This view is used by Firefox directly and queried a lot.
-
-    That's why there are performance sensitive tests.
-    """
-
     client_class = APITestClient
 
     def setUp(self):
-        self.addon = addon_factory(guid='extrabad@thing')
+        self.addon = addon_factory(
+            guid='extrabad@thing', version_kw={'application': amo.THUNDERBIRD.id})
         self.override_addon = CompatOverride.objects.create(
             name='override with addon', guid=self.addon.guid, addon=self.addon)
         CompatOverrideRange.objects.create(
-            compat=self.override_addon, app=amo.FIREFOX.id)
+            compat=self.override_addon, app=amo.THUNDERBIRD.id,
+            min_app_version='68.0', max_app_version='68.*')
         self.override_without = CompatOverride.objects.create(
             name='override no addon', guid='bad@thing')
         CompatOverrideRange.objects.create(
-            compat=self.override_without, app=amo.FIREFOX.id)
+            compat=self.override_without, app=amo.THUNDERBIRD.id)
 
     def test_single_guid(self):
         response = self.client.get(
@@ -3791,6 +3821,45 @@ class TestCompatOverrideView(TestCase):
         assert result['addon_guid'] == 'extrabad@thing'
         assert result['addon_id'] == self.addon.id
         assert result['name'] == 'override with addon'
+
+    def test_mixed_app_overrides(self):
+        firefox_version = AppVersion.objects.create(
+            application=amo.FIREFOX.id, version='60.0.99')
+        ApplicationsVersions.objects.create(
+            version=self.addon.current_version, application=amo.FIREFOX.id,
+            min=firefox_version, max=firefox_version)
+        CompatOverrideRange.objects.create(
+            compat=self.override_addon, app=amo.FIREFOX.id)
+        CompatOverrideRange.objects.create(
+            compat=self.override_addon, app=amo.ANDROID.id)
+        CompatOverrideRange.objects.create(
+            compat=self.override_addon, app=amo.ANDROID.id, min_version='1')
+        legacy_only = CompatOverride.objects.create(guid='legacy@thing')
+        CompatOverrideRange.objects.create(compat=legacy_only, app=amo.FIREFOX.id)
+
+        with patch.dict(amo.APPS_ALL):
+            del amo.APPS_ALL[amo.FIREFOX.id]
+            del amo.APPS_ALL[amo.ANDROID.id]
+            for api_version in ('v3', 'v4'):
+                response = self.client.get(
+                    reverse_ns('addon-compat-override', api_version=api_version),
+                    data={'guid': '%s,%s' % (self.addon.guid, legacy_only.guid)})
+
+                assert response.status_code == 200
+                assert response.data['count'] == 2
+                results = {row['addon_guid']: row for row in response.data['results']}
+                assert results[legacy_only.guid]['version_ranges'] == []
+                assert results[self.addon.guid]['version_ranges'] == [{
+                    'addon_min_version': '0',
+                    'addon_max_version': '*',
+                    'applications': [{
+                        'name': 'Thunderbird',
+                        'id': amo.THUNDERBIRD.id,
+                        'min_version': '68.0',
+                        'max_version': '68.*',
+                        'guid': amo.THUNDERBIRD.guid,
+                    }],
+                }]
 
     def test_multiple_guid(self):
         response = self.client.get(

@@ -8321,3 +8321,69 @@ msgstr "هذه الإصدارات ظاهرة لأغراض المرجعية وا�
 
 msgid "Deleted versions can`t be changed."
 msgstr ""
+
+#: src/olympia/constants/categories.py
+msgid "Appearance and Customization"
+msgstr "مظهر وتخصيص"
+
+#: src/olympia/constants/categories.py
+msgid "Calendar and Date/Time"
+msgstr "تقويم"
+
+#: src/olympia/constants/categories.py
+msgid "Chat and IM"
+msgstr "دردشة"
+
+#: src/olympia/constants/categories.py
+msgid "Message Composition"
+msgstr "إنشاء الرسائل"
+
+#: src/olympia/constants/categories.py
+msgid "Contacts"
+msgstr "المتواصلون"
+
+#: src/olympia/constants/categories.py
+msgid "Folders and Filters"
+msgstr "المجلدات والمرشحات"
+
+#: src/olympia/constants/categories.py
+msgid "Import/Export"
+msgstr "استيراد/تصدير"
+
+#: src/olympia/constants/categories.py
+msgid "Message and News Reading"
+msgstr "قراءة الرسائل"
+
+#: src/olympia/constants/categories.py
+msgid "Privacy and Security"
+msgstr "الخصوصية والسريّة"
+
+#: src/olympia/constants/categories.py
+msgctxt "Thunderbird theme category"
+msgid "Abstract"
+msgstr "مجرّدة"
+
+#: src/olympia/constants/categories.py
+msgctxt "Thunderbird theme category"
+msgid "Causes"
+msgstr "مناسبات"
+
+#: src/olympia/constants/categories.py
+msgctxt "Thunderbird theme category"
+msgid "Film and TV"
+msgstr "أفلام وتلفاز"
+
+#: src/olympia/constants/categories.py
+msgctxt "Thunderbird theme category"
+msgid "Holiday"
+msgstr "أعياد"
+
+#: src/olympia/constants/categories.py
+msgctxt "Thunderbird theme category"
+msgid "Seasonal"
+msgstr "مواسم"
+
+#: src/olympia/constants/categories.py
+msgctxt "Thunderbird theme category"
+msgid "Solid"
+msgstr "جامد"

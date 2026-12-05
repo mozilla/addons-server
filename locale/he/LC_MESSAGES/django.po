@@ -8127,3 +8127,69 @@ msgstr "גרסאות אלו מוצגות למטרות בדיקה. עליך תמ�
 
 msgid "Deleted versions can`t be changed."
 msgstr "לא ניתן לשנות גרסאות שנמחקו."
+
+#: src/olympia/constants/categories.py
+msgid "Appearance and Customization"
+msgstr "מראה והתאמה אישית"
+
+#: src/olympia/constants/categories.py
+msgid "Calendar and Date/Time"
+msgstr "לוח שנה ותאריך/שעה"
+
+#: src/olympia/constants/categories.py
+msgid "Chat and IM"
+msgstr "צ’אט והודעות מיידיות"
+
+#: src/olympia/constants/categories.py
+msgid "Message Composition"
+msgstr "חיבור הודעה"
+
+#: src/olympia/constants/categories.py
+msgid "Contacts"
+msgstr "אנשי קשר"
+
+#: src/olympia/constants/categories.py
+msgid "Folders and Filters"
+msgstr "תיקיות ומסננים"
+
+#: src/olympia/constants/categories.py
+msgid "Import/Export"
+msgstr "ייבוא/ייצוא"
+
+#: src/olympia/constants/categories.py
+msgid "Message and News Reading"
+msgstr "קריאת הודעות וחדשות"
+
+#: src/olympia/constants/categories.py
+msgid "Privacy and Security"
+msgstr "פרטיות ואבטחה"
+
+#: src/olympia/constants/categories.py
+msgctxt "Thunderbird theme category"
+msgid "Abstract"
+msgstr "מופשט"
+
+#: src/olympia/constants/categories.py
+msgctxt "Thunderbird theme category"
+msgid "Causes"
+msgstr "גורמים"
+
+#: src/olympia/constants/categories.py
+msgctxt "Thunderbird theme category"
+msgid "Film and TV"
+msgstr "קולנוע וטלוויזיה"
+
+#: src/olympia/constants/categories.py
+msgctxt "Thunderbird theme category"
+msgid "Holiday"
+msgstr "חופשה"
+
+#: src/olympia/constants/categories.py
+msgctxt "Thunderbird theme category"
+msgid "Seasonal"
+msgstr "עונתי"
+
+#: src/olympia/constants/categories.py
+msgctxt "Thunderbird theme category"
+msgid "Solid"
+msgstr "אחיד"

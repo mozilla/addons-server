@@ -7988,3 +7988,69 @@ msgstr "Dessa versioner visas för referens och teständamål. Du bör alltid an
 
 msgid "Deleted versions can`t be changed."
 msgstr "Borttagna versioner kan inte ändras."
+
+#: src/olympia/constants/categories.py
+msgid "Appearance and Customization"
+msgstr "Utseende och anpassningar"
+
+#: src/olympia/constants/categories.py
+msgid "Calendar and Date/Time"
+msgstr "Kalender och datum/tid"
+
+#: src/olympia/constants/categories.py
+msgid "Chat and IM"
+msgstr "Chatt och IM"
+
+#: src/olympia/constants/categories.py
+msgid "Message Composition"
+msgstr "Skriva meddelanden"
+
+#: src/olympia/constants/categories.py
+msgid "Contacts"
+msgstr "Kontakter"
+
+#: src/olympia/constants/categories.py
+msgid "Folders and Filters"
+msgstr "Mappar och filter"
+
+#: src/olympia/constants/categories.py
+msgid "Import/Export"
+msgstr "Importera/Exportera"
+
+#: src/olympia/constants/categories.py
+msgid "Message and News Reading"
+msgstr "Meddelande och nyhetsläsning"
+
+#: src/olympia/constants/categories.py
+msgid "Privacy and Security"
+msgstr "Sekretess och Säkerhet"
+
+#: src/olympia/constants/categories.py
+msgctxt "Thunderbird theme category"
+msgid "Abstract"
+msgstr "Abstrakt"
+
+#: src/olympia/constants/categories.py
+msgctxt "Thunderbird theme category"
+msgid "Causes"
+msgstr "Orsaker"
+
+#: src/olympia/constants/categories.py
+msgctxt "Thunderbird theme category"
+msgid "Film and TV"
+msgstr "Film och TV"
+
+#: src/olympia/constants/categories.py
+msgctxt "Thunderbird theme category"
+msgid "Holiday"
+msgstr "Semester"
+
+#: src/olympia/constants/categories.py
+msgctxt "Thunderbird theme category"
+msgid "Seasonal"
+msgstr "Säsongsbetonat"
+
+#: src/olympia/constants/categories.py
+msgctxt "Thunderbird theme category"
+msgid "Solid"
+msgstr "Enfärgad"

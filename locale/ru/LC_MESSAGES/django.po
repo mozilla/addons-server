@@ -8084,3 +8084,69 @@ msgstr "Эти версии отображаются только для све�
 
 msgid "Deleted versions can`t be changed."
 msgstr "Удалённые версии изменять нельзя."
+
+#: src/olympia/constants/categories.py
+msgid "Appearance and Customization"
+msgstr "Внешний вид и настройка"
+
+#: src/olympia/constants/categories.py
+msgid "Calendar and Date/Time"
+msgstr "Календари и дата/Время"
+
+#: src/olympia/constants/categories.py
+msgid "Chat and IM"
+msgstr "Чаты и IM"
+
+#: src/olympia/constants/categories.py
+msgid "Message Composition"
+msgstr "Составление сообщений"
+
+#: src/olympia/constants/categories.py
+msgid "Contacts"
+msgstr "Контакты"
+
+#: src/olympia/constants/categories.py
+msgid "Folders and Filters"
+msgstr "Папки и фильтры"
+
+#: src/olympia/constants/categories.py
+msgid "Import/Export"
+msgstr "Импорт/Экспорт"
+
+#: src/olympia/constants/categories.py
+msgid "Message and News Reading"
+msgstr "Чтение почты и новостей"
+
+#: src/olympia/constants/categories.py
+msgid "Privacy and Security"
+msgstr "Приватность и Защита"
+
+#: src/olympia/constants/categories.py
+msgctxt "Thunderbird theme category"
+msgid "Abstract"
+msgstr "Абстрактные"
+
+#: src/olympia/constants/categories.py
+msgctxt "Thunderbird theme category"
+msgid "Causes"
+msgstr "Активистские"
+
+#: src/olympia/constants/categories.py
+msgctxt "Thunderbird theme category"
+msgid "Film and TV"
+msgstr "Кино и телевидение"
+
+#: src/olympia/constants/categories.py
+msgctxt "Thunderbird theme category"
+msgid "Holiday"
+msgstr "Праздники"
+
+#: src/olympia/constants/categories.py
+msgctxt "Thunderbird theme category"
+msgid "Seasonal"
+msgstr "Времена года"
+
+#: src/olympia/constants/categories.py
+msgctxt "Thunderbird theme category"
+msgid "Solid"
+msgstr "Заливка"

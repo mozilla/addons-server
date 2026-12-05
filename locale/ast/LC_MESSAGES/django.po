@@ -7851,3 +7851,33 @@ msgstr ""
 
 msgid "Deleted versions can`t be changed."
 msgstr ""
+
+#: src/olympia/constants/categories.py
+msgid "Appearance and Customization"
+msgstr "Aspeutu y personalización"
+
+#: src/olympia/constants/categories.py
+msgid "Contacts"
+msgstr "Contautos"
+
+#: src/olympia/constants/categories.py
+msgid "Folders and Filters"
+msgstr "Carpetes y peñeres"
+
+#: src/olympia/constants/categories.py
+msgid "Message and News Reading"
+msgstr "Llectura de mensaxes y noticies"
+
+#: src/olympia/constants/categories.py
+msgid "Privacy and Security"
+msgstr "Privacidá y seguranza"
+
+#: src/olympia/constants/categories.py
+msgctxt "Thunderbird theme category"
+msgid "Film and TV"
+msgstr "Películes y TV"
+
+#: src/olympia/constants/categories.py
+msgctxt "Thunderbird theme category"
+msgid "Holiday"
+msgstr "Vacaciones"

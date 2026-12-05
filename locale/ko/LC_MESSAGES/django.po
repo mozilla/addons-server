@@ -8041,3 +8041,69 @@ msgstr "아래 버전들은 테스트 목적 및 참고용입니다. 항상 <a h
 
 msgid "Deleted versions can`t be changed."
 msgstr "삭제된 버전은 변경할 수 없습니다."
+
+#: src/olympia/constants/categories.py
+msgid "Appearance and Customization"
+msgstr "모양 및 사용자 지정"
+
+#: src/olympia/constants/categories.py
+msgid "Calendar and Date/Time"
+msgstr "달력과 날짜/시간"
+
+#: src/olympia/constants/categories.py
+msgid "Chat and IM"
+msgstr "채팅과 메신저"
+
+#: src/olympia/constants/categories.py
+msgid "Message Composition"
+msgstr "메시지 작성"
+
+#: src/olympia/constants/categories.py
+msgid "Contacts"
+msgstr "연락처"
+
+#: src/olympia/constants/categories.py
+msgid "Folders and Filters"
+msgstr "폴더 및 필터"
+
+#: src/olympia/constants/categories.py
+msgid "Import/Export"
+msgstr "가져오기/내보내기"
+
+#: src/olympia/constants/categories.py
+msgid "Message and News Reading"
+msgstr "메일 읽기"
+
+#: src/olympia/constants/categories.py
+msgid "Privacy and Security"
+msgstr "개인 정보 및 보안"
+
+#: src/olympia/constants/categories.py
+msgctxt "Thunderbird theme category"
+msgid "Abstract"
+msgstr "추상"
+
+#: src/olympia/constants/categories.py
+msgctxt "Thunderbird theme category"
+msgid "Causes"
+msgstr "무늬"
+
+#: src/olympia/constants/categories.py
+msgctxt "Thunderbird theme category"
+msgid "Film and TV"
+msgstr "영화 및 드라마"
+
+#: src/olympia/constants/categories.py
+msgctxt "Thunderbird theme category"
+msgid "Holiday"
+msgstr "기념일"
+
+#: src/olympia/constants/categories.py
+msgctxt "Thunderbird theme category"
+msgid "Seasonal"
+msgstr "계절"
+
+#: src/olympia/constants/categories.py
+msgctxt "Thunderbird theme category"
+msgid "Solid"
+msgstr "원색"

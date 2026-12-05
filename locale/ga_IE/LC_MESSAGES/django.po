@@ -8277,3 +8277,69 @@ msgstr ""
 
 msgid "Deleted versions can`t be changed."
 msgstr "Ní féidir leaganacha scriosta a athrú."
+
+#: src/olympia/constants/categories.py
+msgid "Appearance and Customization"
+msgstr "Cuma agus Saincheapadh"
+
+#: src/olympia/constants/categories.py
+msgid "Calendar and Date/Time"
+msgstr "Féilire agus Dáta/Am"
+
+#: src/olympia/constants/categories.py
+msgid "Chat and IM"
+msgstr "Comhrá agus IM"
+
+#: src/olympia/constants/categories.py
+msgid "Message Composition"
+msgstr "Cumadh Teachtaireachtaí"
+
+#: src/olympia/constants/categories.py
+msgid "Contacts"
+msgstr "Teagmhálaithe"
+
+#: src/olympia/constants/categories.py
+msgid "Folders and Filters"
+msgstr "Fillteáin agus Scagairí"
+
+#: src/olympia/constants/categories.py
+msgid "Import/Export"
+msgstr "Iompórtáil/Easpórtáil"
+
+#: src/olympia/constants/categories.py
+msgid "Message and News Reading"
+msgstr "Léamh Teachtaireachtaí agus Nuachta"
+
+#: src/olympia/constants/categories.py
+msgid "Privacy and Security"
+msgstr "Príobháideachas agus Slándáil"
+
+#: src/olympia/constants/categories.py
+msgctxt "Thunderbird theme category"
+msgid "Abstract"
+msgstr "Teibí"
+
+#: src/olympia/constants/categories.py
+msgctxt "Thunderbird theme category"
+msgid "Causes"
+msgstr "Cúiseanna"
+
+#: src/olympia/constants/categories.py
+msgctxt "Thunderbird theme category"
+msgid "Film and TV"
+msgstr "Scannáin agus Teilifís"
+
+#: src/olympia/constants/categories.py
+msgctxt "Thunderbird theme category"
+msgid "Holiday"
+msgstr "Saoire"
+
+#: src/olympia/constants/categories.py
+msgctxt "Thunderbird theme category"
+msgid "Seasonal"
+msgstr "Séasúrach"
+
+#: src/olympia/constants/categories.py
+msgctxt "Thunderbird theme category"
+msgid "Solid"
+msgstr "Soladach"

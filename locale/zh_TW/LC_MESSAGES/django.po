@@ -7855,3 +7855,69 @@ msgstr "這裡列出的舊版本僅供參考及測試之用。若無特別需求
 
 msgid "Deleted versions can`t be changed."
 msgstr "無法變更已刪除的版本。"
+
+#: src/olympia/constants/categories.py
+msgid "Appearance and Customization"
+msgstr "外觀與自訂"
+
+#: src/olympia/constants/categories.py
+msgid "Calendar and Date/Time"
+msgstr "行事曆與日期時間"
+
+#: src/olympia/constants/categories.py
+msgid "Chat and IM"
+msgstr "聊天與即時通訊"
+
+#: src/olympia/constants/categories.py
+msgid "Message Composition"
+msgstr "訊息整合"
+
+#: src/olympia/constants/categories.py
+msgid "Contacts"
+msgstr "聯絡人"
+
+#: src/olympia/constants/categories.py
+msgid "Folders and Filters"
+msgstr "信件匣與過濾器"
+
+#: src/olympia/constants/categories.py
+msgid "Import/Export"
+msgstr "匯入匯出"
+
+#: src/olympia/constants/categories.py
+msgid "Message and News Reading"
+msgstr "訊息及新聞閱讀"
+
+#: src/olympia/constants/categories.py
+msgid "Privacy and Security"
+msgstr "隱私及安全性"
+
+#: src/olympia/constants/categories.py
+msgctxt "Thunderbird theme category"
+msgid "Abstract"
+msgstr "抽象"
+
+#: src/olympia/constants/categories.py
+msgctxt "Thunderbird theme category"
+msgid "Causes"
+msgstr "原因"
+
+#: src/olympia/constants/categories.py
+msgctxt "Thunderbird theme category"
+msgid "Film and TV"
+msgstr "電影電視"
+
+#: src/olympia/constants/categories.py
+msgctxt "Thunderbird theme category"
+msgid "Holiday"
+msgstr "假期"
+
+#: src/olympia/constants/categories.py
+msgctxt "Thunderbird theme category"
+msgid "Seasonal"
+msgstr "季節"
+
+#: src/olympia/constants/categories.py
+msgctxt "Thunderbird theme category"
+msgid "Solid"
+msgstr "固體"

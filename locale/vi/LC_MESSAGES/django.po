@@ -7892,3 +7892,45 @@ msgstr "Những phiên bản này được hiển thị cho mục đích tham kh
 
 msgid "Deleted versions can`t be changed."
 msgstr ""
+
+#: src/olympia/constants/categories.py
+msgid "Contacts"
+msgstr "Danh bạ"
+
+#: src/olympia/constants/categories.py
+msgid "Message and News Reading"
+msgstr "Đọc thông điệp"
+
+#: src/olympia/constants/categories.py
+msgid "Privacy and Security"
+msgstr "Riêng tư và Bảo mật"
+
+#: src/olympia/constants/categories.py
+msgctxt "Thunderbird theme category"
+msgid "Abstract"
+msgstr "Trừu tượng"
+
+#: src/olympia/constants/categories.py
+msgctxt "Thunderbird theme category"
+msgid "Causes"
+msgstr "Mục đích"
+
+#: src/olympia/constants/categories.py
+msgctxt "Thunderbird theme category"
+msgid "Film and TV"
+msgstr "Phim và TV"
+
+#: src/olympia/constants/categories.py
+msgctxt "Thunderbird theme category"
+msgid "Holiday"
+msgstr "Ngày lễ"
+
+#: src/olympia/constants/categories.py
+msgctxt "Thunderbird theme category"
+msgid "Seasonal"
+msgstr "Theo mùa"
+
+#: src/olympia/constants/categories.py
+msgctxt "Thunderbird theme category"
+msgid "Solid"
+msgstr "Màu đồng nhất"

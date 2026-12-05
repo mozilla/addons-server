@@ -8211,3 +8211,40 @@ msgstr "Nämä versiot ovat esillä vertailu- ja testitarkoituksia varten. Sinun
 
 msgid "Deleted versions can`t be changed."
 msgstr ""
+
+#: src/olympia/constants/categories.py
+msgid "Contacts"
+msgstr "Yhteystiedot"
+
+#: src/olympia/constants/categories.py
+msgid "Message and News Reading"
+msgstr "Viestien luku"
+
+#: src/olympia/constants/categories.py
+msgid "Privacy and Security"
+msgstr "Tietosuoja ja -turvallisuus"
+
+#: src/olympia/constants/categories.py
+msgctxt "Thunderbird theme category"
+msgid "Abstract"
+msgstr "Abstraktit"
+
+#: src/olympia/constants/categories.py
+msgctxt "Thunderbird theme category"
+msgid "Causes"
+msgstr "Aatteet"
+
+#: src/olympia/constants/categories.py
+msgctxt "Thunderbird theme category"
+msgid "Holiday"
+msgstr "Loma"
+
+#: src/olympia/constants/categories.py
+msgctxt "Thunderbird theme category"
+msgid "Seasonal"
+msgstr "Vuodenaikaiset"
+
+#: src/olympia/constants/categories.py
+msgctxt "Thunderbird theme category"
+msgid "Solid"
+msgstr "Tasaväriset"

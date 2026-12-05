@@ -8114,3 +8114,15 @@ msgstr ""
 
 msgid "Deleted versions can`t be changed."
 msgstr ""
+
+#: src/olympia/constants/categories.py
+msgid "Contacts"
+msgstr "Холбоо барих хаяг"
+
+#: src/olympia/constants/categories.py
+msgid "Message and News Reading"
+msgstr "Захиа унших"
+
+#: src/olympia/constants/categories.py
+msgid "Privacy and Security"
+msgstr "Хувийн өгөгдөл болон нууцлал"

@@ -248,6 +248,10 @@ def update_incompatible_appversions(data, **kw):
     log.info('Updating incompatible_versions for %s versions.' % len(data))
 
     addon_ids = set()
+    # VersionCheck still reads legacy ranges from this table.
+    override_apps = {
+        **amo.APPS_ALL, amo.FIREFOX.id: amo.FIREFOX, amo.ANDROID.id: amo.ANDROID,
+    }
 
     for version_id in data:
         # This is here to handle both post_save and post_delete hooks.
@@ -270,7 +274,7 @@ def update_incompatible_appversions(data, **kw):
             return
 
         app_ranges = []
-        ranges = compat.collapsed_ranges()
+        ranges = compat.collapsed_ranges(override_apps)
 
         for range in ranges:
             if range.min == '0' and range.max == '*':

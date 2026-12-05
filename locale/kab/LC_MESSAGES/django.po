@@ -8128,3 +8128,69 @@ msgstr "Ileqman-agi ad ttwaseknen i telqut daɣen i usekyed. Yessefk yal tikelt 
 
 msgid "Deleted versions can`t be changed."
 msgstr "Ileqman yettwakksen ur zmiren ara ad beddlen."
+
+#: src/olympia/constants/categories.py
+msgid "Appearance and Customization"
+msgstr "Udem d waggan"
+
+#: src/olympia/constants/categories.py
+msgid "Calendar and Date/Time"
+msgstr "Awitay akked wazemz /Time"
+
+#: src/olympia/constants/categories.py
+msgid "Chat and IM"
+msgstr "Adiwennid srid"
+
+#: src/olympia/constants/categories.py
+msgid "Message Composition"
+msgstr "Tira n yizen"
+
+#: src/olympia/constants/categories.py
+msgid "Contacts"
+msgstr "Inermisen"
+
+#: src/olympia/constants/categories.py
+msgid "Folders and Filters"
+msgstr "Ikaramen akked imzizdigen"
+
+#: src/olympia/constants/categories.py
+msgid "Import/Export"
+msgstr "Kter /Export"
+
+#: src/olympia/constants/categories.py
+msgid "Message and News Reading"
+msgstr "Taɣuṛi n yeznan akked isallen"
+
+#: src/olympia/constants/categories.py
+msgid "Privacy and Security"
+msgstr "Tabaḍnit  & Taɣellist"
+
+#: src/olympia/constants/categories.py
+msgctxt "Thunderbird theme category"
+msgid "Abstract"
+msgstr "Agzul"
+
+#: src/olympia/constants/categories.py
+msgctxt "Thunderbird theme category"
+msgid "Causes"
+msgstr "Tignatin"
+
+#: src/olympia/constants/categories.py
+msgctxt "Thunderbird theme category"
+msgid "Film and TV"
+msgstr "Isura & Tiliẓri"
+
+#: src/olympia/constants/categories.py
+msgctxt "Thunderbird theme category"
+msgid "Holiday"
+msgstr "Amras"
+
+#: src/olympia/constants/categories.py
+msgctxt "Thunderbird theme category"
+msgid "Seasonal"
+msgstr "Asemhay"
+
+#: src/olympia/constants/categories.py
+msgctxt "Thunderbird theme category"
+msgid "Solid"
+msgstr "Ukmil"

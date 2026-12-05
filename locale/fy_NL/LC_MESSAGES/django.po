@@ -8047,3 +8047,69 @@ msgstr "Dizze ferzjes wurde ta referinsje en foar testdoeleinen werjûn. Jo moat
 
 msgid "Deleted versions can`t be changed."
 msgstr "Fuortsmiten ferzjes kinne net wizige wurde."
+
+#: src/olympia/constants/categories.py
+msgid "Appearance and Customization"
+msgstr "Foarmjouwing en oanpassing"
+
+#: src/olympia/constants/categories.py
+msgid "Calendar and Date/Time"
+msgstr "Aginda en datum/tiid"
+
+#: src/olympia/constants/categories.py
+msgid "Chat and IM"
+msgstr "Chatte en IM"
+
+#: src/olympia/constants/categories.py
+msgid "Message Composition"
+msgstr "Berjochten opstelle"
+
+#: src/olympia/constants/categories.py
+msgid "Contacts"
+msgstr "Kontakten"
+
+#: src/olympia/constants/categories.py
+msgid "Folders and Filters"
+msgstr "Mappen en filters"
+
+#: src/olympia/constants/categories.py
+msgid "Import/Export"
+msgstr "Ymportearje/eksportearje"
+
+#: src/olympia/constants/categories.py
+msgid "Message and News Reading"
+msgstr "Berjochten en nijs lêze"
+
+#: src/olympia/constants/categories.py
+msgid "Privacy and Security"
+msgstr "Privacy en befeiliging"
+
+#: src/olympia/constants/categories.py
+msgctxt "Thunderbird theme category"
+msgid "Abstract"
+msgstr "Abstrakt"
+
+#: src/olympia/constants/categories.py
+msgctxt "Thunderbird theme category"
+msgid "Causes"
+msgstr "Goede doelen"
+
+#: src/olympia/constants/categories.py
+msgctxt "Thunderbird theme category"
+msgid "Film and TV"
+msgstr "Film en telefyzje"
+
+#: src/olympia/constants/categories.py
+msgctxt "Thunderbird theme category"
+msgid "Holiday"
+msgstr "Fakânsje"
+
+#: src/olympia/constants/categories.py
+msgctxt "Thunderbird theme category"
+msgid "Seasonal"
+msgstr "Seizoensbûn"
+
+#: src/olympia/constants/categories.py
+msgctxt "Thunderbird theme category"
+msgid "Solid"
+msgstr "Fêst"
