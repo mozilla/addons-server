@@ -174,7 +174,7 @@ resources:
   # Pulumi pins the stage image digest and sets the storage root and write mode.
   tb:fargate:FargateClusterWithLogging:
     web:
-      desired_count: 1
+      desired_count: 2
       assign_public_ip: false
       internal: false  # Public-facing ALB
       enable_container_insights: true
@@ -360,7 +360,7 @@ resources:
     web:
       cpu_threshold: 70
       ram_threshold: 70
-      min_capacity: 1
+      min_capacity: 2  # Reserve capacity for traffic bursts and rolling releases.
       max_capacity: 8
       cooldown: 300
 
