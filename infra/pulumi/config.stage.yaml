@@ -231,7 +231,7 @@ resources:
     # t3a.large has 8GB RAM - needed for addons-linter memory requirements
     # Multiple queue groups for different workloads
     worker:
-      desired_count: 1
+      # Let autoscaling own capacity so a search cutover can update the worker at zero tasks.
       assign_public_ip: false
       internal: true
       build_load_balancer: false  # Workers don't need ALB

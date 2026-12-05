@@ -150,6 +150,12 @@ def main(worker_release):
                         command + ["--rebuild"] if switch_backend else command)
         if switch_backend:
             subprocess.run(worker_release, check=True)
+            ecs.get_waiter("services_stable").wait(cluster=WORKER, services=[WORKER])
+            updated_service = worker_service(ecs)
+            _, updated_worker = task_container(ecs, updated_service["taskDefinition"], "worker")
+            if (any(updated_service[count] for count in ("desiredCount", "runningCount", "pendingCount"))
+                    or search_endpoint(updated_worker) != endpoint):
+                raise SystemExit("The stage worker did not switch to private search at zero capacity.")
     finally:
         if switch_backend or paused:
             restore_worker(ecs, scaling, service["desiredCount"])
