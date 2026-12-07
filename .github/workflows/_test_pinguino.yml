@@ -11,7 +11,7 @@ on:
       - '.github/workflows/_test_pinguino.yml'
   push:
     branches:
-      - main
+      - master
     paths:
       - 'src/pinguino/devhub/**'
       - '.github/workflows/_test_pinguino.yml'
