@@ -1163,8 +1163,7 @@ class _ContentActionDelayedBlockAddon(BlockMixin, ContentActionAddon):
         days = getattr(cls, 'delay_days', 0)
         user_block_label = getattr(cls, 'block_type', BlockType.BLOCKED).user_label
         _description = f'Add-on versions will be {user_block_label}'
-        if days is not None:
-            _description += f', after {days} days' if days else ', today'
+        _description += f', after {days} days' if days else ', today'
         return _description
 
     def log_action(
