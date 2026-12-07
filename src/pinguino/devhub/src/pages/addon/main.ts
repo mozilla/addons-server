@@ -1,4 +1,4 @@
-import { html, LitElement } from 'lit';
+import { css, html, LitElement } from 'lit';
 import { customElement } from 'lit/decorators.js';
 import { BASE } from '../../base';
 import { pageParam } from '../../navigation';
@@ -10,6 +10,16 @@ import { createRoutes, navigateTo } from '../../utils/helper';
 
 @customElement('addon-routes')
 class AddonRoutes extends LitElement {
+  // Passes the shell's leftover height down, so a nested error-page can centre
+  // in it the way it does at the top level.
+  static styles = css`
+    :host {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+    }
+  `;
+
   private _routes = createRoutes(this, [
     { path: 'submit/*', render: () => this.#submit('') },
     // Top-level add-on pages not yet reimplemented
