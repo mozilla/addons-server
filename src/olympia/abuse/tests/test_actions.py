@@ -2657,7 +2657,7 @@ class TestContentActionDelayedShortSoftBlockAddon(
         # we're expecting all the non-blocked versions to be blocked
         self._test_process_action([self.another_version.id, self.version.id], followup)
         email_body = mail.outbox[0].body
-        assert 'additional enforcement actions will be taken' in email_body
+        assert 'Additional enforcement actions will be taken:' in email_body
         assert another_followup.description_with_eta in email_body
         future_date = date.today() + timedelta(days=28)
         assert f'days, on {future_date.strftime("%Y-%m-%d")}' in email_body
@@ -2693,7 +2693,7 @@ class TestContentActionDelayedShortSoftBlockAddon(
 
         email_body = mail.outbox[0].body
         future_date = date.today() + timedelta(days=self.ActionClass.delay_days)
-        assert 'If you do not remediate ' in email_body
+        assert 'Additional enforcement actions will be taken:' in email_body
         assert followup.description_with_eta in email_body
         if self.ActionClass.delay_days:
             assert f'days, on {future_date.strftime("%Y-%m-%d")}' in email_body
