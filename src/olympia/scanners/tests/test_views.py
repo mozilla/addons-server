@@ -888,6 +888,29 @@ class TestScannerQueryResultViewSet(APIKeyAuthTestMixin, TestCase):
         ids = self._ids(self.get(self.list_url, data={'sort': '-addon_adu'}))
         assert ids.index(high.pk) < ids.index(low.pk)
 
+    def test_order_by_adu_ties_are_stable_across_pages(self):
+        # Many results share the same ADU. Without a unique tiebreaker, LIMIT/
+        # OFFSET pagination can return a tied result on several pages and skip
+        # others; with it, ties come back newest first, each exactly once.
+        self.result.version.addon.update(average_daily_users=0)
+        results = [self.result] + [self._create_result(adu=0) for _ in range(5)]
+        expected = sorted((r.pk for r in results), reverse=True)
+
+        ids = []
+        page = 1
+        while True:
+            response = self.get(
+                self.list_url,
+                data={'sort': '-addon_adu', 'page_size': 2, 'page': page},
+            )
+            assert response.status_code == 200
+            ids += self._ids(response)
+            if not response.json()['next']:
+                break
+            page += 1
+
+        assert ids == expected
+
     def test_order_by_version_created(self):
         older = self._create_result()
         newer = self._create_result()
