@@ -1,10 +1,12 @@
 # Production Fargate deployment alongside the existing EC2 services.
-# Traffic is restricted to originCidrs and services start paused.
+# The web ALB serves the DNS-only reviewer hostname. Services start paused.
 deployment:
   servicesEnabled: false
   writable: false
   workersEnabled: false
   schedulesEnabled: false
+  # The CloudFront prefix list has a weight of 55 and uses its own SG.
+  cloudFrontOriginPrefixList: pl-82a045eb
 resources:
   production:
     vpc_id: vpc-441e5e22
@@ -256,7 +258,19 @@ resources:
       web:
         description: ALB security group for web service
         rules:
-          ingress: []
+          ingress:
+          - description: HTTPS for the website and direct reviewer traffic
+            from_port: 443
+            to_port: 443
+            protocol: tcp
+            cidr_blocks:
+            - 0.0.0.0/0
+          - description: HTTP redirect to the website
+            from_port: 80
+            to_port: 80
+            protocol: tcp
+            cidr_blocks:
+            - 0.0.0.0/0
           egress:
           - description: Allow all outbound
             from_port: 0
@@ -267,7 +281,13 @@ resources:
       versioncheck:
         description: ALB security group for versioncheck service
         rules:
-          ingress: []
+          ingress:
+          - description: HTTPS from approved production origins
+            from_port: 443
+            to_port: 443
+            protocol: tcp
+            cidr_blocks:
+            - 172.31.62.207/32
           egress:
           - description: Allow all outbound
             from_port: 0

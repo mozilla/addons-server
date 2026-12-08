@@ -46,7 +46,10 @@ Resources:
               - !Sub arn:${AWS::Partition}:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:atn/prod/fxa-??????
               - !Sub arn:${AWS::Partition}:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:atn/prod/inbound_email-??????
               - !Sub arn:${AWS::Partition}:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:atn/prod/recaptcha-??????
-              - !Sub arn:${AWS::Partition}:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:atn/prod/fargate/*-??????
+              - !Sub arn:${AWS::Partition}:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:atn/prod/fargate/api_key_secret-??????
+              - !Sub arn:${AWS::Partition}:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:atn/prod/fargate/celery_broker-??????
+              - !Sub arn:${AWS::Partition}:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:atn/prod/fargate/mysql_ro-??????
+              - !Sub arn:${AWS::Partition}:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:atn/prod/fargate/mysql-??????
           - Effect: Allow
             Action: [elasticfilesystem:ClientMount, elasticfilesystem:ClientWrite]
             Resource: !Sub arn:${AWS::Partition}:elasticfilesystem:${AWS::Region}:${AWS::AccountId}:file-system/fs-55e85afc
@@ -418,7 +421,7 @@ Resources:
             Effect: Allow
             Action: [mq:DescribeBroker, mq:ListTags, mq:CreateTags, mq:DeleteTags, mq:UpdateBroker, mq:RebootBroker, mq:ListUsers]
             Resource: !Sub arn:${AWS::Partition}:mq:${AWS::Region}:${AWS::AccountId}:broker:atn-prod-rabbitmq:*
-          - Sid: ManageParallelAppSecrets
+          - Sid: ManageParallelBrokerSecret
             Effect: Allow
             Action:
               - secretsmanager:CreateSecret
@@ -431,7 +434,14 @@ Resources:
               - secretsmanager:UntagResource
               - secretsmanager:UpdateSecret
               - secretsmanager:UpdateSecretVersionStage
-            Resource: !Sub arn:${AWS::Partition}:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:atn/prod/fargate/*-??????
+            Resource: !Sub arn:${AWS::Partition}:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:atn/prod/fargate/celery_broker-??????
+          - Sid: DescribeRuntimeSecrets
+            Effect: Allow
+            Action: secretsmanager:DescribeSecret
+            Resource:
+              - !Sub arn:${AWS::Partition}:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:atn/prod/fargate/api_key_secret-??????
+              - !Sub arn:${AWS::Partition}:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:atn/prod/fargate/mysql_ro-??????
+              - !Sub arn:${AWS::Partition}:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:atn/prod/fargate/mysql-??????
           - Sid: RecordVerifiedImage
             Effect: Allow
             Action: [ssm:GetParameter, ssm:PutParameter]

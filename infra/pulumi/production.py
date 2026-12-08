@@ -9,7 +9,6 @@ import pulumi_random as random
 from tb_pulumi.fargate import FargateServiceAlb
 
 SECRET_PREFIX = "atn/prod/fargate"
-DATABASE_KEYS = ("host", "port", "username", "password")
 
 
 def runtime_boundary(project):
@@ -322,40 +321,6 @@ def create_secret(project, name, value, *, existing_arn=None):
         secret_id=secret.id,
         secret_string=value,
     )
-
-
-def app_secrets(project, config, services_enabled, writable):
-    def database_value(value):
-        if not isinstance(value, dict) or set(value) != set(DATABASE_KEYS):
-            raise ValueError(
-                "Database credentials require host, port, username and password"
-            )
-        if not all(value[key] for key in DATABASE_KEYS):
-            raise ValueError("Database credentials must have nonempty fields")
-        return json.dumps(value)
-
-    credentials = []
-    for name, option, required in (
-        ("mysql_ro", "readerDatabase", services_enabled),
-        ("mysql", "writerDatabase", writable),
-    ):
-        value = (
-            config.require_secret_object(option)
-            if required
-            else config.get_secret_object(option)
-        )
-        if value is not None:
-            credentials.append(
-                create_secret(project, name, value.apply(database_value))
-            )
-    key = (
-        config.require_secret("apiKeySecret")
-        if services_enabled
-        else config.get_secret("apiKeySecret")
-    )
-    if key is not None:
-        credentials.append(create_secret(project, "api_key_secret", key))
-    return credentials
 
 
 def broker_password(project):

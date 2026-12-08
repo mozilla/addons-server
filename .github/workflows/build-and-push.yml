@@ -163,10 +163,19 @@ jobs:
           python -m venv .venv
           .venv/bin/python -m pip install -r requirements.txt
 
+      - name: Authenticate to Pulumi Cloud
+        id: pulumi-auth
+        uses: pulumi/auth-actions@273044cc19e63ea565285da8edd4e059126a0bdb # v2.1.2
+        with:
+          organization: thunderbird
+          requested-token-type: urn:pulumi:token-type:access_token:organization
+          token-expiration: 7200
+          export-environment-variables: false
+
       - name: Preview and apply the stage release
         working-directory: infra/pulumi
         env:
-          PULUMI_ACCESS_TOKEN: ${{ secrets.PULUMI_ACCESS_TOKEN }}
+          PULUMI_ACCESS_TOKEN: ${{ steps.pulumi-auth.outputs.pulumi-access-token }}
           PULUMI_EXPERIMENTAL: "true"  # Needed for 'up --plan'.
         run: |
           # Only release resources in the stage stack. It also owns rules in the shared VPC.
@@ -265,38 +274,12 @@ jobs:
           '
           echo "digest=$ATN_STAGE_IMAGE_DIGEST" >> "$GITHUB_OUTPUT"
 
-  production-changes:
-    name: Detect production infrastructure changes
-    if: github.event_name == 'push' && github.ref == 'refs/heads/stage'
-    runs-on: ubuntu-latest
-    outputs:
-      changed: ${{ steps.diff.outputs.changed }}
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          fetch-depth: 0
-          filter: blob:none
-          persist-credentials: false
-      - name: Check production deployment inputs
-        id: diff
-        env:
-          BEFORE: ${{ github.event.before }}
-        run: |
-          if ! git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
-            echo 'changed=true' >> "$GITHUB_OUTPUT"
-          elif git diff --quiet "$BEFORE" "$GITHUB_SHA" -- \
-            infra/pulumi/{__main__.py,production.py,config.prod.yaml,Pulumi.prod.yaml,Pulumi.yaml,requirements.txt,prod-deploy-role.yaml} \
-            infra/scripts/deploy_production.py .github/workflows/{build-and-push,deploy-production}.yml; then
-            echo 'changed=false' >> "$GITHUB_OUTPUT"
-          else
-            echo 'changed=true' >> "$GITHUB_OUTPUT"
-          fi
-
   deploy-production:
     name: Deploy parallel production
-    needs: [production-changes, deploy]
+    needs: deploy
     if: >-
-      needs.production-changes.outputs.changed == 'true' &&
+      github.event_name == 'push' &&
+      github.ref == 'refs/heads/stage' &&
       needs.deploy.outputs.verified_digest != ''
     permissions:
       contents: read
@@ -304,5 +287,3 @@ jobs:
     uses: ./.github/workflows/deploy-production.yml
     with:
       qualified_digest: ${{ needs.deploy.outputs.verified_digest }}
-    secrets:
-      PULUMI_ACCESS_TOKEN: ${{ secrets.PULUMI_ACCESS_TOKEN }}

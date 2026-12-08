@@ -1,7 +1,9 @@
 # Thunderbird Add-ons Infra (Pulumi)
 
 ECS Fargate infrastructure for addons-server stage and parallel production.
-GitHub Actions previews and applies infrastructure changes.
+GitHub Actions previews and applies infrastructure changes. Both deployment
+jobs use the Thunderbird Pulumi Cloud organization's GitHub OIDC issuer to
+obtain short-lived credentials. Each job assumes its own AWS deployment role.
 
 ## Prerequisites
 
@@ -86,11 +88,9 @@ aws cloudformation deploy --region us-west-2 \
   --template-file stage-deploy-role.yaml --capabilities CAPABILITY_NAMED_IAM
 ```
 
-The environment secret `PULUMI_ACCESS_TOKEN` grants update access to
-`thunderbird/thunderbird-addons/stage`. This stack uses Pulumi Cloud's
-service-managed encryption. Set `ATN_STAGE_PREVIEW_ONLY=true` on the environment
-to run a publication through preview only. Clearing the variable restores
-automatic deployment.
+The stage stack uses Pulumi Cloud's service-managed encryption. Set
+`ATN_STAGE_PREVIEW_ONLY=true` on the environment to run a publication through
+preview only. Clearing the variable restores automatic deployment.
 
 ### Stage Django cache
 
@@ -250,9 +250,7 @@ production search indexes are managed outside the stack.
 ### Bootstrap the deployment role
 
 Protect the `stage` branch with reviewed pull requests. Create the GitHub
-`production` environment with deployment restricted to that branch. Set its
-`PULUMI_ACCESS_TOKEN` secret to a token with update access to the production
-stack. Configure these protections before applying the role.
+`production` environment with deployment restricted to that branch.
 
 Apply the template separately with IAM administrator credentials. GitHub
 Actions can create the bounded application runtime roles. The deployment role
@@ -266,10 +264,9 @@ aws cloudformation deploy --region us-west-2 \
 
 ### Deploy the stack and release images
 
-A change to the production infrastructure on `stage` runs the production job
-after that commit's stage deployment passes. The job previews and applies the
-stack automatically. The first run uses the image verified by stage,
-leaves the services at zero tasks and origins closed, and validates the
+Each push to `stage` runs the production job after that commit's stage
+deployment passes. The job previews and applies the stack automatically. The
+parallel stack starts with services at zero tasks. The job validates the
 production EFS access point with a standalone Fargate task. It checks the
 mount mode, directory access and an existing package. In writable mode, it
 also checks write permission on the relevant directories.
@@ -279,10 +276,10 @@ minimum explicitly. Subsequent deployments preserve autoscaler-managed task
 counts at or above the minimum. The workflow verifies the services are stable
 at the required capacity before it enables schedules.
 
-Set `deployment.imageDigest` in `config.prod.yaml` to release a qualified stage
-image. The workflow promotes the digest, verifies the ECS services, updates
-and verifies cron, and records the successful digest in Parameter Store.
-Infrastructure updates reuse the recorded digest. A failed image rollout
+The automatic production job releases the exact image verified by the stage
+deployment in the same workflow run. It promotes the image, verifies the ECS
+services and cron, and records the successful digest in Parameter Store.
+Manually dispatched runs use the recorded image. A failed image rollout
 restores the previous service and cron revisions.
 
 ### Rehearsal and cutover settings
@@ -291,13 +288,23 @@ Set `deployment.servicesEnabled`, `deployment.writable`,
 `deployment.workersEnabled`, and `deployment.schedulesEnabled` through reviewed
 changes to `config.prod.yaml`. To start a read-only rehearsal, set
 `servicesEnabled` and use a migrated rehearsal database with a SELECT-only
-user. Store `readerDatabase` and `writerDatabase` (each with `host`, `port`,
-`username`, and `password`) and the existing production `apiKeySecret` in
-encrypted Pulumi stack config. Read-only mode uses the reader for both Django
-aliases and mounts EFS read-only.
+user. Django reads these values from AWS Secrets Manager:
 
-`deployment.originCidrs` maps `web` and `versioncheck` to approved HTTPS source
-networks. An approved tester can use `curl --connect-to` with the exported
-origin hostname to preserve the public Host and TLS SNI. Enable writes only
+| Secret | Value | Required when |
+| --- | --- | --- |
+| `atn/prod/fargate/mysql_ro` | JSON with `host`, `port`, `username`, and `password` | Services are enabled |
+| `atn/prod/fargate/api_key_secret` | Contents of the existing production `api_key_secret.key` | Services are enabled |
+| `atn/prod/fargate/mysql` | JSON with `host`, `port`, `username`, and `password` | Writes are enabled |
+
+The deploy job checks that the required secrets have an active version.
+Read-only mode uses the reader for both Django aliases and mounts EFS read-only.
+
+The web ALB accepts public HTTP and HTTPS. The main website uses the Cloudflare
+proxy, and `reviewers.addons.thunderbird.net` connects directly through its
+DNS-only alias. HTTP redirects to the main website over HTTPS. The VersionCheck
+ALB accepts HTTPS from the CloudFront origin-facing prefix list and the cutover
+probe host. From that host, use `curl --resolve` and the ALB ENI's private IP to
+preserve the public Host and TLS SNI.
+Follow the production cutover runbook for the release sequence. Enable writes only
 after verifying the promoted database and EFS access. Enable workers after the
 write transition and schedules after verifying the workers.

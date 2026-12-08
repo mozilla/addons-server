@@ -20,12 +20,11 @@ from olympia.tags.models import Tag
 from olympia.versions.models import Version
 
 
-@mock.patch.object(RssKey.objects, 'get_or_create')
-@mock.patch.object(RssKey.objects, 'filter')
-def test_read_only_rss_feed(lookup, create, settings):
+@mock.patch('olympia.devhub.views.RssKey')
+def test_read_only_rss_feed(rss_key, settings):
     settings.READ_ONLY = True
     user = mock.sentinel.user
-    rows = lookup.return_value
+    rows = rss_key.objects.filter.return_value
     rows.first.return_value = None
 
     assert _get_rss_feed('devhub.feed_all', user=user) is None
@@ -33,8 +32,10 @@ def test_read_only_rss_feed(lookup, create, settings):
     key = rows.first.return_value = mock.Mock(key=uuid.uuid4())
     assert _get_rss_feed('devhub.feed_all', user=user) == (
         reverse('devhub.feed_all') + '?privaterss=' + key.key.hex)
-    assert lookup.call_args_list == [mock.call(user=user)] * 2
-    create.assert_not_called()
+    assert rss_key.mock_calls == [
+        mock.call.objects.filter(user=user),
+        mock.call.objects.filter().first(),
+    ] * 2
 
 
 class TestActivity(HubTest):

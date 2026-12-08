@@ -503,7 +503,23 @@ def main():
     sg_configs = resources.get("tb:network:SecurityGroupWithRules", {})
     lb_sg_configs = sg_configs.get("load_balancers", {})
     container_sg_configs = sg_configs.get("containers", {})
-    origin_cidrs = deployment.get("originCidrs", {})
+    origin_prefix_list = deployment.get("cloudFrontOriginPrefixList")
+    cloudfront_sg = None
+    if prod and origin_prefix_list:
+        cloudfront_sg = aws.ec2.SecurityGroup(
+            f"{project.name_prefix}-sg-lb-cloudfront",
+            description="HTTPS from CloudFront origin-facing servers",
+            vpc_id=prod_config["vpc_id"],
+            ingress=[
+                {
+                    "from_port": 443,
+                    "to_port": 443,
+                    "protocol": "tcp",
+                    "prefix_list_ids": [origin_prefix_list],
+                }
+            ],
+            tags=project.common_tags,
+        )
 
     # Build security groups for load balancers
     lb_sgs = {}
@@ -513,20 +529,6 @@ def main():
             continue
         if vpc_resource:
             sg_config["vpc_id"] = vpc_resource.id
-        if prod:
-            sg_config["rules"]["ingress"] = (
-                [
-                    {
-                        "description": "HTTPS from approved production origins",
-                        "from_port": 443,
-                        "to_port": 443,
-                        "protocol": "tcp",
-                        "cidr_blocks": origin_cidrs[service],
-                    }
-                ]
-                if origin_cidrs.get(service)
-                else []
-            )
         lb_sgs[service] = tb_pulumi.network.SecurityGroupWithRules(
             name=f"{project.name_prefix}-sg-lb-{service}",
             project=project,
@@ -842,9 +844,6 @@ def main():
     dependency_environment = [cache_environment]
     secret_versions = []
     if prod:
-        secret_versions = production.app_secrets(
-            project, config, services_enabled, writable
-        )
         domain = aws.elasticsearch.get_domain(domain_name=prod_config["search_domain"])
         redis = elasticache_clusters["redis"].resources["replication_group"]
         dependency_environment.extend(
@@ -1059,6 +1058,8 @@ def main():
 
             # Extract SG IDs
             lb_sg_ids = [lb_sg.resources["sg"].id] if lb_sg else []
+            if cloudfront_sg is not None and service_name == "versioncheck":
+                lb_sg_ids.append(cloudfront_sg.id)
             container_sg_ids = [container_sg.resources["sg"].id] if container_sg else []
 
             # Inject task_role_arn into the task definition so containers
@@ -1218,6 +1219,27 @@ def main():
                         **service_config,
                     ).resources
                 )
+
+    if prod:
+        web_alb = fargate_services["web"]["fargate_service_alb"]
+        aws.lb.Listener(
+            f"{project.name_prefix}-web-http-redirect",
+            load_balancer_arn=web_alb.resources["albs"]["web"].arn,
+            port=80,
+            protocol="HTTP",
+            default_actions=[
+                {
+                    "type": "redirect",
+                    "redirect": {
+                        "protocol": "HTTPS",
+                        "port": "443",
+                        "host": "addons.thunderbird.net",
+                        "status_code": "HTTP_301",
+                    },
+                }
+            ],
+            tags=project.common_tags,
+        )
 
     search_config = resources.get("aws:ecs:Service", {}).get("search")
     if search_config:

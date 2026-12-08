@@ -7,10 +7,6 @@ on:
         description: Digest verified by the stage deployment in this run
         type: string
         required: true
-    secrets:
-      PULUMI_ACCESS_TOKEN:
-        description: Token from the production environment
-        required: true
   workflow_dispatch:
     inputs:
       apply:
@@ -72,9 +68,17 @@ jobs:
         run: |
           python -m venv .venv
           .venv/bin/python -m pip install -r requirements.txt
+      - name: Authenticate to Pulumi Cloud
+        id: pulumi-auth
+        uses: pulumi/auth-actions@273044cc19e63ea565285da8edd4e059126a0bdb # v2.1.2
+        with:
+          organization: thunderbird
+          requested-token-type: urn:pulumi:token-type:access_token:organization
+          token-expiration: 7200
+          export-environment-variables: false
       - name: Preview and deploy production
         working-directory: infra/pulumi
         env:
-          PULUMI_ACCESS_TOKEN: ${{ secrets.PULUMI_ACCESS_TOKEN }}
+          PULUMI_ACCESS_TOKEN: ${{ steps.pulumi-auth.outputs.pulumi-access-token }}
           PULUMI_EXPERIMENTAL: "true"
         run: .venv/bin/python ../scripts/deploy_production.py

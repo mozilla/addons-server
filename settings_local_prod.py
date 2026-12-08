@@ -55,7 +55,12 @@ FARGATE_SECRETS = 'atn/prod/fargate'
 
 
 def database(secret_name):
-    credentials = get_secret(f'{FARGATE_SECRETS}/{secret_name}')
+    path = f'{FARGATE_SECRETS}/{secret_name}'
+    credentials = get_secret(path)
+    if not isinstance(credentials, dict) or not all(
+        credentials.get(key) for key in ('host', 'port', 'username', 'password')
+    ):
+        raise ValueError(f'{path} must contain host, port, username and password')
     return {
         'NAME': 'addons_mozilla_org',
         'USER': credentials['username'],

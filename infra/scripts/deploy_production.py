@@ -12,6 +12,7 @@ import yaml
 
 
 PARAMETER = "/atn/prod/released-image-digest"
+SECRET_PREFIX = "atn/prod/fargate"
 REGISTRY = "768512802988.dkr.ecr.us-west-2.amazonaws.com"
 STAGE_REPO = "atn-stage-addons-server"
 PROD_REPO = "atn-prod-addons-server"
@@ -120,6 +121,32 @@ def read_released_image():
         if "(ParameterNotFound)" not in error.stderr:
             raise
         return ""
+
+
+def check_app_secrets(deployment):
+    # Pulumi rejects write, worker and schedule flags when services are paused.
+    if not deployment["servicesEnabled"]:
+        return
+    required = ["mysql_ro", "api_key_secret"]
+    if deployment["writable"]:
+        required.append("mysql")
+    for name in required:
+        path = f"{SECRET_PREFIX}/{name}"
+        try:
+            secret = aws("secretsmanager", "describe-secret", "--secret-id", path)
+        except subprocess.CalledProcessError as error:
+            if "(ResourceNotFoundException)" not in error.stderr:
+                raise
+            raise RuntimeError(
+                f"Required Secrets Manager secret {path} is missing"
+            ) from None
+        versions = secret.get("VersionIdsToStages", {})
+        if secret.get("DeletedDate") or not any(
+            "AWSCURRENT" in stages for stages in versions.values()
+        ):
+            raise RuntimeError(
+                f"Required Secrets Manager secret {path} has no usable current version"
+            )
 
 
 def check_digest(digest):
@@ -440,23 +467,19 @@ def verify_schedules(resources, digest, enabled):
 def main():
     config = yaml.safe_load(Path("config.prod.yaml").read_text())
     deployment, resources = config["deployment"], config["resources"]
-    requested = deployment.get("imageDigest")
+    check_app_secrets(deployment)
     apply = os.environ["APPLY"] == "true"
     released = read_released_image()
     qualified = os.environ.get("QUALIFIED_STAGE_DIGEST")
-    if not released and qualified and requested and requested != qualified:
-        raise RuntimeError(
-            "The first deployment must use the image verified by this stage run"
-        )
-    digest = released or requested or qualified or ""
+    digest = released or qualified or ""
     check_digest(digest)
     if released:
         check_image(PROD_REPO, digest)
     else:
         check_image(STAGE_REPO, digest)
         os.environ["ATN_PROD_BOOTSTRAP"] = "true"
-    if requested and requested != digest:
-        check_image(STAGE_REPO, requested)
+    if qualified and qualified != digest:
+        check_image(STAGE_REPO, qualified)
 
     os.environ["ATN_PROD_IMAGE_DIGEST"] = digest
     try:
@@ -481,9 +504,9 @@ def main():
     )
     if not apply:
         apply_plan("Production infrastructure preview", apply=False)
-        if requested and requested != digest:
+        if qualified and qualified != digest:
             os.environ.pop("ATN_PROD_SERVICES_BELOW_MINIMUM")
-            os.environ["ATN_PROD_IMAGE_DIGEST"] = requested
+            os.environ["ATN_PROD_IMAGE_DIGEST"] = qualified
             apply_plan(
                 "Application release preview",
                 *RELEASE_TARGETS,
@@ -517,16 +540,16 @@ def main():
     apply_plan("Production schedules", "--target", SCHEDULE_TARGET)
     verify_schedules(resources, digest, deployment["schedulesEnabled"])
 
-    if requested and requested != digest:
+    if qualified and qualified != digest:
         assert_current_branch()
-        promote(requested)
-        os.environ["ATN_PROD_IMAGE_DIGEST"] = requested
+        promote(qualified)
+        os.environ["ATN_PROD_IMAGE_DIGEST"] = qualified
         try:
             apply_plan("Application release", *RELEASE_TARGETS)
-            verify_services(requested, minimums)
+            verify_services(qualified, minimums)
             check_storage()
             apply_plan("Cron release", "--target", SCHEDULE_TARGET)
-            verify_schedules(resources, requested, deployment["schedulesEnabled"])
+            verify_schedules(resources, qualified, deployment["schedulesEnabled"])
             aws(
                 "ssm",
                 "put-parameter",
@@ -535,7 +558,7 @@ def main():
                 "--type",
                 "String",
                 "--value",
-                requested,
+                qualified,
                 "--overwrite",
             )
         except (subprocess.CalledProcessError, RuntimeError):
