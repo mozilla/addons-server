@@ -2426,6 +2426,59 @@ class TestCinderPolicy(TestCase):
         )
         assert list(CinderPolicy.objects.published()) == [published, no_status]
 
+    def test_clean(self):
+        policy = CinderPolicy.objects.create(
+            name='Test Policy',
+            text='Test Policy Description',
+            uuid='test-uuid',
+            status_in_cinder=CinderPolicy.POLICY_STATUSES.PUBLISHED,
+        )
+
+        with self.assertRaises(ValidationError) as ve:
+            policy.clean()
+        assert 'No primary enforcement action' in ve.exception.message
+
+        # only because it's not PUBLISHED though
+        policy.update(status_in_cinder=CinderPolicy.POLICY_STATUSES.ARCHIVED)
+        policy.clean()  # Should not raise any validation errors no
+
+        policy.update(status_in_cinder=CinderPolicy.POLICY_STATUSES.PUBLISHED)
+        CinderPolicy.objects.create(
+            name='Child Action Policy',
+            text='Child Action Policy Description',
+            uuid='child-addon-action-uuid',
+            enforcement_actions=[DECISION_ACTIONS.AMO_APPROVE.api_value],
+            parent=policy,
+        )
+        policy.clean()  # Should not raise any validation errors now
+
+        policy.update(
+            enforcement_actions=[
+                DECISION_ACTIONS.AMO_REJECT_VERSION_ADDON.api_value,
+                DECISION_ACTIONS.AMO_DISABLE_ADDON.api_value,
+            ]
+        )
+        del policy.split_enforcement_actions
+        with self.assertRaises(ValidationError) as ve:
+            policy.clean()
+        assert (
+            'More than one primary enforcement action for Addon' in ve.exception.message
+        )
+
+        policy.update(
+            enforcement_actions=[
+                DECISION_ACTIONS.AMO_DELETE_RATING.api_value,
+                DECISION_ACTIONS.AMO_FU_DELAY_LONG_HARD_BLOCK_ADDON.api_value,
+            ]
+        )
+        del policy.split_enforcement_actions
+        with self.assertRaises(ValidationError) as ve:
+            policy.clean()
+        assert (
+            'Follow-up enforcement actions exist without a primary Addon action'
+            in ve.exception.message
+        )
+
 
 class TestContentDecisionManager(TestCase):
     def test_held_for_2nd_level_approval(self):
