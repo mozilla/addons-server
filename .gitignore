@@ -34,6 +34,7 @@ node_modules
 pip-log.txt
 settings_local.py*
 settings_local_*.py
+!settings_local_prod.py
 shellng_local.py
 site-static/*
 src/olympia/discovery/strings.jinja2

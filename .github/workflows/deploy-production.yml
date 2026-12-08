@@ -1,0 +1,76 @@
+name: Deploy production ECS
+
+on:
+  workflow_call:
+    inputs:
+      qualified_digest:
+        description: Digest verified by the stage deployment in this run
+        type: string
+        required: true
+  workflow_dispatch:
+    inputs:
+      apply:
+        description: Apply the production plan
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: deploy-production-ecs
+  cancel-in-progress: false
+
+jobs:
+  require-protected-branch:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check deployment ref
+        env:
+          REF: ${{ github.ref }}
+          PROTECTED: ${{ github.ref_protected }}
+        run: |
+          if [[ "$REF" != refs/heads/stage || "$PROTECTED" != true ]]; then
+            echo "::error::Production deployment requires the protected stage branch."
+            exit 1
+          fi
+
+  deploy:
+    needs: require-protected-branch
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    environment: production
+    env:
+      AWS_REGION: us-west-2
+      AWS_DEFAULT_REGION: us-west-2
+      PULUMI_STACK: thunderbird/thunderbird-addons/prod
+      QUALIFIED_STAGE_DIGEST: ${{ inputs.qualified_digest }}
+      APPLY: ${{ github.event_name == 'push' || inputs.apply == true }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: aws-actions/configure-aws-credentials@61815dcd50bd041e203e49132bacad1fd04d2708 # v5
+        with:
+          role-to-assume: arn:aws:iam::768512802988:role/thunderbird-addons-prod-gha-deploy
+          aws-region: ${{ env.AWS_REGION }}
+          allowed-account-ids: "768512802988"
+          role-duration-seconds: 7200
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.13"
+      - uses: pulumi/actions@8582a9e8cc630786854029b4e09281acd6794b58 # v6
+        with:
+          pulumi-version: "3.252.0"
+      - name: Install Pulumi dependencies
+        working-directory: infra/pulumi
+        run: |
+          python -m venv .venv
+          .venv/bin/python -m pip install -r requirements.txt
+      - name: Preview and deploy production
+        working-directory: infra/pulumi
+        env:
+          PULUMI_ACCESS_TOKEN: ${{ secrets.PULUMI_ACCESS_TOKEN }}
+          PULUMI_EXPERIMENTAL: "true"
+        run: .venv/bin/python ../scripts/deploy_production.py

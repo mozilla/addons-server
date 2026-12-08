@@ -396,6 +396,19 @@ class TestContribute(TestCase):
 
 class TestRobots(TestCase):
 
+    @override_settings(
+        ENGAGE_ROBOTS=True,
+        SERVICES_DOMAIN='services.addons.thunderbird.net',
+        ALLOWED_HOSTS=['services.addons.thunderbird.net'],
+    )
+    def test_disallow_crawling_on_proxied_services_host(self):
+        response = self.client.get(
+            '/robots.txt',
+            HTTP_HOST='services.addons.thunderbird.net:443',
+            SERVER_NAME='127.0.0.1',
+        )
+        assert response.content.decode('utf-8') == 'User-agent: *\nDisallow: /'
+
     @override_settings(ENGAGE_ROBOTS=True)
     def test_disable_collections(self):
         """Make sure /en-US/firefox/collections/ gets disabled"""

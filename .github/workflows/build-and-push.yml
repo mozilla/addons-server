@@ -125,6 +125,8 @@ jobs:
       group: deploy-stage
       cancel-in-progress: false
     environment: stage
+    outputs:
+      verified_digest: ${{ steps.verify.outputs.digest }}
     defaults:
       run:
         shell: bash
@@ -225,6 +227,7 @@ jobs:
           apply_targets "${release_targets[@]}"
 
       - name: Verify the running stage release
+        id: verify
         if: env.PREVIEW_ONLY != 'true'
         env:
           AMD64_DIGEST: ${{ needs.publish.outputs.amd64_digest }}
@@ -260,3 +263,44 @@ jobs:
           assert (url.scheme, url.hostname) == ("https", "oauth.stage.mozaws.net"), "Unexpected stage login provider"
           assert parse_qs(url.query).get("redirect_uri") == ["https://addons-stage.thunderbird.net/api/v3/accounts/authenticate/"], "Unexpected stage login callback"
           '
+          echo "digest=$ATN_STAGE_IMAGE_DIGEST" >> "$GITHUB_OUTPUT"
+
+  production-changes:
+    name: Detect production infrastructure changes
+    if: github.event_name == 'push' && github.ref == 'refs/heads/stage'
+    runs-on: ubuntu-latest
+    outputs:
+      changed: ${{ steps.diff.outputs.changed }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+      - name: Check production deployment inputs
+        id: diff
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          if ! git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+            echo 'changed=true' >> "$GITHUB_OUTPUT"
+          elif git diff --quiet "$BEFORE" "$GITHUB_SHA" -- \
+            infra/pulumi/{__main__.py,production.py,config.prod.yaml,Pulumi.prod.yaml,Pulumi.yaml,requirements.txt,prod-deploy-role.yaml} \
+            infra/scripts/deploy_production.py .github/workflows/{build-and-push,deploy-production}.yml; then
+            echo 'changed=false' >> "$GITHUB_OUTPUT"
+          else
+            echo 'changed=true' >> "$GITHUB_OUTPUT"
+          fi
+
+  deploy-production:
+    name: Deploy parallel production
+    needs: [production-changes, deploy]
+    if: >-
+      needs.production-changes.outputs.changed == 'true' &&
+      needs.deploy.outputs.verified_digest != ''
+    permissions:
+      contents: read
+      id-token: write
+    uses: ./.github/workflows/deploy-production.yml
+    with:
+      qualified_digest: ${{ needs.deploy.outputs.verified_digest }}

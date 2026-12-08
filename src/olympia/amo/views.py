@@ -6,6 +6,7 @@ from django import http
 from django.conf import settings
 from django.db.transaction import non_atomic_requests
 from django.http import HttpResponse, JsonResponse
+from django.http.request import split_domain_port
 from django.views.decorators.cache import never_cache
 
 import six
@@ -47,7 +48,8 @@ def monitor(request):
 @non_atomic_requests
 def robots(request):
     """Generate a robots.txt"""
-    _service = (request.META['SERVER_NAME'] == settings.SERVICES_DOMAIN)
+    hostname, _ = split_domain_port(request.get_host())
+    _service = hostname == settings.SERVICES_DOMAIN
     if _service or not settings.ENGAGE_ROBOTS:
         template = "User-agent: *\nDisallow: /"
     else:

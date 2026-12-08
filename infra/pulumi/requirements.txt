@@ -11,3 +11,6 @@ boto3>=1.28.0
 
 # YAML parsing for config files
 pyyaml>=6.0
+
+# Stable credentials for production Amazon MQ
+pulumi-random==4.21.6
