@@ -19,7 +19,7 @@ export class VersionBadge extends LitElement {
       isDisabled: this.userDisabled,
       reviewed: this.reviewed,
     });
-    return html`<moz-status-badge type=${badge}>${label}</moz-status-badge>`;
+    return html`<moz-status-badge type=${badge} exportparts="badge">${label}</moz-status-badge>`;
   }
 }
 

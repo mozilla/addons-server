@@ -75,10 +75,11 @@ describe('addon-manage-header', () => {
       '4',
     );
     expect(root.querySelector('.stats')?.textContent).toContain('198 reviews');
-    const links = [...root.querySelectorAll('.stats a')].map((a) =>
-      a.textContent?.trim(),
+    const link = root.querySelector('.stats a.listing-url');
+    expect(link?.textContent?.trim()).toBe('View listing page');
+    expect(link?.getAttribute('href')).toBe(
+      'https://amo.test/addon/ad-blocker',
     );
-    expect(links).toContain('View listing page');
   });
 
   it('omits the rating when there is none', async () => {
@@ -107,6 +108,27 @@ describe('addon-manage-header', () => {
       `${expected} users`,
     );
   });
+
+  it('renders the icon for an extension that has one', async () => {
+    const root = await header({ iconUrl: 'https://cdn/icon.png' });
+    expect(root.querySelector('img.logo')?.getAttribute('src')).toBe(
+      'https://cdn/icon.png',
+    );
+    expect(root.querySelector('theme-preview')).toBeNull();
+  });
+
+  it('omits the icon when the add-on is a theme, showing a preview instead', async () => {
+    const root = await header({
+      type: 'statictheme',
+      iconUrl: 'https://cdn/icon.png',
+      previewUrl: 'https://cdn/preview.png',
+    });
+    const preview = root.querySelector('theme-preview');
+    expect(preview).not.toBeNull();
+    expect(preview?.addon.previewUrl).toBe('https://cdn/preview.png');
+    expect(root.querySelector('img.logo')).toBeNull();
+  });
+
   it('badges a live promoted add-on', async () => {
     const root = await header({ promoted: ['line', 'recommended'] });
     expect(

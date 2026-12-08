@@ -109,7 +109,6 @@ export class AddonActionsMenu extends LitElement {
 
     return html`
       <moz-button
-        size="large"
         variant="ghost"
         icon-start="page-actions"
         icon-only="Add-on actions"
