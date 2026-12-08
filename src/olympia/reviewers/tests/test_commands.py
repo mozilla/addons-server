@@ -1394,7 +1394,7 @@ class TestSendPendingRejectionLastWarningNotification(TestCase):
         assert 'assessment performed on our own initiative' in message.body
         assert 'received from a third party' not in message.body
         # The follow-up actions attached to the decision are listed in the email.
-        assert 'additional enforcement actions will be taken' in message.body
+        assert 'Additional enforcement actions will be taken' in message.body
         assert 'Add-on versions will be Restricted, after 14 days' in message.body
 
     def test_pending_rejection_close_to_deadline_with_cinder_job(self):

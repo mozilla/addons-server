@@ -4,5 +4,5 @@ Thank you for submitting {{ type }} {{ name }} to Mozilla Add-ons. Our team carr
 Specifically, your content does not adhere to the following Mozilla policies:
 {% include 'abuse/emails/includes/policies.txt' %}
 
-As a result, your {{ type }} has been disabled on {{ target_url }} and is no longer available for download from Mozilla Add-ons anywhere in the world. {% if is_addon_being_blocked %}In some cases, users who already installed the add-on may no longer be able to use it.{% else %}Users who already installed your add-on can continue using it.{% endif %}
+As a result, your {{ type }} has been disabled on {{ target_url }} and is no longer available for download from Mozilla Add-ons anywhere in the world. In some cases, users who already installed the add-on may no longer be able to use it.
 {% endblock %}
