@@ -304,3 +304,5 @@ jobs:
     uses: ./.github/workflows/deploy-production.yml
     with:
       qualified_digest: ${{ needs.deploy.outputs.verified_digest }}
+    secrets:
+      PULUMI_ACCESS_TOKEN: ${{ secrets.PULUMI_ACCESS_TOKEN }}

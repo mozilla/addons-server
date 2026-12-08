@@ -7,6 +7,10 @@ on:
         description: Digest verified by the stage deployment in this run
         type: string
         required: true
+    secrets:
+      PULUMI_ACCESS_TOKEN:
+        description: Token from the production environment
+        required: true
   workflow_dispatch:
     inputs:
       apply:
