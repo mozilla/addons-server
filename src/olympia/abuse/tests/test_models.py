@@ -3602,7 +3602,7 @@ class TestContentDecision(TestCase):
         )
         followup = ContentDecisionFollowupAction.objects.create(
             decision=decision,
-            action=DECISION_ACTIONS.AMO_FU_DELAY_SHORT_SOFT_BLOCK_ADDON,
+            action=DECISION_ACTIONS.AMO_FU_DELAY_MID_SOFT_BLOCK_ADDON,
         )
         assert decision.action_date is None
         assert not BlocklistSubmission.objects.exists()
@@ -3613,7 +3613,7 @@ class TestContentDecision(TestCase):
         assert BlocklistSubmission.objects.exists()
         submission = BlocklistSubmission.objects.get()
         self.assertCloseToNow(
-            submission.delayed_until, now=datetime.now() + timedelta(days=7)
+            submission.delayed_until, now=datetime.now() + timedelta(days=14)
         )
         assert submission.from_followup == followup
 
@@ -4596,16 +4596,31 @@ class TestContentDecisionFollowupAction(TestCase):
         )
         followup = ContentDecisionFollowupAction.objects.create(
             decision=decision,
-            action=DECISION_ACTIONS.AMO_FU_DELAY_SHORT_SOFT_BLOCK_ADDON,
+            action=DECISION_ACTIONS.AMO_FU_DELAY_MID_SOFT_BLOCK_ADDON,
         )
 
         assert followup.description_with_eta == (
-            'Add-on versions will be Restricted, after 7 days, on 2025-06-13'
+            'Add-on versions will be Restricted, after 14 days, on 2025-06-20'
         )
 
         followup.update(action_date=datetime(2025, 6, 1))
         assert followup.description_with_eta == (
-            'Add-on versions will be Restricted, after 7 days, on 2025-06-08'
+            'Add-on versions will be Restricted, after 14 days, on 2025-06-15'
+        )
+
+    @time_machine.travel(datetime(2026, 12, 24))
+    def test_description_0_days(self):
+        addon = addon_factory(users=[user_factory()])
+        decision = ContentDecision.objects.create(
+            addon=addon, action=DECISION_ACTIONS.AMO_DISABLE_ADDON
+        )
+        followup = ContentDecisionFollowupAction.objects.create(
+            decision=decision,
+            action=DECISION_ACTIONS.AMO_FU_DELAY_SHORT_SOFT_BLOCK_ADDON,
+        )
+
+        assert followup.description_with_eta == (
+            'Add-on versions will be Restricted, today, on 2026-12-24'
         )
 
 

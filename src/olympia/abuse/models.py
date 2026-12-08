@@ -1631,9 +1631,9 @@ class ContentDecisionFollowupAction(ModelBase):
     def description_with_eta(self):
         ContentActionClass = CONTENT_ACTION_FROM_DECISION_ACTION[self.action]
         description = ContentActionClass.description
-        if delay_days := getattr(ContentActionClass, 'delay_days', None):
-            start = date.today() if not self.action_date else self.action_date.date()
-            description += f', on {start + timedelta(days=delay_days)}'
+        start = date.today() if not self.action_date else self.action_date.date()
+        delay_days = getattr(ContentActionClass, 'delay_days', None) or 0
+        description += f', on {start + timedelta(days=delay_days)}'
         return description
 
     def send_notifications(self):

@@ -1171,7 +1171,7 @@ class _ContentActionDelayedBlockAddon(BlockMixin, ContentActionAddon):
     def __init__(self, decision, followup=None):
         super().__init__(decision)
         self.followup = followup
-        if not self.delay_days:
+        if getattr(self, 'delay_days', None) is None:
             raise ImproperlyConfigured(
                 f'{self.__class__.__name__} requires delay_days to be set'
             )
@@ -1185,7 +1185,9 @@ class _ContentActionDelayedBlockAddon(BlockMixin, ContentActionAddon):
     def description(cls):
         days = getattr(cls, 'delay_days', 0)
         user_block_label = getattr(cls, 'block_type', BlockType.BLOCKED).user_label
-        return f'Add-on versions will be {user_block_label}, after {days} days'
+        _description = f'Add-on versions will be {user_block_label}'
+        _description += f', after {days} days' if days else ', today'
+        return _description
 
     def log_action(
         self,
@@ -1345,7 +1347,7 @@ class _ContentActionDelayedBlockAddon(BlockMixin, ContentActionAddon):
 
 class ContentActionDelayedShortSoftBlockAddon(_ContentActionDelayedBlockAddon):
     block_type = BlockType.SOFT_BLOCKED
-    delay_days = 7
+    delay_days = 0
     action = DECISION_ACTIONS.AMO_FU_DELAY_SHORT_SOFT_BLOCK_ADDON
 
 
@@ -1363,7 +1365,7 @@ class ContentActionDelayedLongSoftBlockAddon(_ContentActionDelayedBlockAddon):
 
 class ContentActionDelayedShortHardBlockAddon(_ContentActionDelayedBlockAddon):
     block_type = BlockType.BLOCKED
-    delay_days = 7
+    delay_days = 0
     action = DECISION_ACTIONS.AMO_FU_DELAY_SHORT_HARD_BLOCK_ADDON
 
 

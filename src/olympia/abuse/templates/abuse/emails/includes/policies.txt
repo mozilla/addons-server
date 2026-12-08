@@ -5,7 +5,7 @@
 {% if manual_reasoning_text %}{{ manual_reasoning_text|safe }}. {% endif %}
 {% if followups %}
 
-If you do not remediate this issue within the required time period, additional enforcement actions will be taken:
+Additional enforcement actions will be taken:
 {% for followup in followups %}
     - {{ followup }}
 {% endfor %}
