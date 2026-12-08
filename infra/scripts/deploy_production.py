@@ -59,24 +59,25 @@ for directory in ("files", "guarded-addons", "shared_storage/uploads", "shared_s
     info = path.stat()
     print(f"EFS directory accessible: {directory} ({info.st_uid}:{info.st_gid}, {info.st_mode & 0o777:o})")
 
-# Pick a package from a bounded set of add-on directories.
-scanned = 0
-for folder in (root / "files").iterdir():
-    if not folder.name.isdecimal() or not folder.is_dir():
-        continue
-    scanned += 1
-    for package in folder.glob("*.xpi"):
-        with package.open("rb") as archive:
-            assert archive.read(2) == b"PK", "EFS sample isn't an XPI archive"
-        print("Existing EFS package is readable")
-        break
-    else:
-        if scanned < 128:
-            continue
-        raise RuntimeError("No XPI found in the sampled add-on directories")
-    break
-else:
-    raise RuntimeError("No eligible add-on directories or XPI packages")
+def check_package(files):
+    # Stream the EFS directory so sampling doesn't enumerate every add-on.
+    scanned = 0
+    with os.scandir(files) as folders:
+        for folder in folders:
+            if not folder.name.isdecimal() or not folder.is_dir():
+                continue
+            package = next(Path(folder.path).glob("*.xpi"), None)
+            if package is not None:
+                with package.open("rb") as archive:
+                    assert archive.read(2) == b"PK", "EFS sample isn't an XPI archive"
+                print("Existing EFS package is readable")
+                return
+            scanned += 1
+            if scanned == 128:
+                break
+    raise RuntimeError(f"No XPI found in {scanned} sampled add-on directories")
+
+check_package(root / "files")
 """
 
 
@@ -400,7 +401,9 @@ def check_storage():
         raise
     result = aws("ecs", "describe-tasks", "--cluster", cluster, "--tasks", arn)
     (task,) = result["tasks"]
-    (container,) = task["containers"]
+    container = next(
+        (item for item in task["containers"] if item["name"] == "cron"), {}
+    )
     if container.get("exitCode") is not None:
         task_id = arn.rsplit("/", 1)[-1]
         events = aws(

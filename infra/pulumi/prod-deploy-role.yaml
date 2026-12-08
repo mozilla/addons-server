@@ -31,7 +31,10 @@ Resources:
             Resource: "*"
           - Effect: Allow
             Action: [ecr:BatchCheckLayerAvailability, ecr:BatchGetImage, ecr:GetDownloadUrlForLayer]
-            Resource: !Sub arn:${AWS::Partition}:ecr:${AWS::Region}:${AWS::AccountId}:repository/atn-prod-addons-server
+            Resource:
+              - !Sub arn:${AWS::Partition}:ecr:${AWS::Region}:${AWS::AccountId}:repository/atn-prod-addons-server
+              # AWS injects this GuardDuty sidecar into Fargate tasks in us-west-2.
+              - !Sub arn:${AWS::Partition}:ecr:us-west-2:733349766148:repository/aws-guardduty-agent-fargate
           - Effect: Allow
             Action: [logs:CreateLogStream, logs:PutLogEvents]
             Resource: !Sub arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/ecs/thunderbird-addons-prod-*:log-stream:*
