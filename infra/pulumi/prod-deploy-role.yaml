@@ -194,6 +194,7 @@ Resources:
           - Sid: ReadNetwork
             Effect: Allow
             Action:
+              - ec2:DescribeAccountAttributes
               - ec2:DescribeAddresses
               - ec2:DescribeAvailabilityZones
               - ec2:DescribeInternetGateways
@@ -213,6 +214,10 @@ Resources:
             Condition:
               StringEquals:
                 aws:RequestedRegion: !Ref AWS::Region
+          - Sid: ReadProductionVpcSecurityGroups
+            Effect: Allow
+            Action: ec2:GetSecurityGroupsForVpc
+            Resource: !Sub arn:${AWS::Partition}:ec2:${AWS::Region}:${AWS::AccountId}:vpc/vpc-441e5e22
           - Sid: CreateRegionalNat
             Effect: Allow
             Action: cloudformation:CreateResource
@@ -280,7 +285,7 @@ Resources:
               StringEquals:
                 aws:ResourceTag/pulumi_project: thunderbird-addons
                 aws:ResourceTag/pulumi_stack: prod
-          # The stack adds tagged rules to these two existing backend groups.
+          # EC2 evaluates request tags on the rule, separately from the parent group.
           - Sid: AddBackendRules
             Effect: Allow
             Action: ec2:AuthorizeSecurityGroupIngress
@@ -288,9 +293,8 @@ Resources:
               - !Sub arn:${AWS::Partition}:ec2:${AWS::Region}:${AWS::AccountId}:security-group/sg-5133b52c
               - !Sub arn:${AWS::Partition}:ec2:${AWS::Region}:${AWS::AccountId}:security-group/sg-d5539ea9
             Condition:
-              StringEquals:
-                aws:RequestTag/pulumi_project: thunderbird-addons
-                aws:RequestTag/pulumi_stack: prod
+              ArnEquals:
+                ec2:Vpc: !Sub arn:${AWS::Partition}:ec2:${AWS::Region}:${AWS::AccountId}:vpc/vpc-441e5e22
           - Sid: TagNewIngressRules
             Effect: Allow
             Action: ec2:CreateTags

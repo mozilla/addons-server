@@ -1013,23 +1013,13 @@ def main():
         pulumi.export(
             "mq_broker_amqps_endpoints",
             mq_broker.instances.apply(
-                lambda instances: [
-                    ep
-                    for inst in (instances or [])
-                    for ep in (inst.endpoints or [])
-                    if "amqps" in ep
-                ]
+                lambda instances: production.broker_endpoints(instances, "amqps")
             ),
         )
         pulumi.export(
             "mq_broker_console_url",
             mq_broker.instances.apply(
-                lambda instances: [
-                    ep
-                    for inst in (instances or [])
-                    for ep in (inst.endpoints or [])
-                    if "https" in ep
-                ]
+                lambda instances: production.broker_endpoints(instances, "https")
             ),
         )
 

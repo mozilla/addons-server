@@ -364,11 +364,19 @@ def broker_password(project):
     ).result
 
 
+def broker_endpoints(instances, scheme):
+    prefix = f"{scheme}://"
+    return [
+        endpoint
+        for instance in instances or ()
+        for endpoint in instance.get("endpoints") or ()
+        if endpoint.startswith(prefix)
+    ]
+
+
 def broker_url(username, password, instances):
-    endpoint = next(
-        urlsplit(endpoint)
-        for instance in instances
-        for endpoint in instance.endpoints
-        if endpoint.startswith("amqps://")
-    )
+    endpoints = broker_endpoints(instances, "amqps")
+    if not endpoints:
+        raise ValueError("RabbitMQ did not return an AMQPS endpoint")
+    endpoint = urlsplit(endpoints[0])
     return f"amqps://{quote(username, safe='')}:{quote(password, safe='')}@{endpoint.netloc}//"
