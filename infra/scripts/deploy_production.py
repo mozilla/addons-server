@@ -216,6 +216,11 @@ def apply_plan(label, *targets, apply=True, rollback=False):
                 allowed = (
                     operation in ALLOWED_OPERATIONS
                     or (
+                        operation == "import"
+                        and kind == "aws:secretsmanager/secret:Secret"
+                        and name == f"{PREFIX}celery_broker"
+                    )
+                    or (
                         operation in TASK_REPLACEMENTS
                         and kind == TASK_DEFINITION
                         and name.startswith(PREFIX)
@@ -247,6 +252,16 @@ def apply_plan(label, *targets, apply=True, rollback=False):
                     "--skip-preview",
                     "--yes",
                 )
+    except subprocess.CalledProcessError as error:
+        # Pulumi sends provider diagnostics in the preview JSON on stdout.
+        try:
+            diagnostics = json.loads(error.stdout or "{}").get("diagnostics") or []
+        except json.JSONDecodeError:
+            diagnostics = []
+        for diagnostic in diagnostics:
+            if diagnostic.get("severity") == "error":
+                print(diagnostic["message"], flush=True)
+        raise
     finally:
         print("::endgroup::", flush=True)
 

@@ -310,12 +310,12 @@ def fargate_service(
     }
 
 
-def create_secret(project, name, value):
+def create_secret(project, name, value, *, existing_arn=None):
     secret = aws.secretsmanager.Secret(
         f"{project.name_prefix}-{name}",
         name=f"{SECRET_PREFIX}/{name}",
         tags=project.common_tags,
-        opts=pulumi.ResourceOptions(protect=True),
+        opts=pulumi.ResourceOptions(protect=True, import_=existing_arn),
     )
     return aws.secretsmanager.SecretVersion(
         f"{project.name_prefix}-{name}",

@@ -206,6 +206,7 @@ Resources:
               - ec2:DescribeTags
               - ec2:DescribeVpcAttribute
               - ec2:DescribeVpcs
+              - cloudformation:DescribeType
               - cloudformation:GetResource
               - cloudformation:GetResourceRequestStatus
             Resource: "*"
@@ -219,6 +220,13 @@ Resources:
             Condition:
               StringEquals:
                 aws:RequestedRegion: !Ref AWS::Region
+          - Sid: CreateRegionalNatServiceLinkedRole
+            Effect: Allow
+            Action: iam:CreateServiceLinkedRole
+            Resource: !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:role/aws-service-role/ec2-nat-gateway.amazonaws.com/AWSServiceRoleForNATGateway
+            Condition:
+              StringEquals:
+                iam:AWSServiceName: ec2-nat-gateway.amazonaws.com
           - Sid: CreateNetworkResourcesInProductionVpc
             Effect: Allow
             Action: [ec2:CreateSubnet, ec2:CreateRouteTable, ec2:CreateSecurityGroup, ec2:CreateNatGateway]
@@ -348,10 +356,12 @@ Resources:
           - Sid: TagAccessPointOnCreate
             Effect: Allow
             Action: elasticfilesystem:TagResource
-            Resource: !Sub arn:${AWS::Partition}:elasticfilesystem:${AWS::Region}:${AWS::AccountId}:access-point/*
+            # CreateAccessPoint is already limited to the production file system.
+            Resource: "*"
             Condition:
               StringEquals:
                 elasticfilesystem:CreateAction: CreateAccessPoint
+                aws:RequestedRegion: !Ref AWS::Region
                 aws:RequestTag/pulumi_project: thunderbird-addons
                 aws:RequestTag/pulumi_stack: prod
           - Sid: MaintainProductionAccessPointTags
@@ -406,6 +416,7 @@ Resources:
             Action:
               - secretsmanager:CreateSecret
               - secretsmanager:DescribeSecret
+              - secretsmanager:GetResourcePolicy
               - secretsmanager:GetSecretValue
               - secretsmanager:ListSecretVersionIds
               - secretsmanager:PutSecretValue

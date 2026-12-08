@@ -1000,7 +1000,12 @@ def main():
                 lambda args: production.broker_url(mq_username, *args)
             )
             secret_versions.append(
-                production.create_secret(project, "celery_broker", url)
+                production.create_secret(
+                    project,
+                    "celery_broker",
+                    url,
+                    existing_arn=prod_config.get("celery_broker_secret_arn"),
+                )
             )
 
         pulumi.export("mq_broker_id", mq_broker.id)

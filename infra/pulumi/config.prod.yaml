@@ -20,6 +20,7 @@ resources:
     storage_path: /addons.mozilla.org
     search_domain: amo-tb
     stats_bucket: versioncheck-athena-results
+    celery_broker_secret_arn: arn:aws:secretsmanager:us-west-2:768512802988:secret:atn/prod/fargate/celery_broker-DhNuwg
     backend_ingress:
       mysql:
         security_groups:
