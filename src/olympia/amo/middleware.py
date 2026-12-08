@@ -1,4 +1,5 @@
 import contextlib
+import logging
 import re
 import socket
 import uuid
@@ -21,18 +22,22 @@ from django.utils.translation import activate, gettext_lazy as _
 from rest_framework import permissions
 from six.moves.urllib.parse import quote
 
-import MySQLdb as mysql
 from corsheaders.middleware import CorsMiddleware as _CorsMiddleware
 from PIL import Image
 
 from olympia import amo
 from olympia.amo.utils import render
+from olympia.core.db import is_read_only_database_error
 
 from . import urlresolvers
 from .templatetags.jinja_helpers import urlparams
 
 
 auth_path = re.compile('%saccounts/authenticate/?$' % settings.DRF_API_REGEX)
+fxa_flow_path = re.compile(
+    '%saccounts/(?:authenticate|login/start)/?$' % settings.DRF_API_REGEX
+)
+log = logging.getLogger(__name__)
 
 
 class LocaleAndAppURLMiddleware(MiddlewareMixin):
@@ -229,9 +234,13 @@ class ReadOnlyMiddleware(MiddlewareMixin):
             return
 
         if request.is_api:
+            fxa_flow_request = (
+                request.method in ('GET', 'HEAD') and
+                fxa_flow_path.match(request.path_info)
+            )
             writable_method = request.method not in permissions.SAFE_METHODS
-            if writable_method:
-                return JsonResponse({'error': self.ERROR_MSG}, status=503)
+            if writable_method or fxa_flow_request:
+                return self._render_api_error()
         elif request.method == 'POST':
             return render(request, 'amo/read-only.html', status=503)
 
@@ -239,10 +248,19 @@ class ReadOnlyMiddleware(MiddlewareMixin):
         if not settings.READ_ONLY:
             return
 
-        if isinstance(exception, mysql.OperationalError):
+        if is_read_only_database_error(exception):
+            resolver_match = request.resolver_match
+            log.warning(
+                'Read-only database rejected a request to %s (MySQL error %s)',
+                resolver_match.view_name if resolver_match else '-',
+                exception.args[0],
+            )
             if request.is_api:
                 return self._render_api_error()
             return render(request, 'amo/read-only.html', status=503)
+
+    def _render_api_error(self):
+        return JsonResponse({'error': self.ERROR_MSG}, status=503)
 
 
 class SetRemoteAddrFromForwardedFor(MiddlewareMixin):

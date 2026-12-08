@@ -12,6 +12,7 @@ from django.utils.encoding import force_bytes
 
 import jwt
 import mock
+import pytest
 import six
 
 from freezegun import freeze_time
@@ -43,6 +44,26 @@ class JWTKeyAuthTestView(APIView):
 
     def post(self, request):
         return Response({'user_pk': request.user.pk})
+
+
+@pytest.mark.parametrize('read_only', (True, False))
+@mock.patch('olympia.api.authentication.user_logged_in.send')
+@mock.patch('olympia.api.authentication.jwt_auth.jwt_decode_handler')
+def test_get_user_login_signal(
+        decode_token, send_login_signal, settings, read_only):
+    settings.READ_ONLY = read_only
+    auth = JWTKeyAuthentication()
+    request = RequestFactory().get('/', HTTP_AUTHORIZATION='JWT token')
+    with mock.patch.object(auth, 'authenticate_credentials') as credentials:
+        user, token = auth.authenticate(request)
+        assert user == credentials.return_value
+        assert token == b'token'
+    credentials.assert_called_once_with(decode_token.return_value)
+    if read_only:
+        send_login_signal.assert_not_called()
+    else:
+        send_login_signal.assert_called_once_with(
+            sender=JWTKeyAuthentication, request=request, user=user)
 
 
 class TestJWTKeyAuthentication(JWTAuthKeyTester, TestCase):

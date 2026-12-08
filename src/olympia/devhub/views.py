@@ -128,7 +128,8 @@ def dashboard(request, theme=False):
     addon_items = _get_items(
         None, Addon.objects.filter(authors=request.user))[:4]
 
-    data = dict(rss=_get_rss_feed(request), blog_posts=_get_posts(),
+    rss = _get_rss_feed('devhub.feed_all', user=request.user)
+    data = dict(rss=rss, blog_posts=_get_posts(),
                 timestamp=int(time.time()), addon_tab=not theme,
                 theme=theme, addon_items=addon_items)
     if data['addon_tab']:
@@ -255,9 +256,14 @@ def _get_items(action, addons):
     return items
 
 
-def _get_rss_feed(request):
-    key, _ = RssKey.objects.get_or_create(user=request.user)
-    return urlparams(reverse('devhub.feed_all'), privaterss=key.key.hex)
+def _get_rss_feed(view, args=None, **owner):
+    if settings.READ_ONLY:
+        key = RssKey.objects.filter(**owner).first()
+    else:
+        key, _ = RssKey.objects.get_or_create(**owner)
+
+    if key and key.key:
+        return urlparams(reverse(view, args=args), privaterss=key.key.hex)
 
 
 def feed(request, addon_id=None):
@@ -274,21 +280,13 @@ def feed(request, addon_id=None):
         if addon_id:
             addon = get_object_or_404(Addon.objects.id_or_slug(addon_id))
             addons = addon  # common query set
-            try:
-                key = RssKey.objects.get(addon=addons)
-            except RssKey.DoesNotExist:
-                key = RssKey.objects.create(addon=addons)
-
             addon_selected = addon.id
-
-            rssurl = urlparams(reverse('devhub.feed', args=[addon_id]),
-                               privaterss=key.key.hex)
-
             if not acl.check_addon_ownership(request, addons, dev=True,
                                              ignore_disabled=True):
                 raise PermissionDenied
+            rssurl = _get_rss_feed('devhub.feed', [addon_id], addon=addon)
         else:
-            rssurl = _get_rss_feed(request)
+            rssurl = _get_rss_feed('devhub.feed_all', user=request.user)
             addon = None
             addons = addons_all
 

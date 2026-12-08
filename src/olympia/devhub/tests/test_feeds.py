@@ -2,6 +2,7 @@ import uuid
 
 from django.utils.encoding import force_text
 
+import mock
 import six
 from six.moves.urllib_parse import urlencode
 
@@ -13,9 +14,27 @@ from olympia.amo.urlresolvers import reverse
 from olympia.bandwagon.models import Collection
 from olympia.devhub.models import RssKey
 from olympia.devhub.tests.test_views import HubTest
+from olympia.devhub.views import _get_rss_feed
 from olympia.ratings.models import Rating
 from olympia.tags.models import Tag
 from olympia.versions.models import Version
+
+
+@mock.patch.object(RssKey.objects, 'get_or_create')
+@mock.patch.object(RssKey.objects, 'filter')
+def test_read_only_rss_feed(lookup, create, settings):
+    settings.READ_ONLY = True
+    user = mock.sentinel.user
+    rows = lookup.return_value
+    rows.first.return_value = None
+
+    assert _get_rss_feed('devhub.feed_all', user=user) is None
+
+    key = rows.first.return_value = mock.Mock(key=uuid.uuid4())
+    assert _get_rss_feed('devhub.feed_all', user=user) == (
+        reverse('devhub.feed_all') + '?privaterss=' + key.key.hex)
+    assert lookup.call_args_list == [mock.call(user=user)] * 2
+    create.assert_not_called()
 
 
 class TestActivity(HubTest):

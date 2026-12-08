@@ -197,10 +197,10 @@ class JWTKeyAuthentication(JSONWebTokenAuthentication):
             # jwt_decode_handler.
 
         user = self.authenticate_credentials(payload)
-        # Send user_logged_in signal when JWT is used to authenticate an user.
-        # Otherwise, we'd never update the last_login information for users
-        # who never visit the site but do use the API to upload new add-ons.
-        user_logged_in.send(sender=self.__class__, request=request, user=user)
+        # Keep last_login current for API users when the database is writable.
+        if not settings.READ_ONLY:
+            user_logged_in.send(
+                sender=self.__class__, request=request, user=user)
         return (user, jwt_value)
 
     def authenticate_credentials(self, payload):

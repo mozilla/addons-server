@@ -1,8 +1,10 @@
 from django.urls import reverse
 from django.http import Http404
+from django.db import OperationalError
 from django.test import TestCase, override_settings
 
 import mock
+import pytest
 
 from rest_framework.exceptions import APIException, PermissionDenied
 from rest_framework.request import Request
@@ -10,6 +12,31 @@ from rest_framework.response import Response
 from rest_framework.routers import SimpleRouter
 from rest_framework.settings import api_settings
 from rest_framework.viewsets import GenericViewSet
+
+
+@pytest.mark.parametrize('read_only, error_args, expected', (
+    (True, (1142, 'UPDATE command denied'), 503),
+    (False, (1142, 'UPDATE command denied'), 500),
+    (True, (1142, 'SELECT command denied'), 500),
+    (True, (2013, 'Lost connection'), 500),
+))
+def test_read_only_database_error_reaches_middleware(
+        client, settings, read_only, error_args, expected):
+    settings.READ_ONLY = read_only
+    settings.DEBUG_PROPAGATE_EXCEPTIONS = False
+    settings.DEBUG = False
+    error = OperationalError(*error_args)
+    with mock.patch('olympia.accounts.views.ProfileView.get',
+                    side_effect=error), \
+            mock.patch('olympia.accounts.views.ProfileView.initial'), \
+            mock.patch('olympia.api.exceptions.got_request_exception'):
+        response = client.get('/api/v4/accounts/profile/')
+
+    assert response.status_code == expected
+    if expected == 503:
+        assert 'website maintenance' in response.json()['error']
+    else:
+        assert response.json() == {'detail': 'Internal Server Error'}
 
 
 class DummyViewSet(GenericViewSet):

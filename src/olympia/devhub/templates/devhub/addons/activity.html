@@ -5,7 +5,9 @@
 {% endblock %}
 
 {% block rss_feed %}
-<link rel="alternate" type="application/rss+xml" title="RSS" href="{{ rss }}">
+{% if rss %}
+  <link rel="alternate" type="application/rss+xml" title="RSS" href="{{ rss }}">
+{% endif %}
 {% endblock %}
 
 {% block content %}
@@ -76,8 +78,10 @@
     </div>
 
   </div> {# refine-results #}
-  <p class="secondary-feed">
-    <a href="{{ rss }}" class="subscribe">{{ _('Subscribe to this feed') }}</a>
-  </p>
+  {% if rss %}
+    <p class="secondary-feed">
+      <a href="{{ rss }}" class="subscribe">{{ _('Subscribe to this feed') }}</a>
+    </p>
+  {% endif %}
 </section>
 {% endblock %}
