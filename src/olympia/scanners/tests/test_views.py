@@ -12,6 +12,7 @@ from olympia.api.tests.utils import APIKeyAuthTestMixin
 from olympia.constants.scanners import (
     ABORTING,
     COMPLETED,
+    FLAG_FOR_HUMAN_REVIEW,
     NEW,
     RUNNING,
     SCHEDULED,
@@ -213,6 +214,19 @@ class TestPatchScannerResult(APIKeyAuthTestMixin, TestCase):
 
         assert response.status_code == 204
         run_actions_task_mock.delay.assert_called_once_with(self.scanner_result.pk)
+
+    def test_updates_rule_action(self):
+        rule = ScannerRule.objects.create(name='some-rule', scanner=WEBHOOK)
+
+        results = {
+            'version': '1.2.3',
+            'matchedRules': ['some-rule'],
+            'annotations': {'some-rule': [{'action': 'flag_for_human_review'}]},
+        }
+        response = self.patch(self.url, data={'results': results})
+
+        assert response.status_code == 204
+        assert rule.reload().action == FLAG_FOR_HUMAN_REVIEW
 
     @mock.patch('olympia.scanners.tasks.run_actions_for_scanner_result')
     def test_no_run_actions_when_patched_twice(self, run_actions_task_mock):
@@ -469,6 +483,22 @@ class TestPushScannerResult(APIKeyAuthTestMixin, TestCase):
         scanner_result = ScannerResult.objects.get()
         assert scanner_result.has_matches
         run_actions_mock.delay.assert_called_once_with(scanner_result.pk)
+
+    def test_updates_rule_action(self):
+        response = self._push_scanner_result(
+            data={
+                'version_id': self.version.pk,
+                'results': {
+                    'version': '1.0.0',
+                    'matchedRules': ['rule-a'],
+                    'annotations': {'rule-a': [{'action': 'flag_for_human_review'}]},
+                },
+            }
+        )
+
+        assert response.status_code == 201
+        rule = ScannerRule.objects.get(name='rule-a', scanner=WEBHOOK)
+        assert rule.action == FLAG_FOR_HUMAN_REVIEW
 
     @mock.patch('olympia.scanners.tasks.run_actions_for_scanner_result')
     def test_does_not_run_actions_without_matched_rules(self, run_actions_mock):

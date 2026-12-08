@@ -520,6 +520,21 @@ class TestScannerResult(TestScannerResultMixin, TestCase):
         assert self.rule_model.objects.count() == initial_count
         assert result.has_matches is False
 
+    def test_duplicate_does_not_update_rule_action(self):
+        rule = self.rule_model.objects.create(name='some-rule', scanner=WEBHOOK)
+        result = self.create_result(
+            scanner=WEBHOOK,
+            results={
+                'matchedRules': ['some-rule'],
+                'annotations': {'some-rule': [{'action': 'no_action'}]},
+            },
+        )
+        rule.update(action=FLAG_FOR_HUMAN_REVIEW)
+
+        result.duplicate(version=version_factory(addon=addon_factory()))
+
+        assert rule.reload().action == FLAG_FOR_HUMAN_REVIEW
+
     def test_str(self):
         result = ScannerResult(scanner=YARA)
         assert str(result) == 'yara (legacy)'
