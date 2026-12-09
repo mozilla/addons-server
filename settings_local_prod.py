@@ -1,7 +1,7 @@
 """Production settings for the Fargate services."""
 
 import logging
-import ssl
+from urllib.parse import urlsplit
 
 from olympia.lib.settings_base import *  # noqa: F403
 from olympia.lib.settings_secrets import get_secret
@@ -173,7 +173,11 @@ ES_INDEXES = {key: f'{alias}_{ENV}' for key, alias in ES_INDEXES.items()}  # noq
 ENABLE_ADDON_STATS_INDEX = True
 
 CELERY_BROKER_URL = get_secret(f'{FARGATE_SECRETS}/celery_broker')
-CELERY_BROKER_USE_SSL = {'cert_reqs': ssl.CERT_REQUIRED}
+# Use the system trust store and verify the broker hostname.
+CELERY_BROKER_USE_SSL = {
+    'server_hostname': urlsplit(CELERY_BROKER_URL).hostname,
+    'context': {'check_hostname': True},
+}
 CELERY_RESULT_BACKEND = env('CELERY_RESULT_BACKEND')  # noqa: F405
 CELERY_BROKER_CONNECTION_TIMEOUT = 0.5
 LOG_LEVEL = logging.INFO

@@ -36,6 +36,35 @@ import tb_pulumi.fargate
 import tb_pulumi.network
 
 
+def configure_container_health(service_name, service_config, container):
+    if service_name == "worker":
+        pidfile = "/tmp/atn-celery.pid"
+        container["command"].append(f"--pidfile={pidfile}")
+        command = ["CMD-SHELL", f'kill -0 "$(cat {pidfile})"']
+    elif service_name == "versioncheck":
+        # VersionCheck queries MySQL even on the ALB's monitor path.
+        command = [
+            "CMD",
+            "python3",
+            "-c",
+            'import os, socket\nsocket.create_connection(("127.0.0.1", int(os.environ["PORT"])), 5).close()',
+        ]
+    else:
+        command = [
+            "CMD-SHELL",
+            'curl -fsS --max-time 5 "http://127.0.0.1:$PORT/services/monitor.json" >/dev/null',
+        ]
+    container["healthCheck"] = {
+        "command": command,
+        "interval": 30,
+        "timeout": 10,
+        "retries": 3,
+        "startPeriod": min(
+            service_config.get("health_check_grace_period_seconds", 60), 300
+        ),
+    }
+
+
 def stage_task_environment(writable):
     return [
         {"name": "BOOTSTRAP_SAFE", "value": "false" if writable else "true"},
@@ -387,8 +416,7 @@ def main():
     #
     # Trust policy restricts to
     #   - this specific repository
-    #   - the stage branch only
-    #   - only the build-and-push.yml workflow
+    #   - the branches listed in the stack configuration
     gha_oidc_config = resources.get("aws:iam:GitHubActionsOIDCRole", {})
     addons_repo = ecr_repositories.get("addons-server")
 
@@ -401,7 +429,7 @@ def main():
     if gha_oidc_config and addons_repo:
         github_org = gha_oidc_config.get("github_org", "thunderbird")
         github_repo = gha_oidc_config.get("github_repo", "addons-server")
-        allowed_branches = gha_oidc_config.get("allowed_branches", ["stage"])
+        allowed_branches = gha_oidc_config.get("allowed_branches", ["master"])
 
         # Build the subject conditions for allowed branches
         sub_conditions = [
@@ -1072,6 +1100,7 @@ def main():
             container = task_def["container_definitions"][service_name]
             container["image"] = image
             container["environment"].extend(task_environment(service_writable))
+            configure_container_health(service_name, service_config, container)
             if not is_internal:
                 # The ALB reaches Caddy. Uvicorn is private to this awsvpc task.
                 container_port = service_config["services"][service_name][
@@ -1304,7 +1333,10 @@ def main():
                     *backend_rules,
                     *secret_versions,
                     *(app_policy_attachments if prod else []),
-                ]
+                ],
+                ignore_changes=["desired_count"]
+                if prod and services_enabled and "search" not in starting_services
+                else None,
             ),
         )
 

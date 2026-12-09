@@ -24,8 +24,8 @@ pulumi stack select thunderbird/thunderbird-addons/stage
 
 ## Stage deployment
 
-A pull request targeting `stage` builds the image and runs the application tests.
-A push to `stage` publishes the image and starts the deploy job in the same
+A pull request targeting `master` builds the image and runs the application tests.
+A push to `master` publishes the image and starts the stage deploy job in the same
 workflow run. The job uses the pushed digest for web, search, worker, VersionCheck and
 cron. It refreshes and previews the stage release resources, applies the saved
 plan and checks the running tasks and `/__version__` against the publication.
@@ -64,9 +64,9 @@ sizing is a separate decision.
 
 ### Configure deployment access
 
-The repository variable `AWS_ROLE_ARN` identifies the ECR publisher. The
-`stage` GitHub environment allows the `stage` branch and has no required
-reviewers. Its `AWS_STAGE_DEPLOY_ROLE_ARN` variable identifies a separate role.
+The repository variable `AWS_ROLE_ARN` identifies the ECR publisher, which
+trusts `refs/heads/master`. The `stage` GitHub environment allows `master`
+and uses a separate role from `AWS_STAGE_DEPLOY_ROLE_ARN`.
 Bootstrap that role in account `768512802988`, region `us-west-2`, from
 `stage-deploy-role.yaml`. The template identifies the three stage private
 subnets and the stage EFS mount security group. The deploy job manages the
@@ -249,8 +249,14 @@ production search indexes are managed outside the stack.
 
 ### Bootstrap the deployment role
 
-Protect the `stage` branch with reviewed pull requests. Create the GitHub
+Protect the `production` branch with reviewed pull requests. Configure the GitHub
 `production` environment with deployment restricted to that branch.
+
+Before merging the branch switch, replace `stage` with `master` in the stage
+ECR publisher's IAM trust and in the `stage` environment's branch rules.
+Replace `stage` with `production` in the `production` environment's branch
+rules. Set up production branch protection before creating the branch. Seed
+it from the reviewed `master` commit once stage passes.
 
 Apply the template separately with IAM administrator credentials. GitHub
 Actions can create the bounded application runtime roles. The deployment role
@@ -264,23 +270,23 @@ aws cloudformation deploy --region us-west-2 \
 
 ### Deploy the stack and release images
 
-Each push to `stage` runs the production job after that commit's stage
-deployment passes. The job previews and applies the stack automatically. The
-parallel stack starts with services at zero tasks. The job validates the
-production EFS access point with a standalone Fargate task. It checks the
-mount mode, directory access and an existing package. In writable mode, it
-also checks write permission on the relevant directories.
+Each push to `production` builds a new image, pushes it to the existing production ECR
+and deploys its digest. The workflow checks the production EFS access point
+with a standalone Fargate task. It checks the mount mode, directory access and
+an existing package. In writable mode, it checks directory write permission.
 
 When a service is enabled below its configured minimum, Pulumi requests that
 minimum explicitly. Subsequent deployments preserve autoscaler-managed task
-counts at or above the minimum. The workflow verifies the services are stable
-at the required capacity before it enables schedules.
+counts at or above the minimum. The production search service also preserves
+its running capacity at or above the configured minimum. The workflow waits
+for ECS stability and verifies the search task's write mode.
 
-The automatic production job releases the exact image verified by the stage
-deployment in the same workflow run. It promotes the image, verifies the ECS
-services and cron, and records the successful digest in Parameter Store.
-Manually dispatched runs use the recorded image. A failed image rollout
-restores the previous service and cron revisions.
+The workflow records the image digest in Parameter Store after ECS, EFS, cron
+and search verification. It uses that digest for previews and to restore the
+previous image if a rollout fails. A connection, rate limit, or gateway error
+in the search probe fails the workflow with the running digest recorded. A manual
+dispatch previews by default. Choose `apply` to build and deploy from
+`production`.
 
 ### Rehearsal and cutover settings
 

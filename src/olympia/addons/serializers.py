@@ -571,8 +571,10 @@ class ESAddonSerializer(BaseESSerializer, AddonSerializer):
             # convert it back to strings.
             compatible_apps = {}
             for app_id, compat_dict in data.get('compatible_apps', {}).items():
-                app_name = APPS_ALL[int(app_id)]
-                compatible_apps[app_name] = ApplicationsVersions(
+                app = APPS_ALL.get(int(app_id))
+                if app is None:
+                    continue
+                compatible_apps[app] = ApplicationsVersions(
                     min=AppVersion(version=compat_dict.get('min_human', '')),
                     max=AppVersion(version=compat_dict.get('max_human', '')))
             version._compatible_apps = compatible_apps

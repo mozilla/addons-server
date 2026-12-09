@@ -2,9 +2,9 @@ name: Build and Push to ECR
 
 on:
   push:
-    branches: [stage]
+    branches: [master]
   pull_request:
-    branches: [stage, master]
+    branches: [master, production]
   workflow_dispatch:
     inputs:
       preview_only:
@@ -20,7 +20,7 @@ env:
 jobs:
   build:
     name: Build
-    if: github.event_name == 'pull_request' || github.ref != 'refs/heads/stage' || vars.AWS_ROLE_ARN == ''
+    if: github.event_name == 'pull_request' || github.ref != 'refs/heads/master' || vars.AWS_ROLE_ARN == ''
     runs-on: ubuntu-latest
     concurrency:
       group: image-build-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
@@ -43,12 +43,12 @@ jobs:
             OLYMPIA_GID=9500
 
       - name: Publishing not configured
-        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/stage'
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/master'
         run: echo "::notice::Publish skipped because the AWS_ROLE_ARN repository variable is unset."
 
   publish:
     name: Publish to ECR
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/stage' && vars.AWS_ROLE_ARN != ''
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/master' && vars.AWS_ROLE_ARN != ''
     runs-on: ubuntu-latest
     concurrency:
       group: ecr-stage-publish
@@ -125,8 +125,6 @@ jobs:
       group: deploy-stage
       cancel-in-progress: false
     environment: stage
-    outputs:
-      verified_digest: ${{ steps.verify.outputs.digest }}
     defaults:
       run:
         shell: bash
@@ -215,9 +213,9 @@ jobs:
             if [[ "$PREVIEW_ONLY" == true ]]; then return; fi
 
             local head
-            head=$(git ls-remote --exit-code origin refs/heads/stage | cut -f1)
+            head=$(git ls-remote --exit-code origin refs/heads/master | cut -f1)
             if [[ "$head" != "$GITHUB_SHA" ]]; then
-              echo "::error::A newer stage commit superseded this release."
+              echo "::error::A newer master commit superseded this stage release."
               exit 1
             fi
             pulumi up --stack "$PULUMI_STACK" "$@" --refresh --plan "$plan" --skip-preview --yes
@@ -236,7 +234,6 @@ jobs:
           apply_targets "${release_targets[@]}"
 
       - name: Verify the running stage release
-        id: verify
         if: env.PREVIEW_ONLY != 'true'
         env:
           AMD64_DIGEST: ${{ needs.publish.outputs.amd64_digest }}
@@ -272,18 +269,3 @@ jobs:
           assert (url.scheme, url.hostname) == ("https", "oauth.stage.mozaws.net"), "Unexpected stage login provider"
           assert parse_qs(url.query).get("redirect_uri") == ["https://addons-stage.thunderbird.net/api/v3/accounts/authenticate/"], "Unexpected stage login callback"
           '
-          echo "digest=$ATN_STAGE_IMAGE_DIGEST" >> "$GITHUB_OUTPUT"
-
-  deploy-production:
-    name: Deploy parallel production
-    needs: deploy
-    if: >-
-      github.event_name == 'push' &&
-      github.ref == 'refs/heads/stage' &&
-      needs.deploy.outputs.verified_digest != ''
-    permissions:
-      contents: read
-      id-token: write
-    uses: ./.github/workflows/deploy-production.yml
-    with:
-      qualified_digest: ${{ needs.deploy.outputs.verified_digest }}

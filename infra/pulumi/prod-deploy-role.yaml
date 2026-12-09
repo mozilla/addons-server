@@ -478,10 +478,6 @@ Resources:
             Condition:
               StringEquals:
                 aws:RequestedRegion: !Ref AWS::Region
-          - Sid: ReadQualifiedImage
-            Effect: Allow
-            Action: [ecr:BatchCheckLayerAvailability, ecr:BatchGetImage, ecr:DescribeImages, ecr:GetDownloadUrlForLayer]
-            Resource: !Sub arn:${AWS::Partition}:ecr:${AWS::Region}:${AWS::AccountId}:repository/atn-stage-addons-server
           - Sid: ManageProductionImageRepository
             Effect: Allow
             Action:

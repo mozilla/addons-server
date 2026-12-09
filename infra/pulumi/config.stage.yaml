@@ -62,20 +62,13 @@ resources:
   # =============================================================================
   # Allows GH Actions to push images to ECR via OIDC
   #
-  # After deployment
-  #   1. we copy the exported 'gha_ecr_publish_role_arn' value
-  #   2. we set it as repository variable AWS_ROLE_ARN in GitHub
-  #   3. this pushes to stage branch will then publish to ECR
-  #
-  # Trust policy restricts assumption to:
-  #   - repo:thunderbird/addons-server:ref:refs/heads/stage
-  #   - job_workflow_ref: .github/workflows/build-and-push.yml@refs/heads/stage
+  # Set the GitHub repository variable AWS_ROLE_ARN to the exported
+  # gha_ecr_publish_role_arn. The role trusts the master branch.
   aws:iam:GitHubActionsOIDCRole:
     github_org: thunderbird
     github_repo: addons-server
     allowed_branches:
-      - stage
-    workflow_file: .github/workflows/build-and-push.yml
+      - master
 
   # =============================================================================
   # VPC Configuration

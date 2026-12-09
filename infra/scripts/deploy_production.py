@@ -1,12 +1,15 @@
 """Apply the parallel production stack from a protected GitHub Actions job."""
 
 import json
+from http.client import HTTPException
 import os
 from pathlib import Path
 import re
 import subprocess
 import tempfile
 import time
+from urllib.error import HTTPError
+from urllib.request import urlopen
 
 import yaml
 
@@ -14,17 +17,18 @@ import yaml
 PARAMETER = "/atn/prod/released-image-digest"
 SECRET_PREFIX = "atn/prod/fargate"
 REGISTRY = "768512802988.dkr.ecr.us-west-2.amazonaws.com"
-STAGE_REPO = "atn-stage-addons-server"
 PROD_REPO = "atn-prod-addons-server"
 PREFIX = "thunderbird-addons-prod-"
 URN = "urn:pulumi:prod::thunderbird-addons::"
 TASK_DEFINITION = "aws:ecs/taskDefinition:TaskDefinition"
 SCHEDULE_TARGET = f"{URN}**aws:scheduler/schedule:Schedule::{PREFIX}*"
+RELEASE_TASK_DEFINITIONS = f"{URN}{TASK_DEFINITION}::{PREFIX}*"
+RELEASE_SERVICES = f"{URN}aws:ecs/service:Service::{PREFIX}*"
 RELEASE_TARGETS = (
     "--target",
-    f"{URN}{TASK_DEFINITION}::{PREFIX}*",
+    RELEASE_TASK_DEFINITIONS,
     "--target",
-    f"{URN}aws:ecs/service:Service::{PREFIX}*",
+    RELEASE_SERVICES,
 )
 ALLOWED_OPERATIONS = {"same", "read", "refresh", "create", "update"}
 TASK_REPLACEMENTS = {"replace", "create-replacement", "delete-replaced"}
@@ -104,14 +108,12 @@ def pulumi(*args, capture=False):
 
 
 def assert_current_branch():
-    ref = "refs/heads/stage"
+    ref = "refs/heads/production"
     head = run("git", "ls-remote", "--exit-code", "origin", ref, capture=True).split()[
         0
     ]
     if os.environ["GITHUB_REF"] != ref or head != os.environ["GITHUB_SHA"]:
-        raise RuntimeError(
-            "The current stage branch has superseded this production deployment"
-        )
+        raise RuntimeError("A newer production commit has superseded this deployment")
 
 
 def read_released_image():
@@ -154,69 +156,16 @@ def check_digest(digest):
         raise ValueError("A full SHA-256 image digest is required")
 
 
-def check_image(repository, digest):
+def check_image(digest):
     check_digest(digest)
     aws(
         "ecr",
         "describe-images",
         "--repository-name",
-        repository,
+        PROD_REPO,
         "--image-ids",
         f"imageDigest={digest}",
     )
-
-
-def promote(digest):
-    tag = f"release-{digest.removeprefix('sha256:')}"
-    try:
-        image = aws(
-            "ecr",
-            "describe-images",
-            "--repository-name",
-            PROD_REPO,
-            "--image-ids",
-            f"imageTag={tag}",
-        )
-    except subprocess.CalledProcessError as error:
-        if "(ImageNotFoundException)" not in error.stderr:
-            raise
-        if not Path("/usr/bin/skopeo").exists():
-            run("sudo", "apt-get", "update")
-            run("sudo", "apt-get", "install", "-y", "skopeo")
-        with tempfile.TemporaryDirectory(dir=os.environ["RUNNER_TEMP"]) as temporary:
-            authfile = str(Path(temporary) / "auth.json")
-            password = run("aws", "ecr", "get-login-password", capture=True)
-            run(
-                "skopeo",
-                "login",
-                "--authfile",
-                authfile,
-                "--username",
-                "AWS",
-                "--password-stdin",
-                REGISTRY,
-                input=password,
-            )
-            run(
-                "skopeo",
-                "copy",
-                "--authfile",
-                authfile,
-                "--all",
-                "--preserve-digests",
-                f"docker://{REGISTRY}/{STAGE_REPO}@{digest}",
-                f"docker://{REGISTRY}/{PROD_REPO}:{tag}",
-            )
-        image = aws(
-            "ecr",
-            "describe-images",
-            "--repository-name",
-            PROD_REPO,
-            "--image-ids",
-            f"imageTag={tag}",
-        )
-    if image["imageDetails"][0]["imageDigest"] != digest:
-        raise RuntimeError("The destination image digest changed during promotion")
 
 
 def apply_plan(label, *targets, apply=True, rollback=False):
@@ -294,7 +243,7 @@ def apply_plan(label, *targets, apply=True, rollback=False):
         print("::endgroup::", flush=True)
 
 
-def verify_task_definition(task_definition, digest):
+def verify_task_definition(task_definition, digest, *, writable=None):
     response = aws(
         "ecs", "describe-task-definition", "--task-definition", task_definition
     )
@@ -304,6 +253,14 @@ def verify_task_definition(task_definition, digest):
         container["image"] != expected for container in containers
     ):
         raise RuntimeError(f"Unexpected image in {task_definition}")
+    if writable is not None:
+        web = next(
+            (container for container in containers if container["name"] == "web"), {}
+        )
+        variables = {item["name"]: item["value"] for item in web.get("environment", [])}
+        read_only = "false" if writable else "true"
+        if variables.get("READ_ONLY") != read_only:
+            raise RuntimeError(f"Unexpected write mode in {task_definition}")
 
 
 def services_below_minimum(minimums):
@@ -325,7 +282,7 @@ def services_below_minimum(minimums):
     return below_minimum
 
 
-def verify_services(digest, minimums):
+def verify_services(digest, minimums, writable):
     for service, cluster in SERVICES.items():
         cluster_name = PREFIX + cluster
         name = PREFIX + service
@@ -363,7 +320,33 @@ def verify_services(digest, minimums):
             raise RuntimeError(
                 f"Unexpected capacity for {name}: {desired} desired, {running} running"
             )
-        verify_task_definition(deployed["taskDefinition"], digest)
+        verify_task_definition(
+            deployed["taskDefinition"],
+            digest,
+            writable=writable if service == "search" else None,
+        )
+
+
+def verify_public_search():
+    url = (
+        "https://services.addons.thunderbird.net/api/v4/addons/search/"
+        f"?app=thunderbird&page_size=10&release_check={time.time_ns()}"
+    )
+    try:
+        with urlopen(url, timeout=15) as response:
+            payload = json.load(response)
+    except HTTPError as error:
+        if error.code in {429, 502, 503, 504}:
+            return f"Production search probe received HTTP {error.code}"
+        raise RuntimeError(f"Production search returned HTTP {error.code}") from error
+    except (OSError, HTTPException) as error:
+        return f"Production search probe could not reach the API: {error}"
+    except ValueError as error:
+        raise RuntimeError("Production search returned an invalid response") from error
+    results = payload.get("results") if isinstance(payload, dict) else None
+    if not isinstance(results, list) or not results:
+        raise RuntimeError("Production search returned no Thunderbird add-ons")
+    return None
 
 
 def check_storage():
@@ -470,16 +453,15 @@ def main():
     check_app_secrets(deployment)
     apply = os.environ["APPLY"] == "true"
     released = read_released_image()
-    qualified = os.environ.get("QUALIFIED_STAGE_DIGEST")
-    digest = released or qualified or ""
-    check_digest(digest)
-    if released:
-        check_image(PROD_REPO, digest)
-    else:
-        check_image(STAGE_REPO, digest)
+    candidate = os.environ.get("RELEASE_IMAGE_DIGEST")
+    if apply and not candidate:
+        raise RuntimeError("A production apply requires an image built by this run")
+    digest = released or candidate or ""
+    check_image(digest)
+    if not released:
         os.environ["ATN_PROD_BOOTSTRAP"] = "true"
-    if qualified and qualified != digest:
-        check_image(STAGE_REPO, qualified)
+    if candidate and candidate != digest:
+        check_image(candidate)
 
     os.environ["ATN_PROD_IMAGE_DIGEST"] = digest
     try:
@@ -500,20 +482,10 @@ def main():
     # Keep this snapshot through the saved-plan apply. Enabled services below
     # their floor get an explicit ECS desired count in the Pulumi plan.
     os.environ["ATN_PROD_SERVICES_BELOW_MINIMUM"] = ",".join(
-        services_below_minimum({service: minimums[service] for service in autoscaling})
+        services_below_minimum(minimums)
     )
     if not apply:
         apply_plan("Production infrastructure preview", apply=False)
-        if qualified and qualified != digest:
-            os.environ.pop("ATN_PROD_SERVICES_BELOW_MINIMUM")
-            os.environ["ATN_PROD_IMAGE_DIGEST"] = qualified
-            apply_plan(
-                "Application release preview",
-                *RELEASE_TARGETS,
-                "--target",
-                SCHEDULE_TARGET,
-                apply=False,
-            )
         return
 
     if released and not deployment["workersEnabled"]:
@@ -531,25 +503,34 @@ def main():
                 verify_schedules(resources, digest, enabled=False)
                 break
 
-    apply_plan("Production infrastructure", "--exclude", SCHEDULE_TARGET)
-    if not released:
-        promote(digest)
-    verify_services(digest, minimums)
-    os.environ.pop("ATN_PROD_SERVICES_BELOW_MINIMUM")
-    check_storage()
-    apply_plan("Production schedules", "--target", SCHEDULE_TARGET)
-    verify_schedules(resources, digest, deployment["schedulesEnabled"])
-
-    if qualified and qualified != digest:
+    new_image = candidate != digest
+    if new_image:
+        # Prepare dependencies while the services and cron keep serving the current image.
+        apply_plan(
+            "Production infrastructure",
+            "--exclude",
+            SCHEDULE_TARGET,
+            "--exclude",
+            RELEASE_TASK_DEFINITIONS,
+            "--exclude",
+            RELEASE_SERVICES,
+        )
         assert_current_branch()
-        promote(qualified)
-        os.environ["ATN_PROD_IMAGE_DIGEST"] = qualified
-        try:
+        os.environ["ATN_PROD_IMAGE_DIGEST"] = candidate
+
+    try:
+        if new_image:
             apply_plan("Application release", *RELEASE_TARGETS)
-            verify_services(qualified, minimums)
-            check_storage()
-            apply_plan("Cron release", "--target", SCHEDULE_TARGET)
-            verify_schedules(resources, qualified, deployment["schedulesEnabled"])
+        else:
+            apply_plan("Production infrastructure", "--exclude", SCHEDULE_TARGET)
+        verify_services(candidate, minimums, deployment["writable"])
+        os.environ.pop("ATN_PROD_SERVICES_BELOW_MINIMUM")
+        check_storage()
+        search_error = verify_public_search() if deployment["servicesEnabled"] else None
+        apply_plan("Production schedules", "--target", SCHEDULE_TARGET)
+        verify_schedules(resources, candidate, deployment["schedulesEnabled"])
+
+        if new_image or not released:
             aws(
                 "ssm",
                 "put-parameter",
@@ -558,35 +539,25 @@ def main():
                 "--type",
                 "String",
                 "--value",
-                qualified,
+                candidate,
                 "--overwrite",
             )
-        except (subprocess.CalledProcessError, RuntimeError):
-            os.environ["ATN_PROD_IMAGE_DIGEST"] = digest
-            apply_plan(
-                "Restore previous application image", *RELEASE_TARGETS, rollback=True
-            )
-            verify_services(digest, minimums)
-            apply_plan(
-                "Restore previous cron revision",
-                "--target",
-                SCHEDULE_TARGET,
-                rollback=True,
-            )
-            verify_schedules(resources, digest, deployment["schedulesEnabled"])
-            aws(
-                "ssm",
-                "put-parameter",
-                "--name",
-                PARAMETER,
-                "--type",
-                "String",
-                "--value",
-                digest,
-                "--overwrite",
-            )
+    except (subprocess.CalledProcessError, RuntimeError):
+        if not new_image:
             raise
-    elif not released:
+        os.environ["ATN_PROD_IMAGE_DIGEST"] = digest
+        apply_plan(
+            "Restore previous application image", *RELEASE_TARGETS, rollback=True
+        )
+        verify_services(digest, minimums, deployment["writable"])
+        apply_plan(
+            "Restore previous cron revision",
+            "--target",
+            SCHEDULE_TARGET,
+            rollback=True,
+        )
+        verify_schedules(resources, digest, deployment["schedulesEnabled"])
+        # The candidate's SSM write may have succeeded even if the command failed.
         aws(
             "ssm",
             "put-parameter",
@@ -596,7 +567,13 @@ def main():
             "String",
             "--value",
             digest,
+            "--overwrite",
         )
+        raise
+
+    if search_error:
+        # Missing a response cannot establish an application regression.
+        raise RuntimeError(search_error)
 
 
 if __name__ == "__main__":

@@ -8,12 +8,12 @@ concurrency:
 on:
   push:
     branches:
-      - stage
       - master
+      - production
   pull_request:
     branches:
-      - stage
       - master
+      - production
   workflow_dispatch:
 
 permissions:

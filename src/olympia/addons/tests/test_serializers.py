@@ -4,6 +4,7 @@ from django.utils.translation import override
 
 import six
 
+from mock import patch
 from rest_framework.test import APIRequestFactory
 
 from olympia import amo
@@ -837,6 +838,26 @@ class TestAddonSerializerOutput(AddonSerializerOutputTestMixin, TestCase):
         self._test_version(
             self.addon.latest_unlisted_version,
             result['latest_unlisted_version'])
+
+
+@patch('olympia.addons.serializers.APPS_ALL',
+       {amo.THUNDERBIRD.id: amo.THUNDERBIRD})
+def test_es_serializer_keeps_thunderbird_compatibility_in_legacy_documents():
+    serializer = ESAddonSerializer()
+    version = serializer.fake_version_object(Addon(), {
+        'id': 1,
+        'reviewed': None,
+        'version': '1.0',
+        'compatible_apps': {
+            str(amo.FIREFOX.id): {'min_human': '56.0', 'max_human': '*'},
+            str(amo.THUNDERBIRD.id): {
+                'min_human': '115.0', 'max_human': '128.*'},
+        },
+    }, amo.RELEASE_CHANNEL_LISTED)
+
+    assert serializer.fields['current_version'].get_compatibility(version) == {
+        'thunderbird': {'min': '115.0', 'max': '128.*'},
+    }
 
 
 class TestESAddonSerializerOutput(AddonSerializerOutputTestMixin, ESTestCase):

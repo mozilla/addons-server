@@ -6,7 +6,7 @@ on:
   push:
     branches: [json420/master]
   pull_request:
-    branches: [json420/master, stage]
+    branches: [json420/master, master, production]
   workflow_dispatch:
 
 concurrency:
