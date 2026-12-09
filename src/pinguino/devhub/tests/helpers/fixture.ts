@@ -1,9 +1,11 @@
+import type { InfiniteData } from '@tanstack/lit-query';
 import type { LitElement } from 'lit';
 import { vi } from 'vitest';
-import { addonKind, queryClient, queryKeys } from '../../src/data';
+import { ADDON_KINDS, addonKind, queryClient, queryKeys } from '../../src/data';
 import type {
   Addon,
   AddonKind,
+  AddonPage,
   FileUpload,
   ManifestData,
   Version,
@@ -54,12 +56,15 @@ export function seedAddons(
   addons: Addon[],
   counts: Partial<Record<AddonKind, number>> = {},
 ) {
-  for (const kind of ['extension', 'theme'] as const) {
+  for (const kind of ADDON_KINDS) {
     const results = addons.filter((addon) => addonKind(addon.type) === kind);
-    queryClient.setQueryData(queryKeys.addonList(kind), {
-      results,
-      count: counts[kind] ?? results.length,
-    });
+    queryClient.setQueryData<InfiniteData<AddonPage>>(
+      queryKeys.addonList(kind),
+      {
+        pages: [{ results, count: counts[kind] ?? results.length }],
+        pageParams: [1],
+      },
+    );
   }
 }
 

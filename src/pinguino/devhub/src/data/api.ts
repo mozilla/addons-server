@@ -38,6 +38,8 @@ import type {
   VersionUpdate,
 } from './types';
 
+export const DEFAULT_PAGE_SIZE = 20;
+
 // Paginated envelope shared by the AMO v5 list endpoints.
 interface Paginated<T> {
   results?: T[];
@@ -274,10 +276,14 @@ const SORT = '-last_updated,-id';
 
 // Lists one kind of the add-ons the authenticated session owns; no author
 // param needed.
-export async function fetchAddons(kind: AddonKind): Promise<AddonPage> {
+export async function fetchAddons(
+  kind: AddonKind,
+  page = 1,
+): Promise<AddonPage> {
   const params = new URLSearchParams({
     lang: LOCALE,
-    page_size: '50',
+    page: String(page),
+    page_size: String(DEFAULT_PAGE_SIZE),
     sort: SORT,
     type: KIND_TYPES[kind],
   });
@@ -596,8 +602,6 @@ export async function patchEulaPolicy(
   });
 }
 
-export const ACTIVITY_PAGE_SIZE = 20;
-
 // Paged server-side, so the URL's `?page=` maps straight onto the API's paging.
 // Without a slug, the feed spans all of the authenticated user's add-ons.
 export async function fetchActivity(
@@ -608,7 +612,7 @@ export async function fetchActivity(
   const params = new URLSearchParams({
     lang: LOCALE,
     page: String(page),
-    page_size: String(ACTIVITY_PAGE_SIZE),
+    page_size: String(DEFAULT_PAGE_SIZE),
   });
   if (slug) {
     params.set('addon', slug);
@@ -724,8 +728,6 @@ export async function patchVersion(
   });
 }
 
-export const VERSION_PAGE_SIZE = 20;
-
 export async function deleteVersion(slug: string, id: number): Promise<void> {
   await apiFetch(versionPath(slug, id), { method: 'DELETE' });
 }
@@ -755,7 +757,7 @@ export async function fetchVersions(
     `${versionPath(slug)}?${new URLSearchParams({
       filter: 'all_with_unlisted',
       lang,
-      ...(page && { page: String(page), page_size: String(VERSION_PAGE_SIZE) }),
+      ...(page && { page: String(page), page_size: String(DEFAULT_PAGE_SIZE) }),
     })}`,
   );
   return {

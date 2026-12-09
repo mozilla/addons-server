@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
   clearTranslations,
+  DEFAULT_PAGE_SIZE,
   deleteAddon,
   fetchActivity,
   fetchAddons,
@@ -25,7 +26,6 @@ import {
   postSupport,
   postUpload,
   postVersion,
-  VERSION_PAGE_SIZE,
 } from '../../src/data/api';
 import { ADDON_STATUS } from '../../src/data/statuses';
 import { DEFAULT_VERSION } from '../helpers/fixture';
@@ -407,7 +407,7 @@ describe('endpoints', () => {
     const [url] = vi.mocked(fetch).mock.calls[0];
     expect(String(url)).toContain('/addons/addon/my-addon/versions/');
     expect(String(url)).toContain('page=2');
-    expect(String(url)).toContain(`page_size=${VERSION_PAGE_SIZE}`);
+    expect(String(url)).toContain(`page_size=${DEFAULT_PAGE_SIZE}`);
     expect(page).toEqual({ items: [DEFAULT_VERSION], total: 58 });
   });
 
