@@ -33,6 +33,15 @@ export default defineConfig({
         'src/**/*.d.ts',
       ],
       reporter: ['text', 'html'],
+      // autoUpdate raises these numbers in place whenever a run beats them (it
+      // never lowers them); commit the bump with your PR.
+      thresholds: {
+        autoUpdate: true,
+        statements: 86.69,
+        branches: 79.56,
+        functions: 85.04,
+        lines: 87.49,
+      },
     },
     pool: 'vmThreads',
   },
