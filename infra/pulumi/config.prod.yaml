@@ -2,9 +2,9 @@
 # The web ALB serves the DNS-only reviewer hostname. Services start paused.
 deployment:
   servicesEnabled: true
-  writable: false
-  workersEnabled: false
-  schedulesEnabled: false
+  writable: true
+  workersEnabled: true
+  schedulesEnabled: true
   # The CloudFront prefix list has a weight of 55 and uses its own SG.
   cloudFrontOriginPrefixList: pl-82a045eb
 resources:
