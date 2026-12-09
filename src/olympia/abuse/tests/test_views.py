@@ -1810,21 +1810,30 @@ class TestCinderWebhook(TestCase):
             }
         }
 
+    def test_multiple_decision_action(self):
+        abuse_report = self._setup_reports()
+        addon_factory(guid=abuse_report.guid)
+        data = self.get_data()
         data['payload']['enforcement_actions'] = [
+            'amo-reject-version-addon',
             'amo-disable-addon',
             'amo-approve',
         ]
-        response = cinder_webhook(self.get_request(data=data))
-        assert response.status_code == 400
-        assert response.data == {
-            'amo': {
-                'received': True,
-                'handled': False,
-                'not_handled_reason': (
-                    'Payload invalid: more than one supported enforcement_actions'
-                ),
-            }
-        }
+        with mock.patch.object(CinderJob, 'create_and_execute_decision') as create_mock:
+            response = cinder_webhook(self.get_request(data=data))
+            create_mock.assert_called()
+            create_mock.assert_called_with(
+                abuse_report.cinder_job,
+                target=abuse_report.target,
+                decision_cinder_id='d1f01fae-3bce-41d5-af8a-e0b4b5ceaaed',
+                decision_actions=[DECISION_ACTIONS.AMO_DISABLE_ADDON.value],
+                decision_notes='some notes',
+                policy_ids=['f73ad527-54ed-430c-86ff-80e15e2a352b'],
+                job_queue='amo-content-infringement',
+                override_of=None,
+            )
+        assert response.status_code == 201
+        assert response.data == {'amo': {'received': True, 'handled': True}}
 
     def test_process_queue_move_called(self):
         abuse_report = self._setup_reports()

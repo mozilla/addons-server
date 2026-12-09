@@ -41,6 +41,7 @@ from .serializers import (
     UserAbuseReportSerializer,
 )
 from .utils import (
+    SplitEnforcementActions,
     filter_enforcement_actions,
     get_instance_from_entity,
     is_same_time,
@@ -284,17 +285,27 @@ def process_webhook_payload_decision(payload):
     )
     policy_ids = [policy['id'] for policy in payload.get('policies', [])]
 
-    if len(enforcement_actions.primary) != 1:
-        reason = (
-            'more than one supported enforcement_actions'
-            if enforcement_actions.primary
-            else 'no supported enforcement_actions'
-        )
+    if not enforcement_actions.primary:
         log.exception(
-            f'Cinder webhook request failed: {reason} [%s]',
+            'Cinder webhook request failed: no supported enforcement_actions [%s]',
             payload.get('enforcement_actions'),
         )
-        raise CinderWebhookError(f'Payload invalid: {reason}')
+        raise CinderWebhookError('Payload invalid: no supported enforcement_actions')
+
+    if len(enforcement_actions.primary) > 1:
+        srtd_actions = sorted(
+            enforcement_actions.primary,
+            key=lambda action: (
+                DECISION_ACTIONS.ADDON_NEGATIVE_SORTED.values.index(action)
+                if action in DECISION_ACTIONS.ADDON_NEGATIVE_SORTED.values
+                else 0
+            ),
+            reverse=True,
+        )
+        enforcement_actions = SplitEnforcementActions(
+            primary=srtd_actions[0:1],
+            followup=enforcement_actions.followup,
+        )
 
     queue_slug = source.get('job', {}).get('queue', {}).get('slug')
     created = CinderJob.create_and_execute_decision(
