@@ -43,6 +43,7 @@ class CollectionAdmin(AMOModelAdmin):
         'deleted',
     )
     list_filter = ('listed', 'deleted')
+    allowed_relation_lookups = ('bannedusercontent',)
     fields = (
         'name',
         'slug',
