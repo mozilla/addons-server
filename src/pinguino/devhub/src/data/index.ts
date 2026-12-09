@@ -2,14 +2,14 @@
 // their reactive results; the query layer handles caching, and dedup.
 
 export {
-  ACTIVITY_PAGE_SIZE,
+  DEFAULT_PAGE_SIZE,
   fetchEulaPolicy,
   formatDate,
   localized,
-  VERSION_PAGE_SIZE,
 } from './api';
 export { isAddonOwner } from './permissions';
 export {
+  ADDON_KINDS,
   type AddonsQuery,
   acceptAgreement,
   activityInfiniteQuery,
