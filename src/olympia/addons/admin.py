@@ -75,6 +75,7 @@ class AddonUserBase:
 
 
 class AddonUserAdmin(AddonUserBase, AMOModelAdmin):
+    allowed_relation_lookups = ('bannedusercontent',)
     readonly_fields = AddonUserBase.readonly_fields + (
         'addon',
         'user',
@@ -238,6 +239,7 @@ class AddonAdmin(AddonAdminByGuidOrSlugMixin, AMOModelAdmin):
         'reviewer_links',
         'reviewer_flags',
     )
+    allowed_relation_lookups = ('authors', 'authors__in', 'bannedusercontent')
     list_filter = (
         (
             'created',

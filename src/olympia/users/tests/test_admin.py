@@ -26,7 +26,7 @@ from olympia.amo.tests import (
 from olympia.api.models import APIKey, APIKeyConfirmation
 from olympia.bandwagon.models import Collection
 from olympia.ratings.models import Rating
-from olympia.users.admin import UserAdmin
+from olympia.users.admin import BannedUserContentInline, UserAdmin
 from olympia.users.models import (
     BannedUserContent,
     EmailUserRestriction,
@@ -758,6 +758,35 @@ class TestUserAdmin(TestCase):
 
         assert backup_picture_url in response.content.decode('utf-8')
 
+    def test_banned_user_content_links_load(self):
+        addon = addon_factory(users=[self.user])
+        addon_factory()
+        collection = Collection.objects.create(author=self.user)
+        Collection.objects.create()
+        rating = Rating.objects.create(addon=addon, user=self.user)
+        Rating.objects.create(addon=addon, user=user_factory())
+        addon_user = addon.addonuser_set.get()
+        banned_user_content = BannedUserContent.objects.create(user=self.user)
+        banned_user_content.addons.add(addon)
+        banned_user_content.collections.add(collection)
+        banned_user_content.ratings.add(rating)
+        banned_user_content.addons_users.add(addon_user)
+        inline = BannedUserContentInline(UserProfile, admin.site)
+        admin_user = user_factory(email='someone@mozilla.com')
+        self.grant_permission(admin_user, amo.permissions.SUPERPOWERS)
+        self.client.force_login_with_2fa(admin_user)
+
+        for method, expected in (
+            ('addons_link', addon),
+            ('collections_link', collection),
+            ('ratings_link', rating),
+            ('addons_users_link', addon_user),
+        ):
+            url = pq(getattr(inline, method)(banned_user_content))('a').attr('href')
+            response = self.client.get(url)
+            assert response.status_code == 200, method
+            assert list(response.context['cl'].result_list) == [expected], method
+
     def test_ban(self):
         ban_url = reverse('admin:users_userprofile_ban', args=(self.user.pk,))
         wrong_ban_url = reverse(
@@ -1187,6 +1216,19 @@ class TestUserAdmin(TestCase):
         )
         assert url == expected_url
         assert text == '4 (active role), 1 (deleted role)'
+
+    def test_addons_authorship_link_loads(self):
+        addon = addon_factory(users=[self.user])
+        addon_factory()
+        url, _ = self._call_related_content_method('addons_authorship')
+        admin_user = user_factory(email='someone@mozilla.com')
+        self.grant_permission(admin_user, amo.permissions.SUPERPOWERS)
+        self.client.force_login_with_2fa(admin_user)
+
+        response = self.client.get(url)
+
+        assert response.status_code == 200
+        assert list(response.context['cl'].result_list) == [addon]
 
     def test_ratings_authorship(self):
         Rating.objects.create(addon=addon_factory(), user=self.user)

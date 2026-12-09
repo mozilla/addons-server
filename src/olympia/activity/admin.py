@@ -72,11 +72,7 @@ class ActivityLogAdmin(AMOModelAdmin):
     minimum_search_terms_to_search_by_id = 1
     extra_list_display_for_ip_searches = ()
     ordering = ('-pk',)
-
-    def lookup_allowed(self, lookup, value, request):
-        if lookup == 'addonlog__addon':
-            return True
-        return super().lookup_allowed(lookup, value, request)
+    allowed_relation_lookups = ('addonlog__addon',)
 
     def has_add_permission(self, request):
         return False

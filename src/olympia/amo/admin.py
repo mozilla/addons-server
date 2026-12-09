@@ -202,9 +202,18 @@ class AMOModelAdmin(admin.ModelAdmin):
     # objects for this model in the database, unfiltered. It does an extra
     # COUNT() query, so avoid it by default.
     show_full_result_count = False
+    # Since Django 5.2.20, changelist filters through reverse or many-to-many
+    # relations are rejected unless they're in list_filter. List here the ones
+    # our own admin links rely on.
+    allowed_relation_lookups = ()
 
     def get_changelist(self, request, **kwargs):
         return AMOModelAdminChangeList
+
+    def lookup_allowed(self, lookup, value, request):
+        return lookup in self.allowed_relation_lookups or super().lookup_allowed(
+            lookup, value, request
+        )
 
     def changelist_view(self, request, extra_context=None):
         if extra_context is None:

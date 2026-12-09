@@ -123,6 +123,7 @@ class AddonFilterForIPSearch(MultipleRelatedListFilter):
 
 
 class RatingAdmin(AMOModelAdmin):
+    allowed_relation_lookups = ('bannedusercontent',)
     raw_id_fields = (
         'addon',
         'version',
