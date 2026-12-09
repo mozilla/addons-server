@@ -1,5 +1,6 @@
 import { css, html, LitElement, nothing } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
+import { FEEDBACK_SURVEY_URL } from '../../../../base';
 import kitSubmit from '../../../../static/img/firefox_motion_off_switch.gif';
 
 const SURVEY_SEEN_ONCE_KEY = 'seen-new-devhub-feedback-survey';
@@ -56,7 +57,7 @@ export class SubmitFinish extends LitElement {
           ? nothing
           : html`<iframe
         id="survey-iframe"
-        src="https://survey.alchemer.com/s3/8957813/New-DevHub-Feedback"
+        src="${FEEDBACK_SURVEY_URL}"
         ></iframe>`
       }
     `;

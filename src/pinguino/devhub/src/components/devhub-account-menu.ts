@@ -1,7 +1,7 @@
 import type { IconName } from '@mozilla/lit-web-components';
 import { css, html, LitElement, nothing } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
-import { BASE, LOCALE } from '../base';
+import { BASE, FEEDBACK_SURVEY_URL, LOCALE } from '../base';
 import type { Developer } from '../data';
 import { logout } from '../data';
 import { panelPointer } from '../foundations/panel';
@@ -13,7 +13,7 @@ const profileUrl = (id: string) => `/${LOCALE}/firefox/user/${id}/`;
 const THEMES: { value: ThemePreference; label: string; icon: IconName }[] = [
   { value: 'light', label: 'Light', icon: 'sun' },
   { value: 'dark', label: 'Dark', icon: 'moon' },
-  { value: 'auto', label: 'Auto', icon: 'local-host' },
+  { value: 'auto', label: 'System', icon: 'local-host' },
 ];
 
 // An account avatar plus dropdown menu, show for logged-in developers.
@@ -26,10 +26,10 @@ export class DevhubAccountMenu extends LitElement {
         display: inline-flex;
       }
       .trigger::part(button) {
-        padding: 0;
+        padding-block: 0;
+        padding-inline: 0 var(--space-small);
         min-width: auto;
-        /* Match the avatar inside, which is a circle. */
-        border-radius: 50%;
+        border-radius: var(--border-radius-circle);
       }
       .avatar {
         display: block;
@@ -53,7 +53,6 @@ export class DevhubAccountMenu extends LitElement {
         padding: var(--space-xlarge);
         --panel-border-radius: var(--border-radius-large);
         --panel-separator-padding-block: var(--space-xsmall);
-        --panel-menuitem-padding-inline: 0;
       }
       #account-menu::part(list) {
         gap: var(--space-medium);
@@ -84,12 +83,6 @@ export class DevhubAccountMenu extends LitElement {
       .email {
         color: var(--text-color-deemphasized);
       }
-      .theme-label {
-        margin: 0;
-      }
-      .theme moz-segmented-control {
-        align-self: stretch;
-      }
     `,
   ];
 
@@ -119,13 +112,13 @@ export class DevhubAccountMenu extends LitElement {
       <moz-button
         class="trigger"
         variant="ghost"
-        icon-only="account"
+        icon-end="chevron-down"
         menu-id="account-menu"
       >
         ${
           profile.pictureUrl
-            ? html`<img class="avatar" src="${profile.pictureUrl}" alt="" />`
-            : html`<span class="avatar avatar--fallback"
+            ? html`<img class="avatar" src="${profile.pictureUrl}" alt="Account" />`
+            : html`<span class="avatar avatar--fallback" role="img" aria-label="Account"
                 >${(profile.name || '?').charAt(0).toUpperCase()}</span
               >`
         }
@@ -140,15 +133,13 @@ export class DevhubAccountMenu extends LitElement {
             <p class="name">${profile.name}</p>
             ${profile.email ? html`<p class="email">${profile.email}</p>` : nothing}
           </div>
-          <moz-button href="${profileUrl(profile.id)}">View profile</moz-button>
+          <moz-button href="${profileUrl(profile.id)}">Manage profile</moz-button>
         </div>
         <hr />
+        <h2>Website appearance</h2>
         <div class="section theme">
-          <p class="theme-label">Theme</p>
           <moz-segmented-control
-            label="Theme"
-            fill
-            size="small"
+            label="Website appearance"
             value=${this.#theme.value}
             @moz-segmented-control:change=${this.#selectTheme}
           >
@@ -157,6 +148,7 @@ export class DevhubAccountMenu extends LitElement {
                 value=${t.value}
                 label=${t.label}
                 icon-start=${t.icon}
+                icon-only
               ></moz-segmented-control-item>`,
             )}
           </moz-segmented-control>
@@ -168,6 +160,14 @@ export class DevhubAccountMenu extends LitElement {
           href="${BASE}/addon/api/key"
           >Manage API keys</moz-panel-item
         >
+        <moz-panel-item
+          class="feedback"
+          icon-start="comment"
+          href="${FEEDBACK_SURVEY_URL}"
+          target="_blank"
+          >Leave us feedback</moz-panel-item
+        >
+        <hr />
         <moz-panel-item class="logout" @click=${this.#logout}
           >Log out</moz-panel-item
         >
