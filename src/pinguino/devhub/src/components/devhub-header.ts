@@ -1,24 +1,18 @@
-import type { IconName, MozPanelList } from '@mozilla/lit-web-components';
+import type { MozPanelList } from '@mozilla/lit-web-components';
 import { css, html, LitElement, nothing, type TemplateResult } from 'lit';
 import { customElement, state } from 'lit/decorators.js';
 import { BASE, LOCALE } from '../base';
 import { type Addon, navAddonsQuery, profileQuery } from '../data';
 import { panelPointer } from '../foundations/panel';
+import { PREVIEW_BLOG_POST } from '../links';
 import {
-  ADDONS_BLOG,
-  ADDONS_FORUM,
-  extensionWorkshop,
-  PREVIEW_BLOG_POST,
-} from '../links';
+  CREATE_LINKS,
+  DOCUMENTATION_LINKS,
+  type NavItem,
+  TOOL_LINKS,
+} from '../nav';
 import './devhub-account-menu';
 import './switch-back-link';
-
-interface NavItem {
-  label: string;
-  href: string;
-  external?: boolean;
-  icon?: IconName;
-}
 
 // A captioned run of rows. A menu is one or more, separated by a rule — the
 // unit the collapsed menu concatenates.
@@ -48,34 +42,8 @@ const menu = (id: string, label: string, items: NavItem[]): NavMenu => ({
 });
 
 const MENUS: NavMenu[] = [
-  menu('nav-documentation', 'Documentation & Support', [
-    {
-      label: 'Extension Development',
-      href: extensionWorkshop('/documentation/develop/'),
-      external: true,
-    },
-    {
-      label: 'Themes',
-      href: extensionWorkshop('/documentation/themes/'),
-      external: true,
-    },
-    {
-      label: 'Developer Add-on Policies',
-      href: extensionWorkshop('/documentation/publish/add-on-policies/'),
-      external: true,
-    },
-    {
-      label: 'Publishing Guide',
-      href: extensionWorkshop('/documentation/publish/'),
-      external: true,
-    },
-    { label: 'Add-on Blog', href: ADDONS_BLOG, external: true },
-    { label: 'Add-on Forum', href: ADDONS_FORUM, external: true },
-    { label: 'Contact Support', href: `${BASE}/support` },
-  ]),
-  menu('nav-tools', 'Tools', [
-    { label: 'Add-on Validator', href: `${BASE}/addon/validate` },
-  ]),
+  menu('nav-documentation', 'Documentation & Support', DOCUMENTATION_LINKS),
+  menu('nav-tools', 'Tools', TOOL_LINKS),
 ];
 
 // Starts the FxA login flow, returning the user to `path` afterwards.
@@ -389,19 +357,7 @@ export class DevhubHeader extends LitElement {
       label: 'My Add-ons',
       sections: [
         { label: 'My Add-ons', items: listed },
-        {
-          label: 'Create New Add-on',
-          items: [
-            {
-              label: 'Submit a New Extension',
-              href: `${BASE}/addon/submit/agreement`,
-            },
-            {
-              label: 'Submit a New Theme',
-              href: `${BASE}/addon/submit/theme/agreement`,
-            },
-          ],
-        },
+        { label: 'Create New Add-on', items: CREATE_LINKS },
       ],
     };
   }

@@ -14,6 +14,7 @@ import './foundations/layout';
 import './app.css';
 
 import './components/coming-soon';
+import './components/command-palette';
 import './components/devhub-header';
 import './components/site-status-banner';
 import './components/support';
@@ -137,6 +138,7 @@ export class PinguinoApp extends LitElement {
           <site-status-banner></site-status-banner>
           ${this._router.outlet()}
         </app-container>
+        <command-palette></command-palette>
       </moz-provider>
     `;
   }
