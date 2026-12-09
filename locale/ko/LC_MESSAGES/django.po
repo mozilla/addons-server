@@ -6,8 +6,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: addons-ko\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2018-10-08 05:07+0000\n"
-"PO-Revision-Date: 2018-09-13 01:48+0000\n"
+"POT-Creation-Date: 2019-02-26 05:26+0000\n"
+"PO-Revision-Date: 2019-02-12 02:26+0000\n"
 "Last-Translator: Hyeonseok Shin <hyeonseok@gmail.com>\n"
 "Language-Team: none\n"
 "Language: ko\n"
@@ -24,17 +24,8 @@ msgstr "링크는 넣을 수 없습니다."
 msgid "This display name cannot be used."
 msgstr "이 표시 이름은 사용할 수 없습니다."
 
-msgid "Usernames cannot contain only digits."
-msgstr "사용자 이름은 숫자로만 만들 수 없습니다."
-
-msgid "Enter a valid username consisting of letters, numbers, underscores or hyphens."
-msgstr "문자, 숫자, 밑줄, 하이픈으로 이루어진 올바른 사용자 이름을 입력하세요."
-
-msgid "This username cannot be used."
-msgstr "이 사용자 이름은 사용할 수 없습니다."
-
-msgid "This username is already in use."
-msgstr "이 사용자 이름은 이미 사용되고 있습니다."
+msgid "The homepage field can only be used to link to external websites."
+msgstr ""
 
 msgid "Images must be either PNG or JPG."
 msgstr "이미지는 PNG나 JPG 형식이어야 합니다."
@@ -52,8 +43,8 @@ msgstr "이미 로그인 하셨습니다."
 msgid "Your login attempt could not be parsed. Please try again."
 msgstr "로그인 시도를 해석할 수 없습니다. 다시 시도해 주세요."
 
-msgid "Your account could not be found. Please try again."
-msgstr "Account를 찾을 수 없습니다. 다시 시도해 주세요."
+msgid "Your Firefox Account could not be found. Please try again."
+msgstr "Firefox Account를 찾을 수 없습니다. 다시 시도해 주세요."
 
 msgid "You could not be logged in. Please try again."
 msgstr "로그인에 실패하였습니다. 다시 시도 하십시오."
@@ -75,6 +66,9 @@ msgstr "검토 노트"
 
 msgid "Only latest versions of addons can have notes added."
 msgstr "오직 최신 버젼의 부가 기능만 노트를 추가할 수 있습니다."
+
+msgid "Ratings"
+msgstr "별점"
 
 msgid "Status"
 msgstr "상태"
@@ -132,11 +126,7 @@ msgid_plural "All tags must be at least {0} characters."
 msgstr[0] "태그는 최소한 {0} 글자 이상이어야 합니다."
 
 msgid "The text entered has been flagged as spam."
-msgstr ""
-
-#, python-format
-msgid "URL domain must be one of [%s], or a subdomain."
-msgstr ""
+msgstr "입력한 글이 스팸으로 처리되었습니다."
 
 msgid "Categories cannot be changed while your add-on is featured for this application."
 msgstr "이 애플리케이션의 추천 부가 기능으로 선정되어 있는 동안은 분류를 변경할 수 없습니다."
@@ -150,20 +140,15 @@ msgid "The miscellaneous category cannot be combined with additional categories.
 msgstr "기타 카테고리는 다른 카테고리와 결합할 수 없습니다."
 
 #, python-format
+msgid "URL domain must be one of [%s], or a subdomain."
+msgstr ""
+
+#, python-format
 msgid "Before changing your default locale you must have a name, summary, and description in that locale. You are missing %s."
 msgstr "기본 언어를 변경하려면 먼저 이름, 요약 정보, 설명을 해당 언어로 작성해야 합니다. %s 정보가 현재 빠져 있습니다."
 
 msgid "A license must be selected."
 msgstr "라이선스를 선택해야 합니다."
-
-msgid "Give Your Theme a Name."
-msgstr "테마 이름을 입력하세요."
-
-msgid "Describe your Theme."
-msgstr "테마에 대해 설명해 주세요."
-
-msgid "Enter a new author's email address"
-msgstr "새 제작자의 이메일 주소를 입력하세요"
 
 # Column name in a table.
 msgid "Listed"
@@ -201,7 +186,6 @@ msgid "This add-on has been marked as experimental by its developers."
 msgstr "이 부가 기능은 제작자에 의해 실험적인 부가 기능으로 표시되었습니다."
 
 #. {0} is the name of the add-on.
-#. {0} is the name of the add-on
 msgid "End-User License Agreement for {0}"
 msgstr "{0}의 최종 사용자 라이선스 동의서"
 
@@ -271,7 +255,7 @@ msgid "Requires Restart"
 msgstr "다시 시작 필요"
 
 msgid "This add-on is built with new technology that is compatible with Firefox 57 and beyond."
-msgstr ""
+msgstr "이 부가기능은 Firefox 57 이상에서 사용 가능한 새 기술로 제작되었습니다."
 
 msgid "Compatible with Firefox 57+"
 msgstr "Firefox 57이상 버전과 호환됨"
@@ -458,9 +442,6 @@ msgstr "권한"
 msgid "This add-on has been marked as experimental by its developers"
 msgstr "이 부가 기능은 제작자에 의해 실험적인 부가기능으로 표시되었습니다"
 
-msgid "This add-on requires the following add-ons to work properly:"
-msgstr "이 부가 기능이 제대로 작동하려면 다음의 부가 기능을 설치해야 합니다:"
-
 msgid "Average"
 msgstr "평균"
 
@@ -554,7 +535,7 @@ msgid "Some add-ons ask for permission to perform certain functions (example: a 
 msgstr ""
 
 msgid ""
-"Since you’re in control of your Thunderbird, the choice to grant or deny these requests is yours. Accepting permissions does not inherently compromise your browser’s performance or security, but in "
+"Since you’re in control of your Firefox, the choice to grant or deny these requests is yours. Accepting permissions does not inherently compromise your browser’s performance or security, but in "
 "some rare cases risk may be involved."
 msgstr ""
 
@@ -562,7 +543,7 @@ msgstr ""
 msgid "This add-on can:"
 msgstr "이 부가 기능이 할 수 있는 일:"
 
-msgid "Some add-ons ask for permission to perform certain functions. Since you’re in control of your Thunderbird, the choice to grant or deny these requests is yours."
+msgid "Some add-ons ask for permission to perform certain functions. Since you’re in control of your Firefox, the choice to grant or deny these requests is yours."
 msgstr ""
 
 msgid "Please note this add-on uses legacy technology, which gives it access to all browser functions and data without requesting your permission."
@@ -688,6 +669,10 @@ msgstr "관리자 도구"
 msgid "Positive integer"
 msgstr ""
 
+#, python-format
+msgid "This field can only be used to link to external websites. URLs on %(domain)s are not allowed."
+msgstr ""
+
 msgid "Incorrect, please try again."
 msgstr "정확하지 않습니다. 다시 시도해 주세요."
 
@@ -699,6 +684,12 @@ msgstr "#000000 처럼 올바른 16진수 색상 코드를 입력해야 합니�
 
 msgid "Some features are temporarily disabled while we perform website maintenance. We'll be back to full capacity shortly."
 msgstr "웹사이트 점검 관계로 일부 기능을 잠시동안 사용할 수 없습니다. 최대한 빨리 사이트를 정상화 하도록 하겠습니다."
+
+msgid "Must contain at least one printable character."
+msgstr "적어도 하나의 인쇄 가능한 문자를 포함해야 합니다."
+
+msgid "Ensure this field contains at least one letter or number character."
+msgstr "이 입력란에 적어도 하나의 문자 또는 숫자가 포함되어 있는지 확인하세요."
 
 msgid "Not allowed"
 msgstr "허가 안됨"
@@ -729,7 +720,7 @@ msgid "Firefox Add-ons"
 msgstr "Firefox 부가 기능"
 
 msgid "Sorry, but we can't find anything at the address you entered. If you followed a link to an add-on, it's possible that add-on has been removed by its author."
-msgstr ""
+msgstr "죄송합니다. 입력하신 주소를 찾지 못했습니다. 부가 기능 링크를 타고 들어오셨다면, 부가 기능이 개발자에 의해 삭제된 것일 수 있습니다."
 
 msgid "Suggested Pages"
 msgstr "추천 페이지"
@@ -744,8 +735,8 @@ msgid "Add-ons Home Page"
 msgstr "부가 기능 홈 페이지"
 
 #, python-format
-msgid "If you followed a link from somewhere, please %(open_bug_link)sfile an issue%(close_bug_link)s. Tell us where you came from and what you were looking for, and we'll do our best to fix it."
-msgstr ""
+msgid "If you followed a link from somewhere, please %(open_bug_link)sfile an issue %(close_bug_link)s. Tell us where you came from and what you were looking for, and we'll do our best to fix it."
+msgstr "어딘가에 있는 링크에서 접근했다면 %(open_bug_link)s이슈를 올려%(close_bug_link)s주세요. 어디에서 왔으며 어떤 것을 찾으려 했는지 알려주시면 최선을 다해 고치도록 하겠습니다."
 
 msgid "Not Found"
 msgstr "찾을 수 없습니다."
@@ -753,16 +744,16 @@ msgstr "찾을 수 없습니다."
 #, python-format
 msgid ""
 "<h1>We're sorry, but we can't find what you're looking for.</h1> <p> The page or file you requested wasn't found on our site. It's possible that you clicked a link that's out of date, or typed in "
-"the address incorrectly. </p> <ul> <li>If you typed in the address, please double check the spelling.</li> <li> If you followed a link from somewhere, please <a href=\"https://github.com/mozilla/"
-"addons-server/issues/new/\">file an issue</a>. Tell us where you came from and what you were looking for, and we'll do our best to fix it. </li> </ul> <p>Or you can just jump over to some of the "
-"popular pages on our website.</p> <ul> <li>Are you interested in a <a href=\"%(rec)s\">list of featured add-ons</a>?</li> <li> Do you want to <a href=\"%(search)s\">search for add-ons</a>? You may "
-"go to the <a href=\"%(search)s\">search page</a> or just use the search field above. </li> <li> If you prefer to start over, just go to the <a href=\"%(home)s\">add-ons front page</a>. </li> </ul>"
+"the address incorrectly. </p> <ul> <li>If you typed in the address, please double check the spelling.</li> <li> If you followed a link from somewhere, please %(open_bug_link)sfile an issue"
+"%(close_bug_link)s. Tell us where you came from and what you were looking for, and we'll do our best to fix it. </li> </ul> <p>Or you can just jump over to some of the popular pages on our website."
+"</p> <ul> <li>Are you interested in a <a href=\"%(rec)s\">list of featured add-ons</a>?</li> <li> Do you want to <a href=\"%(search)s\">search for add-ons</a>? You may go to the <a href=\"%(search)s"
+"\">search page</a> or just use the search field above. </li> <li> If you prefer to start over, just go to the <a href=\"%(home)s\">add-ons front page</a>. </li> </ul>"
 msgstr ""
-"<h1>죄송합니다. 현재 찾으시는 것을 발견하지 못했습니다.</h1> <p> 찾고자 하시는 페이지나 파일은 저희 사이트 내에 없었습니다. 너무 오래된 링크를 클릭했거나 주소를 정확히 입력하지 않았을 수도 있습니"
-"다. </p> <ul> <li>주소를 입력하신 거였다면 주소 철자를 다시 한번 점검해 보시기 바랍니다.</li> <li> 다른 사이트에 올라온 링크를 따라서 오신 거라면 <a href=\"https://github.com/mozilla/addons-server/"
-"issues/new/\">이슈 등록</a>을 부탁드립니다. 사이트의 이름과 어떤 것을 찾고 있었는지 말씀해 주시면 저희가 최선을 다해 수정하도록 하겠습니다. </li> </ul> <p>저희 웹사이트의 인기 페이지로 가보시는 것"
-"도 권해드립니다.</p> <ul> <li><a href=\"%(rec)s\">추천 부가 기능 목록</a>에 관심이 있으십니까?</li> <li> <a href=\"%(search)s\">부가 기능을 검색</a>하고 싶으신가요? <a href=\"%(search)s\">검색 페이"
-"지</a>로 이동하시거나 윗부분의 검색창을 사용하셔도 됩니다. </li> <li> 첫 페이지로 가서 다시 시작하고자 하신다면 <a href=\"%(home)s\">부가 기능 첫 페이지</a>로 이동하시기 바랍니다. </li> </ul>"
+"<h1>죄송합니다. 찾으려 하는 것을 발견하지 못했습니다.</h1> <p> 찾고자 하는 페이지나 파일이 사이트에 없습니다. 너무 오래된 링크를 클릭했거나 주소를 정확히 입력하지 않았을 수도 있습니다. </p> <ul> "
+"<li>주소를 입력한 것이라면 주소 철자를 다시 한번 점검해 보세요.</li> <li> 다른 사이트에 올라온 링크를 따라서 온 것이라면 %(open_bug_link)s이슈 등록%(close_bug_link)s을 부탁드립니다. 사이트의 이름과 "
+"어떤 것을 찾고 있었는지 말씀해 주시면 최선을 다해 수정하도록 하겠습니다. </li> </ul> <p>웹사이트의 인기 페이지로 가보는 것도 권해드립니다.</p> <ul> <li><a href=\"%(rec)s\">추천 부가 기능 목록</a>에 "
+"관심이 있으십니까?</li> <li> <a href=\"%(search)s\">부가 기능을 검색</a>하고 싶으신가요? <a href=\"%(search)s\">검색 페이지</a>로 이동하시거나 위의 검색창을 사용해도 됩니다. </li> <li> 첫 페이지로 "
+"가서 다시 시작하고자 한다면 <a href=\"%(home)s\">부가 기능 첫 페이지</a>로 이동하기 바랍니다. </li> </ul>"
 
 msgid "Oops"
 msgstr "앗 이런"
@@ -835,9 +826,6 @@ msgstr "모음집"
 
 msgid "Collections I've Made"
 msgstr "내가 만든 모음집"
-
-msgid "My Favorite Add-ons"
-msgstr "좋아하는 부가 기능"
 
 msgid "More&hellip;"
 msgstr "기타 메뉴&hellip;"
@@ -967,9 +955,6 @@ msgstr "모음집에 대한 설명을 입력해주세요. (링크 첨부 금지)
 msgid "Privacy:"
 msgstr "프라이버시:"
 
-msgid "Icon"
-msgstr "아이콘"
-
 msgid "Please don't fill out this field, it's used to catch bots"
 msgstr "이 필드를 채우지 마십시오 - 이 필드는 봇을 잡기 위해 사용됩니다."
 
@@ -978,12 +963,6 @@ msgstr "이 이름은 사용할 수 없습니다."
 
 msgid "This url is already in use by another collection"
 msgstr "이 url은 이미 다른 모음집에서 사용중입니다"
-
-msgid "Icons must be either PNG or JPG."
-msgstr "아이콘은 반드시 PNG나 JPG 형식이어야 합니다."
-
-msgid "Icons cannot be animated."
-msgstr "움직이는 아이콘은 사용할 수 없습니다."
 
 msgid "This custom URL is already in use by another one of your collections."
 msgstr "이 URL은 이미 다른 모음집에서 사용중입니다."
@@ -1022,9 +1001,6 @@ msgstr "모음집이 업데이트 되었습니다!"
 #, python-format
 msgid "<a href=\"%(url)s\">View your collection</a> to see the changes."
 msgstr "변경 내역을 보려면 <a href=\"%(url)s\">모음집을 확인하세요</a>."
-
-msgid "Icon Deleted"
-msgstr "아이콘이 삭제되었습니다"
 
 msgid "Create a New Collection"
 msgstr "새 모음집 제작하기"
@@ -1103,9 +1079,6 @@ msgstr "모음집은 서로 관련이 있는 부가 기능을 한데 엮어놓�
 msgid "Explore Collections"
 msgstr "모음집 살펴보기"
 
-msgid "Common Tags"
-msgstr "공통 태그"
-
 msgid ""
 "Add-ons that you mark as favorites using the <b>Add to Favorites</b> feature appear below. This collection is currently <b>public</b>, which means everyone can see it. If you would like to hide it "
 "from public view, click the button below to make it private."
@@ -1163,7 +1136,7 @@ msgstr "선호 목록에서 삭제하기"
 msgid "Add to favorites"
 msgstr "선호목록에 추가하기"
 
-#. {0} is a username.
+#. {0} is a the user's name.
 msgid "Collections by {0}"
 msgstr "{0}님이 제작한 모음집"
 
@@ -1179,20 +1152,14 @@ msgstr ""
 msgid "by %(author_link)s"
 msgstr "제작: %(author_link)s"
 
+msgid "My Favorite Add-ons"
+msgstr "좋아하는 부가 기능"
+
 msgid "Create a Collection"
 msgstr "모음집 제작하기"
 
 msgid "Collections make it easy to keep track of favorite add-ons and share your perfectly customized browser with others."
 msgstr "모음집은 좋아하는 부가 기능을 쉽게 찾을 수 있게 해주며 남들에게 완벽하게 개인화한 브라우저 환경을 공유할 수 있게 해줍니다."
-
-msgid "Collection Icon"
-msgstr "모음집 아이콘"
-
-msgid "Reset"
-msgstr "초기화"
-
-msgid "PNG and JPG supported.  Image will be resized to 32x32."
-msgstr "PNG와 JPG 형식을 지원합니다.  이미지는 32x32 크기로 재조정될 것입니다."
 
 msgid "There are errors in this form.  Please correct them below."
 msgstr "양식에 오류가 있습니다.  아래 사항을 정정해 주세요."
@@ -1304,12 +1271,6 @@ msgstr "맞춤법 사전 설치"
 
 msgid "Install Language Pack"
 msgstr "언어팩 설치"
-
-msgid "Download Dictionary"
-msgstr "맞춤법 사전 다운로드"
-
-msgid "Download Language Pack"
-msgstr "언어팩 다운로드"
 
 #, python-format
 msgid ""
@@ -1474,76 +1435,6 @@ msgstr "인기 급상승 순으로 모두 보기"
 
 msgid "No themes found"
 msgstr "발견된 테마 없음"
-
-msgid "All"
-msgstr "전체"
-
-msgid "Add-on Compatibility Reports"
-msgstr "부가 기능 호환성 제보"
-
-#, python-format
-msgid ""
-"<p> Reports submitted to us through the <a href=\"%(url_)s\">Add-on Compatibility Reporter</a> are collected here for developers to view. These reports help us determine which add-ons will need "
-"help supporting an upcoming Firefox version. </p>"
-msgstr ""
-"<p> <a href=\"%(url_)s\">부가 기능 호환성 제보자</a>를 통해 들어온 제보들은 개발자들을 위해 이곳에 정리되어 있습니다. 이러한 제보들은 앞으로 올라올 Firefox 버전과의 호환성 작업 지원이 필요한 부가 기"
-"능을 판별하는데 많은 도움이 되고 있습니다. </p>"
-
-msgid "Reports for your Add-ons"
-msgstr "내 부가 기능의 호환성 제보"
-
-msgid "Enter the GUID of an add-on below to view any reports we've received."
-msgstr "제보된 내역을 보려면 아래에 부가 기능의 GUID를 입력하세요."
-
-msgid "{addon} Compatibility Reports"
-msgstr "{addon}에 대한 호환성 제보"
-
-msgid "{0} success report"
-msgid_plural "{0} success reports"
-msgstr[0] "성공 제보 {0}개"
-
-msgid "{0} problem report"
-msgid_plural "{0} problem reports"
-msgstr[0] "문제 제보 {0}개"
-
-msgid "View all"
-msgstr "모두 보기"
-
-msgid "Filter by Application"
-msgstr "애플리케이션 별로 보기"
-
-msgid "Report Type"
-msgstr "제보 종류"
-
-msgid "Version"
-msgstr "버전"
-
-msgid "Application Version"
-msgstr "애플리케이션 버전"
-
-msgid "Application Build"
-msgstr "애플리케이션 빌드"
-
-msgid "Platform"
-msgstr "플랫폼"
-
-msgid "e10s Enabled"
-msgstr "e10s 사용"
-
-msgid "e10s Compatible"
-msgstr "e10s 호환"
-
-msgid "Submitted"
-msgstr "등록 완료"
-
-msgid "Success"
-msgstr "성공"
-
-msgid "Problem"
-msgstr "문제"
-
-msgid "No reports found."
-msgstr "제보가 없습니다."
 
 msgid "{addon} was created."
 msgstr "{addon}이(가) 제작되었습니다."
@@ -1948,63 +1839,141 @@ msgstr "플러그인"
 msgid "Themes (Static)"
 msgstr "테마(정적)"
 
-#. Review points sources other than add-ons and themes.
-msgid "Other"
-msgstr "기타"
-
-msgid "Exception"
-msgstr "Exception"
-
-msgid "Release"
-msgstr "Release"
-
-msgid "Change"
-msgstr "Change"
-
-msgid "Compatible"
-msgstr "호환됨"
-
-msgid "Incompatible"
-msgstr "호환되지 않음"
-
 msgid "Alerts & Updates"
 msgstr "웹 데이터 위젯"
+
+msgid "Download Firefox extensions that help you stay up-to-date, track tasks, improve efficiency. Find extensions that reload tabs, manage productivity, and more."
+msgstr ""
 
 msgid "Appearance"
 msgstr "외양"
 
+msgid "Download extensions that modify the appearance of websites and the browser Firefox. This category includes extensions for dark themes, tab management, and more."
+msgstr ""
+
 msgid "Bookmarks"
 msgstr "북마크"
+
+msgid "Download extensions that enhance bookmarks by password-protecting them, searching for duplicates, finding broken bookmarks, and more."
+msgstr ""
 
 msgid "Download Management"
 msgstr "다운로드 및 파일 관리"
 
+msgid "Download Firefox extensions that can help download web, music and video content. You can also find extensions to manage downloads, share files, and more."
+msgstr ""
+
 msgid "Feeds, News & Blogging"
 msgstr "RSS 뉴스 및 블로그"
+
+msgid "Download Firefox extensions that remove clutter so you can stay up-to-date on social media, catch up on blogs, RSS feeds, reduce eye strain, and more."
+msgstr ""
 
 msgid "Games & Entertainment"
 msgstr "게임 & 엔터테인먼트"
 
+msgid "Download Firefox extensions to boost your entertainment experience. This category includes extensions that can enhance gaming, control video playback, and more."
+msgstr ""
+
 msgid "Language Support"
 msgstr "언어 지원 및 번역"
+
+msgid "Download Firefox extensions that offer language support like grammar check, look-up words, translate text, provide text-to-speech, and more."
+msgstr ""
 
 msgid "Photos, Music & Videos"
 msgstr "사진 및 동영상"
 
+msgid "Download Firefox extensions that enhance photo, music and video experiences. Extensions in this category modify audio and video, reverse image search, and more."
+msgstr ""
+
 msgid "Privacy & Security"
 msgstr "개인 정보 보안"
+
+msgid "Download Firefox extensions to browse privately and securely. This category includes extensions to block annoying ads, prevent tracking, manage redirects, and more."
+msgstr ""
+
+msgid "Download Firefox extensions for search and look-up. This category includes extensions that highlight and search text, lookup IP addresses/domains, and more."
+msgstr ""
 
 msgid "Shopping"
 msgstr "쇼핑"
 
+msgid "Download Firefox extensions that can enhance your online shopping experience with coupon finders, deal finders, review analyzers, more."
+msgstr ""
+
 msgid "Social & Communication"
 msgstr "소셜 서비스"
+
+msgid "Download Firefox extensions to enhance social media and instant messaging. This category includes improved tab notifications, video downloaders, and more."
+msgstr ""
 
 msgid "Tabs"
 msgstr "탭"
 
+msgid "Download Firefox extension to customize tabs and the new tab page. Discover extensions that can control tabs, change the way you interact with them, and more."
+msgstr ""
+
 msgid "Web Development"
 msgstr "웹 개발 도구"
+
+msgid "Download Firefox extensions that feature web development tools. This category includes extensions for GitHub, user agent switching, cookie management, and more."
+msgstr ""
+
+#. Review points sources other than add-ons and themes.
+msgid "Other"
+msgstr "기타"
+
+msgid "Download Firefox extensions that can be unpredictable and creative, yet useful for those odd tasks."
+msgstr ""
+
+msgid "Device Features & Location"
+msgstr "위치 기반"
+
+msgid "Download extensions to enhance Firefox for Android. Perform quick searches, free up system resources, take notes, and more."
+msgstr ""
+
+msgid "Experimental"
+msgstr "테스트용"
+
+msgid "Download Firefox extensions that are regularly updated and ready for public testing. Your feedback informs developers on changes to make in upcoming versions."
+msgstr ""
+
+msgid "Performance"
+msgstr "성능"
+
+msgid "Download extensions that give Firefox a performance boost. Find extensions that help you be more productive and efficient by blocking annoying ads and more."
+msgstr ""
+
+msgid "Photos & Media"
+msgstr "사진 및 미디어"
+
+msgid "Download Firefox extensions to enhance photos and media. This category includes extensions to reverse search images, capture full page screenshots, and more."
+msgstr ""
+
+msgid "Security & Privacy"
+msgstr "보안 및 개인 정보"
+
+msgid "Download Firefox extensions to surf safely and privately. Discover extensions that can stop sneaky ad trackers in their tracks, easily clear browsing history, and more."
+msgstr ""
+
+msgid "Social Networking"
+msgstr "소셜네트웍"
+
+msgid "Download Firefox extensions to enhance your experience on popular social networking websites such as YouTube, GitHub, Reddit, and more."
+msgstr ""
+
+msgid "Sports & Games"
+msgstr "스포츠 및 게임"
+
+msgid "Download Firefox extensions to give your entertainment experience a boost with live stream enhancers, sports updates, and more."
+msgstr ""
+
+msgid "User Interface"
+msgstr "시용자 인터페이스"
+
+msgid "Download user interface Firefox extensions to alter web pages for easier reading, searching, browsing, and more."
+msgstr ""
 
 msgid "Animals"
 msgstr "동물"
@@ -2036,35 +2005,80 @@ msgstr "스포츠"
 msgid "Abstract"
 msgstr "추상"
 
+msgid "Download Firefox artistic and conceptual themes. This category includes colorful palettes and shapes, fantasy landscapes, playful cats, psychedelic flowers."
+msgstr ""
+
 msgid "Causes"
 msgstr "무늬"
+
+msgid "Download Firefox themes for niche interests and topics. This category includes sports themes, holidays, philanthropic causes, nationalities, and much more."
+msgstr ""
 
 msgid "Fashion"
 msgstr "패션"
 
+msgid "Download Firefox themes that celebrate style of all forms—patterns, florals, textures, models, and more."
+msgstr ""
+
 msgid "Film and TV"
 msgstr "영화 및 드라마"
+
+msgid "Download Firefox themes with movies and television. This category includes anime like Uchiha Madara, movies like The Matrix, shows (Game of Thrones), and more."
+msgstr ""
+
+msgid "Download Firefox themes with the Firefox browser theme. This category includes colorful, diverse depictions of the Firefox logo, including more general fox themes."
+msgstr ""
 
 msgid "Foxkeh"
 msgstr "Foxkeh"
 
+msgid "Download Firefox themes with the Japanese Firefox. This category includes themes that depict the cute Foxkeh mascot in various poses on diverse landscapes."
+msgstr ""
+
 msgid "Holiday"
 msgstr "기념일"
+
+msgid "Download Firefox themes with holidays. This category includes Christmas, Halloween, Thanksgiving, St. Patrick’s Day, Easter, Fourth of July, and more."
+msgstr ""
 
 msgid "Music"
 msgstr "음악"
 
+msgid "Download Firefox themes for musical interests and artists. This category includes popular bands like Nirvana and BTS, instruments, music videos, and much more."
+msgstr ""
+
+msgid "Download Firefox themes with animals and natural landscapes. This category includes flowers, sunsets, foxes, seasons, planets, kittens, birds, and more."
+msgstr ""
+
+msgid "Download Firefox themes that are interesting, creative, and unique."
+msgstr ""
+
 msgid "Scenery"
 msgstr "풍경"
+
+msgid "Download Firefox themes that feature the environment and the natural world. This category includes sunsets, beaches, illustrations, city skylines, and more."
+msgstr ""
 
 msgid "Seasonal"
 msgstr "계절"
 
+msgid "Download Firefox themes for all four seasons—fall, winter, spring, and summer. Autumn leaves, snowy mountain peaks, sunny summer days, and spring flowers."
+msgstr ""
+
 msgid "Solid"
 msgstr "원색"
 
+msgid "Download Firefox themes with solid and gradient colors to personalize your browser. This category includes bold reds, pastels, soft greys, and much more."
+msgstr ""
+
+msgid "Download Firefox themes that feature a variety of sports. This category includes country flags, sports teams, soccer, hockey, and more."
+msgstr ""
+
 msgid "Websites"
 msgstr "웹사이트"
+
+msgid "Download Firefox themes that capture the essence of the web—captivating, unusual, and distinctive."
+msgstr ""
 
 msgid "General"
 msgstr "일반"
@@ -2098,81 +2112,6 @@ msgstr "여행"
 
 msgid "Video"
 msgstr "동영상"
-
-msgid "Device Features & Location"
-msgstr "위치 기반"
-
-msgid "Experimental"
-msgstr "테스트용"
-
-msgid "Feeds, News, & Blogging"
-msgstr "피드, 뉴스 및 블로그"
-
-msgid "Performance"
-msgstr "성능"
-
-msgid "Photos & Media"
-msgstr "사진 및 미디어"
-
-msgid "Security & Privacy"
-msgstr "보안 및 개인 정보"
-
-msgid "Social Networking"
-msgstr "소셜네트웍"
-
-msgid "Sports & Games"
-msgstr "스포츠 및 게임"
-
-msgid "User Interface"
-msgstr "시용자 인터페이스"
-
-msgid "Appearance and Customization"
-msgstr "모양 및 사용자 지정"
-
-msgid "Calendar and Date/Time"
-msgstr "달력과 날짜/시간"
-
-msgid "Chat and IM"
-msgstr "채팅과 메신저"
-
-msgid "Message Composition"
-msgstr "메시지 작성"
-
-msgid "Contacts"
-msgstr "연락처"
-
-msgid "Folders and Filters"
-msgstr "폴더 및 필터"
-
-msgid "Import/Export"
-msgstr "가져오기/내보내기"
-
-msgid "Message and News Reading"
-msgstr "메일 읽기"
-
-msgid "Privacy and Security"
-msgstr "개인 정보 및 보안"
-
-msgid "Downloading and File Management"
-msgstr "다운로드 및 파일 관리"
-
-msgid "Interface Customizations"
-msgstr "맞춤형 디자인"
-
-msgid "Language Support and Translation"
-msgstr "언어 지원 및 번역"
-
-msgid "Photos and Media"
-msgstr "사진 및 동영상"
-
-msgid "RSS, News and Blogging"
-msgstr "RSS 뉴스 및 블로깅"
-
-msgid "Site-specific"
-msgstr "웹 사이트별"
-
-msgid "Web and Developer Tools"
-msgstr "웹 개발 도구"
 
 msgid "All Rights Reserved"
 msgstr "All Rights Reserved"
@@ -2393,6 +2332,18 @@ msgstr "%s의 최근 변경사항"
 msgid "Recent Changes for My Add-ons"
 msgstr "내 부가 기능의 최근 변경사항"
 
+msgid "Legacy extensions are no longer supported in Firefox."
+msgstr ""
+
+msgid "Add-ons for Thunderbird and SeaMonkey are now listed and maintained on addons.thunderbird.net. You can use the same account to update your add-ons on the new site."
+msgstr ""
+
+msgid "We allow and encourage an upgrade but you cannot reverse this process. Once your users have the WebExtension installed, they will not be able to install a legacy add-on."
+msgstr "우리는 업그레이드를 허용하고 장려하지만, 이 절차를 거꾸로 할 수는 없습니다. 당신의 사용자들이 WebExtension을 설치하였다면, 그들은 레거시 부가 기능을 설치할 수 없을 것입니다."
+
+msgid "[{field}] The text in the \"{field}\" field has been flagged as spam."
+msgstr ""
+
 msgid "Must have at least one owner."
 msgstr "적어도 한명의 소유자는 있어야 합니다."
 
@@ -2432,6 +2383,10 @@ msgstr "부가 기능의 개인 정보 보호 정책을 기입해 주세요:"
 msgid "Unsupported file type, please upload an archive file {extensions}."
 msgstr "지원하지 않는 파일 형식입니다. {extensions} 압축 파일을 업로드 해 주십시오."
 
+#, fuzzy
+msgid "Invalid or broken archive."
+msgstr "잘못된 압축 파일입니다."
+
 msgid "View current"
 msgstr "현재 보기"
 
@@ -2466,14 +2421,8 @@ msgstr "소스 파일을 업로드 하지 않았습니다."
 msgid "Source file uploaded but you indicated no source was needed."
 msgstr ""
 
-msgid "Application"
-msgstr "애플리케이션"
-
-msgid "Select an application first"
-msgstr "먼저 지원할 애플리케이션 선택"
-
-msgid "There cannot be more than 3 required add-ons."
-msgstr "설치가 필요한 부가 기능은 3개 이상 지정할 수 없습니다."
+msgid "Ensure name and summary combined are at most {limit_value} characters (they have {show_value})."
+msgstr ""
 
 msgid ""
 "On this site. <span class=\"helptext\">Your submission will be listed on this site and the Firefox Add-ons Manager for millions of users, after it passes code review. Automatic updates are handled "
@@ -2487,44 +2436,11 @@ msgstr ""
 msgid "Categories cannot be changed while your add-on is featured."
 msgstr "추천 부가 기능으로 선정되어 있는 동안은 분류를 변경할 수 없습니다."
 
-msgid "Add-ons for Thunderbird and SeaMonkey are now listed and maintained on addons.thunderbird.net. You can use the same account to update your add-ons on the new site."
-msgstr ""
-
-msgid "Legacy extensions are no longer supported in Firefox."
-msgstr ""
-
-msgid "Starting with Firefox 53, new add-ons on this site can only be WebExtensions."
-msgstr ""
-
-msgid "Legacy add-ons are not compatible with Firefox 57 or higher. Use a maxVersion of 56.* or lower."
-msgstr ""
-
-msgid "Legacy language packs for Firefox are no longer supported. A WebExtensions install manifest is required. See {mdn_link} for more details."
-msgstr ""
-
-msgid "We allow and encourage an upgrade but you cannot reverse this process. Once your users have the WebExtension installed, they will not be able to install a legacy add-on."
-msgstr "우리는 업그레이드를 허용하고 장려하지만, 이 절차를 거꾸로 할 수는 없습니다. 당신의 사용자들이 WebExtension을 설치하였다면, 그들은 레거시 부가 기능을 설치할 수 없을 것입니다."
-
-msgid "You cannot update a WebExtensions add-on with a legacy add-on. Your users would not be able to use your new version because Firefox does not support this type of update."
-msgstr "레거시 부가 기능과 함께 WebExtensions를 업데이트할 수는 없습니다. 파이어폭스가 이런 종류의 업데이트를 지원하지 않기 때문에 사용자들은 당신의 새로운 버전을 사용할 수 없습니다."
-
 msgid "Your developer API key was found in the submitted file. To protect your account, the key will be revoked."
 msgstr ""
 
 msgid "The developer API key of a coauthor was found in the submitted file. To protect your add-on, the key will be revoked."
 msgstr ""
-
-#, python-format
-msgid "%s responded with %s (%s)."
-msgstr "%s이(가) %s (%s)에 응답했습니다."
-
-#, python-format
-msgid "Connection to \"%s\" timed out."
-msgstr "\"%s\"에 대한 연결 시간이 초과됐습니다."
-
-#, python-format
-msgid "Could not contact host at \"%s\"."
-msgstr "\"%s\"에 호스트 접속을 할 수 없습니다."
 
 msgid "Mozilla Security Notice: Your AMO API credentials have been revoked"
 msgstr ""
@@ -2551,12 +2467,6 @@ msgstr "사용자 모음집"
 msgid "User Reviews"
 msgstr "사용자 검토"
 
-msgid "Changes successfully saved."
-msgstr "변경 내역이 성공적으로 저장되었습니다."
-
-msgid "Please check the form for errors."
-msgstr "오류 유형에 체크해 주세요."
-
 msgid "Add-on cannot be deleted. Disable this add-on instead."
 msgstr "부가 기능을 삭제할 수 없습니다. 사용 정지 상태로 만드세요."
 
@@ -2581,11 +2491,17 @@ msgstr ""
 msgid "An author has been removed from your add-on"
 msgstr ""
 
+msgid "Changes successfully saved."
+msgstr "변경 내역이 성공적으로 저장되었습니다."
+
 msgid "Validate Add-on"
 msgstr "부가 기능 검사"
 
-msgid "Check Add-on Compatibility"
-msgstr "부가 기능 호환성 검사"
+msgid "Icons must be either PNG or JPG."
+msgstr "아이콘은 반드시 PNG나 JPG 형식이어야 합니다."
+
+msgid "Icons cannot be animated."
+msgstr "움직이는 아이콘은 사용할 수 없습니다."
 
 #, python-format
 msgid "Images cannot be larger than %dKB."
@@ -2594,6 +2510,21 @@ msgstr "이미지는 %dKB보다 작아야 합니다."
 #. L10n: {0} is an image width (in pixels), {1} is a height.
 msgid "Image must be exactly {0} pixels wide and {1} pixels tall."
 msgstr "이미지 크기는 가로 {0} 픽셀 세로 {1} 픽셀로 정확히 맞춰야 합니다."
+
+#, fuzzy
+msgid "Image must be at least {0} pixels wide and {1} pixels tall."
+msgstr "이미지 크기는 가로 {0} 픽셀 세로 {1} 픽셀로 정확히 맞춰야 합니다."
+
+#, fuzzy
+msgid "Image dimensions must be in the ratio 4:3."
+msgstr "이미지는 PNG나 JPG 형식이어야 합니다."
+
+#, fuzzy
+msgid "Icon must be at least {0} pixels wide and tall."
+msgstr "이미지 크기는 가로 {0} 픽셀 세로 {1} 픽셀로 정확히 맞춰야 합니다."
+
+msgid "Icon must be square (same width and height)."
+msgstr ""
 
 msgid "There was an error uploading your preview."
 msgstr "미리보기 업로드 도중 오류가 있었습니다."
@@ -2612,6 +2543,46 @@ msgstr "%s 버전이 다시 활성화되었습니다."
 
 msgid "This upload has failed validation, and may lack complete validation results. Please take due care when reviewing it."
 msgstr "업로드한 파일의 검사 작업에 실패했으므로 완전한 검사 결과가 누락되었을 수 있습니다. 검토시 이점에 유의해 주세요."
+
+msgid "Header area background"
+msgstr ""
+
+msgid "The color of the header area background, displayed in the part of the header not covered or visible through the header image. Manifest field:  accentcolor."
+msgstr ""
+
+msgid "Header area text and icons"
+msgstr ""
+
+msgid "The color of the text and icons in the header area, except the active tab. Manifest field:  textcolor."
+msgstr ""
+
+msgid "Toolbar area background"
+msgstr ""
+
+msgid "The background color for the navigation bar, the bookmarks bar, and the selected tab.  Manifest field:  toolbar."
+msgstr ""
+
+msgid "Toolbar area text and icons"
+msgstr ""
+
+#, fuzzy
+msgid "The color of the text and icons in the toolbar and the active tab. Manifest field:  toolbar_text."
+msgstr "탭 부분의 글자색입니다."
+
+msgid "Toolbar field area background"
+msgstr ""
+
+msgid "The background color for fields in the toolbar, such as the URL bar. Manifest field:  toolbar_field."
+msgstr ""
+
+msgid "Toolbar field area text"
+msgstr ""
+
+msgid "The color of text in fields in the toolbar, such as the URL bar. Manifest field:  toolbar_field_text."
+msgstr ""
+
+msgid "Please check the form for errors."
+msgstr "오류 유형에 체크해 주세요."
 
 msgid "Review requested."
 msgstr "검토가 요청되었습니다."
@@ -2679,14 +2650,12 @@ msgstr "확장 기능 개발"
 msgid "Lightweight Themes"
 msgstr "가벼운 테마"
 
-msgid "Add-on Policies"
-msgstr "부가 기능 정책"
+#, fuzzy
+msgid "Developer Policies"
+msgstr "개발자 뉴스"
 
 msgid "Add-on Validator"
 msgstr "부가 기능 검사기"
-
-msgid "Add-on Compatibility Checker"
-msgstr "부가 기능 호환성 검사기"
 
 msgid "Development Add-ons"
 msgstr "부가 기능 개발 도구"
@@ -2712,13 +2681,6 @@ msgstr "검색"
 msgid "Use the field below to upload your add-on package."
 msgstr "부가 기능 패키지를 업로드 하려면 아래 항목을 입력해 주세요."
 
-#, python-format
-msgid "Note that this tool only works with legacy add-ons. WebExtension APIs are thoroughly <a href=\"%(webext_doc_url)s\">documented here</a>."
-msgstr ""
-
-msgid "After upload, a series of automated validation tests will run to check compatibility with the following application version:"
-msgstr "업로드 후엔 여러 자동 검사기가 다음 애플리케이션 버전들과의 호환성을 점검하게 됩니다:"
-
 msgid "After upload, a series of automated validation tests will be run on your file."
 msgstr "업로드 후엔 여러 자동 검사기가 파일을 실행해 볼 것입니다."
 
@@ -2734,9 +2696,6 @@ msgstr "검사 결과"
 
 msgid "Validated at:"
 msgstr "검사일:"
-
-msgid "Tested for compatibility against:"
-msgstr "호환성 검사 완료:"
 
 msgid "Recent Activity for My Add-ons"
 msgstr "내 부가 기능의 최근 활동 내역"
@@ -2775,7 +2734,8 @@ msgstr ""
 "<a href=\"#\" class=\"button compat-update\" data-updateurl=\"%(update_url)s\">호환성 업데이트</a> <a href=\"%(version_url)s\" class=\"button\">새 버전 업로드</a> or <a href=\"#\" class=\"close\">무"
 "시</a>"
 
-msgid "View and update application compatibility ranges."
+#, fuzzy
+msgid "View and update application compatibility ranges"
 msgstr "호환 가능 범위 내의 애플리케이션을 보고 업데이트를 하세요."
 
 msgid "Compatibility"
@@ -2786,6 +2746,9 @@ msgstr "업데이트 호환성"
 
 msgid "Adjusting application information here will allow users to install your add-on even if the install manifest in the package indicates that the add-on is incompatible."
 msgstr "이곳의 애플리케이션 정보를 수정하면 패키지 내의 앱 정보 설정 파일이 비호환으로 인식하고 있던 부가 기능도 사용자가 설치할 수 있게 됩니다."
+
+msgid "Application"
+msgstr "애플리케이션"
 
 msgid "Supported Versions"
 msgstr "지원 버전"
@@ -2811,8 +2774,8 @@ msgid "<b>{0}</b> theme"
 msgid_plural "<b>{0}</b> themes"
 msgstr[0] "<b>{0}</b> 테마"
 
-msgid "Edit Information"
-msgstr "정보 수정"
+msgid "Edit Product Page"
+msgstr ""
 
 msgid "None"
 msgstr "없음"
@@ -2844,12 +2807,67 @@ msgstr ""
 "<p>부가 기능 제작자엔 3가지 종류가 있습니다:</p> <ul> <li><b>소유자:</b> 다른 제작자의 추가와 삭제 및 부가 기능 전시에 사용되는 모든 항목의 관리 권한 보유</li> <li><b>개발자:</b> 다른 제작자의 추가 "
 "기능 및 결제 관련 권한을 제외한 권한 보유</li> <li><b>참관인:</b> 부가 기능의 설정 및 통계를 조회할 수 있지만 변경 불가</li> </ul>"
 
-msgid "Basic Information"
-msgstr "기본 정보"
+#, fuzzy
+msgid "Additional Details"
+msgstr "부가 기능 세부 설명"
+
+#, fuzzy
+msgid "Additional Details for {0}"
+msgstr "{0} 부가 기능 세부 설명"
+
+msgid "Tags help users find your add-on and should be short descriptors such as tabs, toolbar, or twitter. You may have a maximum of {0} tags."
+msgstr ""
+
+msgid "Comma-separated, minimum of {0} character."
+msgid_plural "Comma-separated, minimum of {0} characters."
+msgstr[0] "콤마로 구분하며 최소 {0} 글자 이상 입력해야 합니다."
+
+msgid "Example: dark, cinema, noir. Limit 20."
+msgstr "예: dark, cinema, noir. 단어는 20자 이내로 제한됩니다."
+
+msgid "Reserved tag:"
+msgid_plural "Reserved tags:"
+msgstr[0] "금지 태그:"
+
+msgid "Contributions URL"
+msgstr "공헌 URL"
+
+msgid "If you would like to request monetary contributions from your users, set this to a page where they can do so."
+msgstr ""
+
+msgid "Default Locale"
+msgstr "기본 언어"
+
+msgid "Information about your add-on is displayed in this locale unless you override it with a locale-specific translation. It is only relevant for listed add-ons."
+msgstr ""
+
+msgid "Homepage"
+msgstr "홈페이지"
+
+msgid ""
+"If your add-on has another homepage, enter its address here. If your website is localized into other languages multiple translations of this field can be added. It is only relevant for listed add-"
+"ons."
+msgstr ""
+
+msgid "Describe Add-on"
+msgstr "부가 기능 설명"
 
 #. {0} is the addon name
-msgid "Basic Information for {0}"
-msgstr "{0}의 기본 정보"
+#, fuzzy
+msgid "Describe {0}"
+msgstr "부가 기능 설명"
+
+#, fuzzy
+msgid "Name and Summary"
+msgstr "요약 정보"
+
+msgid ""
+"The summary should explain what your add-on does, clearly and concisely. Both the name and summary will appear on your product page and search results. They have a combined maximum length of 70 "
+"characters and a minimum length of 2 characters for each."
+msgstr ""
+
+msgid "Summary"
+msgstr "요약 정보"
 
 msgid "Add-on URL"
 msgstr "부가 기능 URL"
@@ -2860,8 +2878,9 @@ msgstr "부가 기능이 갖게될 짧고 고유한 URL 주소로 선택해 주�
 msgid "View Listing"
 msgstr "목록 보기"
 
-msgid "Summary"
-msgstr "요약 정보"
+#, fuzzy
+msgid "View Product Page"
+msgstr "프로필 보기"
 
 msgid "This summary should clearly explain what your add-on does. It will be shown in listings and searches, and it will be used by reviewers to test your add-on."
 msgstr ""
@@ -2903,59 +2922,6 @@ msgstr "이 애플리케이션의 추천 부가 기능이 된 동안은 분류�
 msgid "Categories cannot be changed while your add-on is featured. Please email <a href=\"mailto:%(email)s\">%(email)s</a> if there is a reason you need to modify your categories."
 msgstr "이 애플리케이션의 추천 부가 기능이 된 동안은 분류를 변경할 수 없습니다. 굳이 분류를 조정해야 할 이유가 있으시다면 <a href=\"mailto:%(email)s\">%(email)s</a> 주소로 메일을 보내주세요."
 
-msgid "Tags help users find your add-on and should be short descriptors such as tabs, toolbar, or twitter. You may have a maximum of {0} tags."
-msgstr ""
-
-msgid "Comma-separated, minimum of {0} character."
-msgid_plural "Comma-separated, minimum of {0} characters."
-msgstr[0] "콤마로 구분하며 최소 {0} 글자 이상 입력해야 합니다."
-
-msgid "Example: dark, cinema, noir. Limit 20."
-msgstr "예: dark, cinema, noir. 단어는 20자 이내로 제한됩니다."
-
-msgid "Reserved tag:"
-msgid_plural "Reserved tags:"
-msgstr[0] "금지 태그:"
-
-msgid "Contributions URL"
-msgstr "공헌 URL"
-
-msgid "If you would like to request monetary contributions from your users, set this to a page where they can do so."
-msgstr ""
-
-msgid "Add-on Details"
-msgstr "부가 기능 세부 설명"
-
-msgid "Add-on Details for {0}"
-msgstr "{0} 부가 기능 세부 설명"
-
-msgid "A longer explanation of features, functionality, and other relevant information. This field is only displayed on the add-on's details page. It is only relevant for listed add-ons."
-msgstr ""
-
-msgid "Default Locale"
-msgstr "기본 언어"
-
-msgid "Information about your add-on is displayed in this locale unless you override it with a locale-specific translation. It is only relevant for listed add-ons."
-msgstr ""
-
-msgid "Homepage"
-msgstr "홈페이지"
-
-msgid ""
-"If your add-on has another homepage, enter its address here. If your website is localized into other languages multiple translations of this field can be added. It is only relevant for listed add-"
-"ons."
-msgstr ""
-
-msgid "Images"
-msgstr "이미지"
-
-msgid "Support Information"
-msgstr "기술 지원 정보"
-
-#. {0} is an addon name
-msgid "Support Information for {0}"
-msgstr "{0}의 기술 지원 정보"
-
 msgid "Email"
 msgstr "이메일"
 
@@ -2972,6 +2938,9 @@ msgid ""
 "listed add-ons."
 msgstr ""
 
+msgid "Images"
+msgstr "이미지"
+
 msgid "Technical Details"
 msgstr "세부 기술 정보"
 
@@ -2986,21 +2955,6 @@ msgid ""
 "Any information end users may want to know that isn't necessarily applicable to the add-on summary or description. Common uses include listing known major bugs, information on how to report bugs, "
 "anticipated release date of a new version, etc. It is only relevant for listed add-ons."
 msgstr ""
-
-msgid "Required Add-ons"
-msgstr "설치되어 있어야 하는 부가 기능"
-
-msgid "Limit 3"
-msgstr "3개로 제한"
-
-msgid "Add-on Flags"
-msgstr "부가 기능 상징"
-
-msgid "These flags are used to classify add-ons. It is only relevant for listed add-ons."
-msgstr ""
-
-msgid "This add-on requires external software."
-msgstr "이 부가 기능은 외부 소프트웨어를 필요로 합니다."
 
 msgid "View Source?"
 msgstr "소스를 볼까요?"
@@ -3026,18 +2980,6 @@ msgstr "이 부가 기능의 통계를 공개적으로 볼 수 있게 합니다.
 msgid "No, this add-on's stats are not publicly viewable."
 msgstr "아니오, 이 부가 기능의 통계를 공개적으로 볼 수 없게 합니다."
 
-msgid "Upgrade SDK?"
-msgstr "SDK를 업그레이드 하시겠습니까?"
-
-msgid "If selected, we will try to automatically upgrade your add-on when a new version of the SDK is released. It is only relevant for listed add-ons."
-msgstr ""
-
-msgid "This add-on will be automatically upgraded to new versions of the Add-on SDK."
-msgstr "이 부가 기능은 최신 부가 기능 SDK가 올라오면 자동으로 업그레이드 됩니다."
-
-msgid "No, this add-on will be upgraded manually."
-msgstr "아니오, 이 부가 기능은 수동으로 업그레이드 하겠습니다."
-
 msgid "Universally unique identifier"
 msgstr "일반 고유 식별자"
 
@@ -3054,12 +2996,6 @@ msgid ""
 "The whiteboard is the place to provide information relevant to your addon, whatever the version, to the reviewers. Use it to provide ways to test the addon, and any additional information that may "
 "help. This whiteboard is also editable by reviewers."
 msgstr ""
-
-msgid "Remove this dependent add-on"
-msgstr "이 의존 부가 기능 삭제"
-
-msgid "Enter the name of an add-on"
-msgstr "부가 기능 이름 입력"
 
 msgid "Add-on Media for {0}"
 msgstr "{0}의 부가 기능 미디어"
@@ -3089,10 +3025,25 @@ msgstr "64x64px"
 msgid "Used in add-on detail pages."
 msgstr "부가 기능 상세 정보 페이지에 쓰입니다."
 
+#. The size of the icon
+msgid "128x128px"
+msgstr ""
+
+#, fuzzy
+msgid "Will be the standard in future add-on detail pages."
+msgstr "부가 기능 상세 정보 페이지에 쓰입니다."
+
 msgid "Upload a Custom Icon..."
 msgstr "사용자 정의 아이콘 업로드..."
 
-msgid "PNG and JPG supported. Icons resized to 64x64 pixels if larger."
+msgid "PNG and JPG supported."
+msgstr ""
+
+msgid "Icons must be square and a minimum size of 128x128 pixels."
+msgstr ""
+
+#, fuzzy
+msgid "Icons will be resized to 128x128 pixels if larger."
 msgstr "PNG와 JPG 형식을 지원합니다. 64x64 픽셀보다 큰 아이콘은 크기가 재조정 됩니다."
 
 msgid "Screenshots"
@@ -3107,9 +3058,13 @@ msgstr "스크린샷에 설명을 입력해 주세요:"
 msgid "Add a Screenshot..."
 msgstr "스크린샷 추가...."
 
-msgid ""
-"PNG and JPG supported. The maximum and recommended size for screenshots is 1280x800 pixels. 640x400 pixels is a good alternative if you only have smaller images. Having screenshots in your listing "
-"page greatly increases its chances of being installed and being featured in the homepage."
+msgid "PNG and JPG supported, PNG recommended. The maximum and recommended size for screenshots is 2400x1800 pixels."
+msgstr ""
+
+msgid "Minimum size is 1000x750, and a ratio of 4:3 is required."
+msgstr ""
+
+msgid "Having screenshots in your product page greatly increases its chances of being installed and being featured in the homepage."
 msgstr ""
 
 msgid "Continue"
@@ -3147,9 +3102,6 @@ msgstr "다른 라이선스를 선택하세요."
 #, fuzzy
 msgid "More information on Creative Commons licenses"
 msgstr "추가 정보 필요"
-
-msgid "Tests"
-msgstr "테스트"
 
 msgid "General Tests"
 msgstr "일반 테스트"
@@ -3203,7 +3155,8 @@ msgstr "부가 기능을 삭제하려는 이유를 설명해 주세요:"
 msgid "Actions"
 msgstr "활동"
 
-msgid "Resume the submission process for this add-on."
+#, fuzzy
+msgid "Resume the submission process for this add-on"
 msgstr "부가 기능 등록 과정을 계속 진행합니다."
 
 msgid "Resume"
@@ -3215,16 +3168,19 @@ msgstr "부가 기능을 삭제합니다."
 msgid "Delete"
 msgstr "삭제"
 
-msgid "Edit information about this add-on."
-msgstr "이 부가 기능에 대한 정보를 수정합니다."
+#, fuzzy
+msgid "Edit details on this add-on's product page"
+msgstr "이 테마의 목록에 대한 상세 편집"
 
-msgid "Upload a new version of this add-on."
+#, fuzzy
+msgid "Upload a new version of this add-on"
 msgstr "이 부가 기능의 새 버전을 업로드 합니다."
 
 msgid "New Version"
 msgstr "새 버전"
 
-msgid "Daily statistics on downloads and users."
+#, fuzzy
+msgid "Daily statistics on downloads and users"
 msgstr "다운로드 횟수 및 사용자 수에 대한 일일 통계입니다."
 
 msgid "Statistics"
@@ -3233,31 +3189,29 @@ msgstr "통계"
 msgid "Manage Status & Versions"
 msgstr "상태 및 버전 관리"
 
-msgid "View Add-on Listing"
-msgstr "부가 기능 나열 상태 보기"
-
 msgid "View Recent Changes"
 msgstr "최근 변경 사항 보기"
 
-msgid "Edit details about this theme's listing."
+#, fuzzy
+msgid "Edit details on this theme's product page"
 msgstr "이 테마의 목록에 대한 상세 편집"
 
-msgid "Edit Listing"
-msgstr "목록 표시 내역 편집하기"
-
-msgid "View the popularity of this theme over time."
+#, fuzzy
+msgid "View the popularity of this theme over time"
 msgstr "이 테마의 전체 시간에 대비 인기도를 봅니다."
 
 msgid "View Statistics"
 msgstr "통계 보기"
 
-msgid "Change the owner of this theme."
+#, fuzzy
+msgid "Change the owner of this theme"
 msgstr "이 테마의 소유자를 변경합니다."
 
 msgid "Transfer Ownership"
 msgstr "소유권 이전"
 
-msgid "Delete this theme."
+#, fuzzy
+msgid "Delete this theme"
 msgstr "이 테마 삭제하기."
 
 msgid "This add-on is missing some required information before it can be submitted for publication."
@@ -3284,10 +3238,17 @@ msgstr[0] "현재 사용자 <strong>{0}</strong>명"
 msgid "Submit a New Version"
 msgstr "새 버전 올리기"
 
-msgid "Describe Add-on"
-msgstr "부가 기능 설명"
+#, fuzzy
+msgid "Name and Summary:"
+msgstr "요약:"
 
-msgid "Name on listing on this site. May be different to the name inside the add-on, which is shown inside Firefox"
+msgid "required"
+msgstr "필수 입력"
+
+#, python-format
+msgid ""
+"Warning: you have name/summary values in other locales that will be automatically cropped to fit under the limit of %(max_length)s characters.  To edit these go to Edit Product Page after the "
+"submission process is complete."
 msgstr ""
 
 msgid "Add-on URL:"
@@ -3296,11 +3257,15 @@ msgstr "부가 기능 URL:"
 msgid "Please use only letters, numbers, underscores, and dashes in your URL."
 msgstr "URL엔 문자, 숫자, 밑줄과 대시문자만 사용하세요."
 
+msgid "Name on listing on this site. May be different to the name inside the add-on, which is shown inside Firefox"
+msgstr ""
+
 msgid "Summary:"
 msgstr "요약:"
 
-msgid "required"
-msgstr "필수 입력"
+#, fuzzy
+msgid "Description:"
+msgstr "설명"
 
 msgid "This add-on is experimental"
 msgstr "이 부가 기능은 테스트용입니다"
@@ -3344,11 +3309,11 @@ msgstr ""
 msgid "These notes will only be visible to you and our reviewers."
 msgstr "이 노트는 귀하와 저희 검토자들에게만 보여집니다."
 
-msgid "Cancel and Disable Version"
-msgstr "버전을 취소하고 비활성화"
-
 msgid "Submit Version"
 msgstr "버전 제출"
+
+msgid "Cancel and Disable Version"
+msgstr "버전을 취소하고 비활성화"
 
 msgid "Describe Version"
 msgstr "버전 설명"
@@ -3496,6 +3461,9 @@ msgstr "부가 기능 업로드"
 msgid "Where to Host Version"
 msgstr "대상 버전"
 
+msgid "Change"
+msgstr "Change"
+
 msgid "Upload Version"
 msgstr "버전 업로드"
 
@@ -3525,6 +3493,9 @@ msgstr "테마 생성"
 msgid "Theme generator"
 msgstr "테마 생성기"
 
+msgid "Warning: the following manifest properties that your most recent version upload used in it's manifest are unsupported in this wizard and will be ignored:"
+msgstr ""
+
 msgid "Theme name"
 msgstr "테마 이름"
 
@@ -3552,57 +3523,20 @@ msgstr "다른 상단 이미지 선택"
 msgid "Select colors for your theme"
 msgstr "테마에 사용할 색을 설정하세요."
 
-msgid "Header area background"
-msgstr ""
-
-msgid "The color of the header area background, displayed in the part of the header not covered or visible through the header image. Manifest field:  accentcolor."
-msgstr ""
-
-msgid "Header area text and icons"
-msgstr ""
-
-msgid "The color of the text and icons in the header area, except the active tab. Manifest field:  textcolor."
-msgstr ""
-
-msgid "Toolbar area background"
-msgstr ""
-
-msgid "The background color for the navigation bar, the bookmarks bar, and the selected tab.  Manifest field:  toolbar."
-msgstr ""
-
-msgid "Toolbar area text and icons"
-msgstr ""
-
-#, fuzzy
-msgid "The color of the text and icons in the toolbar and the active tab. Manifest field:  toolbar_text."
-msgstr "탭 부분의 글자색입니다."
-
-msgid "Toolbar field area background"
-msgstr ""
-
-msgid "The background color for fields in the toolbar, such as the URL bar. Manifest field:  toolbar_field."
-msgstr ""
-
-msgid "Toolbar field area text"
-msgstr ""
-
-msgid "The color of text in fields in the toolbar, such as the URL bar. Manifest field:  toolbar_field_text."
-msgstr ""
-
 msgid "optional"
 msgstr "선택 사항"
 
 msgid "Browser preview"
 msgstr "미리보기 보기"
 
-msgid "Back"
-msgstr ""
-
 msgid "Uploading Theme"
 msgstr "테마 업로드"
 
 msgid "Finish Theme"
 msgstr "테마 완료"
+
+msgid "Back"
+msgstr ""
 
 msgid "API Credentials"
 msgstr ""
@@ -3661,27 +3595,22 @@ msgid "Created:"
 msgstr "제작일:"
 
 #. {0} is a date. dennis-ignore: E201,E202,W202
-msgid "Add-on Multi Process Status:"
-msgstr "부가 기능 멀티 프로세스 상태:"
-
-msgid "Your add-on compatibility with Multi Process Firefox (e10s)."
-msgstr ""
-
-msgid "Listed on this site after passing code review. Automatic updates are handled by this site."
+msgid "Listed on this site after passing code review. Automatic updates are handled by this site"
 msgstr ""
 
 #, fuzzy
 msgid "Listed Version:"
 msgstr "최신 버전:"
 
-msgid "This is the version of your add-on that will be installed if someone clicks the Install button on addons.mozilla.org."
+msgid "This is the version of your add-on that will be installed if someone clicks the Install button on addons.mozilla.org"
 msgstr ""
 
 #, fuzzy
 msgid "Next Listed Version:"
 msgstr "다음 버전:"
 
-msgid "This is the newest uploaded version, however it isn’t live on the site yet."
+#, fuzzy
+msgid "This is the newest uploaded version, however it isn’t live on the site yet"
 msgstr "이 버전이 최신이지만 아직 사이트 상에 올라가지는 않았습니다."
 
 msgid "Queues are not reviewed strictly in order"
@@ -3700,7 +3629,8 @@ msgstr ""
 msgid "Latest Version:"
 msgstr "최신 버전:"
 
-msgid "This is the newest uploaded unlisted version."
+#, fuzzy
+msgid "This is the newest uploaded unlisted version"
 msgstr "이 버전은 아직 사이트 상에 올라가지 않은 최신 버전입니다."
 
 msgid "Upload New Version"
@@ -3719,15 +3649,6 @@ msgstr "목록에 없는 검토 페이지"
 
 msgid "View Statistics Dashboard"
 msgstr "통계 대시보드 보기"
-
-msgid "Compatibility Reports"
-msgstr "호환성 문제 신고"
-
-msgid "{0} failure reports"
-msgstr "실패 신고 {0}건"
-
-msgid "{0} success reports"
-msgstr "성공 신고 {0}건"
 
 msgid "Developer News"
 msgstr "개발자 뉴스"
@@ -3814,9 +3735,6 @@ msgstr "연락처"
 msgid "Support"
 msgstr "도움말"
 
-msgid "Policies"
-msgstr "정책"
-
 msgid "Report Bug"
 msgstr "오류 보고"
 
@@ -3825,9 +3743,6 @@ msgstr "사이트 상태"
 
 msgid "Web-Ext: build & test extensions"
 msgstr ""
-
-msgid "Compatibility Checker"
-msgstr "호환성 검사기"
 
 msgid "Promote"
 msgstr "승격"
@@ -3882,27 +3797,19 @@ msgstr "부가 기능 관리하기"
 msgid "Sign In to Edit and Update Your Add-on"
 msgstr ""
 
-msgid "Resources for a successful launch"
+msgid "Write one code base for many browsers"
 msgstr ""
 
-#, python-format
 msgid ""
-"You've built your extension and are ready to publish it. What comes next? Check out our tips for creating an appealing listing page, getting your extension featured on %(amo_link_open)saddons."
-"mozilla.org%(amo_link_close)s, finding answers to development questions, and staying up-to-date with news and events relevant to extension developers."
+"With the WebExtensions API, it’s easy to create extensions that will run on Firefox, Chrome, Opera, and Edge with only a few small changes. Learn more about the differences in extension development "
+"between the four major browsers and how you can make your extension cross-browser compatible."
 msgstr ""
 
-#, fuzzy
-msgid "View Resources for Publishers"
-msgstr "사용자 통계 보기"
+msgid "View Best Practices for Cross-Browser Development"
+msgstr ""
 
 msgid "Welcome Back"
 msgstr "환영합니다"
-
-msgid "Help users discover your extension by creating an appealing listing."
-msgstr ""
-
-msgid "Learn How"
-msgstr "방법 알아보기"
 
 #, python-format
 msgid "Want your extension to be featured on %(amo_link_open)saddons.mozilla.org%(amo_link_close)s? Our featured extensions policies will tell you what you need to know."
@@ -3910,6 +3817,15 @@ msgstr ""
 
 msgid "Learn More"
 msgstr "더 알아보기"
+
+msgid "You can help users gain confidence and trust in your extension by following our best practices for onboarding users."
+msgstr ""
+
+msgid "See Best Practices"
+msgstr ""
+
+msgid "Listed on this site after passing code review. Automatic updates are handled by this site."
+msgstr ""
 
 #. {0} is a date. dennis-ignore: E201,E202,W202
 #, fuzzy
@@ -3970,6 +3886,9 @@ msgid ""
 "Firefox supports WebExtension APIs, which in most cases are compatible with the extension APIs supported by Chrome, Opera and Edge, so your extensions will run in Firefox with just a few changes."
 msgstr ""
 
+msgid "Learn How"
+msgstr "방법 알아보기"
+
 #, fuzzy
 msgid "Publish Your Add-on"
 msgstr "부가 기능 관리하기"
@@ -4006,11 +3925,22 @@ msgstr "목록 보기"
 msgid "Temporarily install your extension in Firefox for live testing and debugging."
 msgstr ""
 
-msgid "Transfer ownership"
-msgstr "소유권 이전"
+#, fuzzy
+msgid "Lightweight Theme editing has been disabled."
+msgstr "가벼운 테마 검토 로그"
+
+msgid "Create a New Theme"
+msgstr "새로운 테마 만들기"
+
+#, python-format
+msgid "Background themes let you easily personalize the look of your Firefox. Submit your own design below, or <a href=\"%(submit_url)s\">learn how to create one</a>!"
+msgstr "배경 테마는 Firefox 외형을 쉽게 개인화해 줍니다. 직접 만든 디자인을 올려주세요. 잘 모르겠다면 <a href=\"%(submit_url)s\">제작 방법을 익혀보세요</a>!"
 
 msgid "Theme Details"
 msgstr "테마 상세 정보"
+
+msgid "Give your Theme a name."
+msgstr "테마 이름 짓기"
 
 msgid "Supply a pretty URL for your detail page."
 msgstr "상세 정보 페이지에 쓸 보기 좋은 URL로 제공해 주세요."
@@ -4022,39 +3952,15 @@ msgstr "테마를 가장 잘 설명하고 있는 분류를 선택하세요."
 msgid "Add some tags to describe your Theme."
 msgstr "테마를 설명할 수 있는 태그를 추가하세요."
 
-msgid "A short explanation of your theme's basic functionality that is displayed in search and browse listings, as well as at the top of your theme's details page."
+msgid "Describe your Theme."
+msgstr "테마에 대해 설명해 주세요."
+
+#, fuzzy
+msgid "A short explanation of your theme's basic functionality that is displayed in search and browse listings, as well as at the top of your theme's details page"
 msgstr "테마의 기본적인 기능에 대해 짧은 설명을 적어주세요. 검색 또는 테마 목록, 테마 세부 정보 페이지 상단에 노출됩니다."
 
 msgid "Theme License"
 msgstr "테마 라이선스"
-
-# 88%
-msgid "Can others share your Theme, as long as you're given credit?"
-msgstr "인증받은 사람에 한해 테마를 공유하게 할까요?"
-
-msgid "The licensor permits others to copy, distribute, display, and perform the work, including for commercial purposes."
-msgstr "라이선스 보유자가 다른 사람이 복사, 배포, 전시, 상업적 용도로 작품을 제작하는 것을 허용합니다."
-
-msgid "The licensor permits others to copy, distribute, display, and perform the work for non-commercial purposes only."
-msgstr "라이선스 보유자가 다른 사람의 복사, 배포, 전시, 비 상업적 용도일때에 한해 작품을 제작하는 것을 허용합니다."
-
-# 85%
-msgid "Can others make commercial use of your Theme?"
-msgstr "다른 사람이 당신의 테마를 상업적으로 사용할 수 있도록 허용할까요?"
-
-# 86%
-msgid "Can others create derivative works from your Theme?"
-msgstr "다른 사람이 당신의 테마를 사용해서 작품을 만들 수 있도록 허용할까요?"
-
-msgid "The licensor permits others to copy, distribute, display and perform the work, as well as make derivative works based on it."
-msgstr "라이선스 보유자가 다른 사람이 복사, 배포, 전시, 페르소나를 바탕으로 한 파생 작품을 제작하는 것 까지도 허용합니다."
-
-msgid "The licensor permits others to copy, distribute and transmit only unaltered copies of the work — not derivative works based on it."
-msgstr "라이선스 보유자가 다른 사람이 복사, 배포, 변형되지 않은 저작물 사본을 전송하는 것을 허용합니다. 단, 저작물을 사용한 파생 작품은 제외합니다."
-
-# 87%
-msgid "Your Theme will be released under the following license:"
-msgstr "테마가 다음의 라이선스 하에 공개됩니다:"
 
 msgid "Select a license for your Theme."
 msgstr "여러분의 테마를 위한 라이선스를 선택하세요."
@@ -4062,55 +3968,29 @@ msgstr "여러분의 테마를 위한 라이선스를 선택하세요."
 msgid "Theme Design"
 msgstr "테마 디자인"
 
-msgid "Upload New Design"
-msgstr "새 디자인 업로드"
-
-msgid "Upon upload and form submission, the AMO Team will review your updated design. Your current design will still be public in the meantime."
-msgstr "업로드 및 양식 제출시 AMO 팀이 업데이트한 디자인을 검토하게 됩니다. 현재 디자인은 검토가 끝날때까지는 계속 공개 상태일 것입니다."
-
-msgid "Your previously resubmitted design, which is under pending review."
-msgstr "이전에 다시 제출했던 디자인으로 검토 대기중에 있습니다."
-
-msgid "Pending Header"
-msgstr "대기중 상단"
-
-msgid "You may update your theme design here once it has been approved."
-msgstr "승급이 되면 이곳에서 테마 디자인을 업데이트 할 수 있습니다."
-
-msgid "Header"
-msgstr "상단"
-
 msgid "Select colors for your Theme."
 msgstr "테마에 사용할 색을 설정하세요."
 
 msgid "Foreground Text"
 msgstr "글자 전경색"
 
-msgid "This is the color of the tab text."
+#, fuzzy
+msgid "This is the color of the tab text"
 msgstr "탭 부분의 글자색입니다."
 
 msgid "Background"
 msgstr "바탕색"
 
-msgid "This is the color of the tabs."
+#, fuzzy
+msgid "This is the color of the tabs"
 msgstr "탭의 색상입니다."
 
 msgid "Your Theme's Name"
 msgstr "테마의 이름"
 
-#, python-format
-msgid "by <a href=\"%(profile_url)s\">%(user)s</a>"
-msgstr ""
-
-msgid "Create a New Theme"
-msgstr "새로운 테마 만들기"
-
-#, python-format
-msgid "Background themes let you easily personalize the look of your Firefox. Submit your own design below, or <a href=\"%(submit_url)s\">learn how to create one</a>!"
-msgstr "배경 테마는 Firefox 외형을 쉽게 개인화해 줍니다. 직접 만든 디자인을 올려주세요. 잘 모르겠다면 <a href=\"%(submit_url)s\">제작 방법을 익혀보세요</a>!"
-
-msgid "Give your Theme a name."
-msgstr "테마 이름 짓기"
+#, fuzzy, python-format
+msgid "by <a href=\"%(profile_url)s\">%(user_name)s</a>"
+msgstr "<a href=\"%(url)s\">%(name)s</a>를 사용해서 출시"
 
 #, python-format
 msgid ""
@@ -4249,11 +4129,11 @@ msgstr "댓글"
 msgid "Listing visibility"
 msgstr "부가 기능 변경 내역"
 
-msgid "{label_open}Visible:{label_close} Visible to everyone on {site_url} and included in search results and listing pages."
+msgid "{label_open}Visible:{label_close} Visible to everyone on {site_url} and included in search results and product pages."
 msgstr ""
 
 msgid ""
-"{label_open}Invisible:{label_close} Won't be included in search results, and its listing page will indicate you disabled it. New version submissions for listing won't be accepted in this state."
+"{label_open}Invisible:{label_close} Won't be included in search results, and its product page will indicate you disabled it. New version submissions for product won't be accepted in this state."
 msgstr ""
 
 #, fuzzy
@@ -4282,6 +4162,9 @@ msgstr "모든 버전"
 
 msgid "Upload a New Version"
 msgstr "새 버전 업로드"
+
+msgid "Version"
+msgstr "버전"
 
 msgid "Delete Version {version}"
 msgstr "버전 {version} 삭제"
@@ -4745,14 +4628,6 @@ msgid "Get the best coupons automatically applied to your shopping cart at check
 msgstr ""
 
 #. editorial content for the discovery pane.
-msgid "Swift translations {start_sub_heading}with {addon_name}{end_sub_heading}"
-msgstr ""
-
-#. editorial content for the discovery pane.
-msgid "Translate highlighted text or the entire webpage"
-msgstr ""
-
-#. editorial content for the discovery pane.
 msgid "Improve Reddit {start_sub_heading}with {addon_name}{end_sub_heading}"
 msgstr ""
 
@@ -4937,14 +4812,6 @@ msgid "Modify your new tab page to display a beautiful background, set your dail
 msgstr ""
 
 #. editorial content for the discovery pane.
-msgid "View images {start_sub_heading}with {addon_name}{end_sub_heading}"
-msgstr ""
-
-#. editorial content for the discovery pane.
-msgid "Brings back the \"View image\" button while searching on Google Images."
-msgstr ""
-
-#. editorial content for the discovery pane.
 msgid "Increase productivity {start_sub_heading}with {addon_name}{end_sub_heading}"
 msgstr ""
 
@@ -5033,14 +4900,6 @@ msgid "Grab images from any website and download them."
 msgstr ""
 
 #. editorial content for the discovery pane.
-msgid "Mask your location {start_sub_heading}with {addon_name}{end_sub_heading}"
-msgstr ""
-
-#. editorial content for the discovery pane.
-msgid "Disguise your location to throw off trackers and protect your privacy."
-msgstr ""
-
-#. editorial content for the discovery pane.
 msgid "Self-censor {start_sub_heading}with {addon_name}{end_sub_heading}"
 msgstr ""
 
@@ -5073,27 +4932,11 @@ msgid "Easily customize the built-in privacy settings in Firefox."
 msgstr ""
 
 #. editorial content for the discovery pane.
-msgid "Enhance your experience on VK {start_sub_heading}with {addon_name}{end_sub_heading}"
-msgstr ""
-
-#. editorial content for the discovery pane.
-msgid "Remove ads and download audio from VK."
-msgstr ""
-
-#. editorial content for the discovery pane.
 msgid "Get instant translations {start_sub_heading}with {addon_name}{end_sub_heading}"
 msgstr ""
 
 #. editorial content for the discovery pane.
 msgid "Access immediate translation by highlighting text and clicking the button that pops up."
-msgstr ""
-
-#. editorial content for the discovery pane.
-msgid "Customize new tabs {start_sub_heading}with {addon_name}{end_sub_heading}"
-msgstr ""
-
-#. editorial content for the discovery pane.
-msgid "Get creative and customize your new tab page by displaying your favorite sites and selecting a theme."
 msgstr ""
 
 #. editorial content for the discovery pane.
@@ -5161,14 +5004,6 @@ msgid "Reverse image search by leveraging the power of multiple search providers
 msgstr ""
 
 #. editorial content for the discovery pane.
-msgid "Save it for later {start_sub_heading}with {addon_name}{end_sub_heading}"
-msgstr ""
-
-#. editorial content for the discovery pane.
-msgid "Store web pages to access across devices."
-msgstr ""
-
-#. editorial content for the discovery pane.
 msgid "Easily select bookmark locations {start_sub_heading}with {addon_name}{end_sub_heading}"
 msgstr ""
 
@@ -5194,14 +5029,6 @@ msgstr ""
 
 #. editorial content for the discovery pane.
 msgid "Instantly display all links from a webpage in new tabs."
-msgstr ""
-
-#. editorial content for the discovery pane.
-msgid "View documents {start_sub_heading}with {addon_name}{end_sub_heading}"
-msgstr ""
-
-#. editorial content for the discovery pane.
-msgid "Access PDFs using your preferred PDF application."
 msgstr ""
 
 #. editorial content for the discovery pane.
@@ -5258,14 +5085,6 @@ msgstr ""
 
 #. editorial content for the discovery pane.
 msgid "Clear your browser cache with a click or keystroke."
-msgstr ""
-
-#. editorial content for the discovery pane.
-msgid "Never forget again {start_sub_heading}with {addon_name}{end_sub_heading}"
-msgstr ""
-
-#. editorial content for the discovery pane.
-msgid "Create and manage a to-do list in your browser."
 msgstr ""
 
 #. editorial content for the discovery pane.
@@ -5333,14 +5152,6 @@ msgid "Store passwords securely and sign in to known websites automatically."
 msgstr ""
 
 #. editorial content for the discovery pane.
-msgid "Block ads & tracking {start_sub_heading}with {addon_name}{end_sub_heading}"
-msgstr ""
-
-#. editorial content for the discovery pane.
-msgid "Protect your privacy by blocking ads and trackers (plus, you'll speed up page loads)."
-msgstr ""
-
-#. editorial content for the discovery pane.
 msgid "Fill forms automatically {start_sub_heading}with {addon_name}{end_sub_heading}"
 msgstr ""
 
@@ -5397,14 +5208,6 @@ msgid "When looking at product pages on other online shops, if it's also availab
 msgstr ""
 
 #. editorial content for the discovery pane.
-msgid "Tweet it out {start_sub_heading}with {addon_name}{end_sub_heading}"
-msgstr ""
-
-#. editorial content for the discovery pane.
-msgid "Easily broadcast web content to your Twitter following."
-msgstr ""
-
-#. editorial content for the discovery pane.
 msgid "Ultimate tab control {start_sub_heading}with {addon_name}{end_sub_heading}"
 msgstr ""
 
@@ -5454,14 +5257,6 @@ msgstr ""
 
 #. editorial content for the discovery pane.
 msgid "Lots of open tabs? Skip the scrolling and search via keyboard shortcuts."
-msgstr ""
-
-#. editorial content for the discovery pane.
-msgid "Explore what's beneath {start_sub_heading}with {addon_name}{end_sub_heading}"
-msgstr ""
-
-#. editorial content for the discovery pane.
-msgid "Uncover the software that supports whatever website you're visiting."
 msgstr ""
 
 #. editorial content for the discovery pane.
@@ -5660,6 +5455,38 @@ msgstr ""
 msgid "Search with more security with tracker blocking, smarter encryption, private search, and other essentials."
 msgstr ""
 
+#. editorial content for the discovery pane.
+msgid "Simplify tabs {start_sub_heading}with {addon_name}{end_sub_heading}"
+msgstr ""
+
+#. editorial content for the discovery pane.
+msgid "Organize your many open tabs in a vertical sidebar."
+msgstr ""
+
+#. editorial content for the discovery pane.
+msgid "Advanced cookie management {start_sub_heading}with {addon_name}{end_sub_heading}"
+msgstr ""
+
+#. editorial content for the discovery pane.
+msgid "Automatically delete unwanted cookies. Offers white and blacklist support."
+msgstr ""
+
+#. editorial content for the discovery pane.
+msgid "See the big picture {start_sub_heading}with {addon_name}{end_sub_heading}"
+msgstr ""
+
+#. editorial content for the discovery pane.
+msgid "With a mouse click you can watch videos in full screen glory."
+msgstr ""
+
+#. editorial content for the discovery pane.
+msgid "Save memory with {start_sub_heading}with {addon_name}{end_sub_heading}"
+msgstr ""
+
+#. editorial content for the discovery pane.
+msgid "Stop wasting valuable memory space with inactive tabs."
+msgstr ""
+
 #, python-format
 msgid "File viewer is locked, extraction for %s could be in progress. Please try again in approximately 5 minutes."
 msgstr ""
@@ -5687,31 +5514,27 @@ msgstr "이 파일은 디렉토리입니다."
 msgid "Cannot diff a version against itself"
 msgstr "같은 파일끼리 버전 비교는 할 수 없습니다."
 
-msgid "Access your data for {name}"
-msgstr ""
-
-#, fuzzy
-msgid "Access your data on the following websites:"
-msgstr "모든 웹사이트에서 사용자의 데이터에 접근"
-
-msgid "Access your data for all websites"
-msgstr "모든 웹사이트에서 사용자의 데이터에 접근"
-
 msgid "GUID is required for Firefox 47 and below."
 msgstr ""
 
 msgid "Lowest supported \"strict_min_version\" is 42.0."
 msgstr ""
 
-msgid "Cannot find min/max version. Maybe \"strict_min_version\" or \"strict_max_version\" contains an unsupported version?"
-msgstr ""
-
 #, fuzzy, python-format
 msgid "Could not parse uploaded file, missing or empty <%s> element"
 msgstr "업로드한 파일을 인식할 수 없습니다."
 
+msgid "OpenSearch: XML Security error."
+msgstr ""
+
+msgid "OpenSearch: XML Parse Error."
+msgstr ""
+
 msgid "Could not parse uploaded file."
 msgstr "업로드한 파일을 인식할 수 없습니다."
+
+msgid "Unsupported archive type."
+msgstr ""
 
 #. L10n: {0} is the name of the invalid file.
 msgid "Invalid file name in archive. Please make sure all filenames are utf-8 or latin1 encoded."
@@ -5759,11 +5582,15 @@ msgstr ""
 msgid "You cannot submit a Mozilla Signed Extension"
 msgstr ""
 
+#, fuzzy
+msgid "Unsupported file type, please upload an a supported file {extensions}."
+msgstr "지원하지 않는 파일 형식입니다. {extensions} 압축 파일을 업로드 해 주십시오."
+
 msgid "Unexpected error."
 msgstr ""
 
 #, python-format
-msgid "<em:type> in your install.rdf (%s) does not match the type of your add-on on AMO (%s)"
+msgid "The type (%s) does not match the type of your add-on on AMO (%s)"
 msgstr ""
 
 msgid "Back to review"
@@ -5851,12 +5678,6 @@ msgstr "업로드한 파일 내역에 파일이 없습니다."
 msgid "Fetching file."
 msgstr "파일을 가져오고 있습니다."
 
-msgid "The API version, {0:.1f}, you are using is not valid. Please upgrade to the current version {1:.1f} API."
-msgstr ""
-
-msgid "Not implemented yet."
-msgstr "아직 제대로 작동되지 않습니다."
-
 msgid "Shopping Made Easy"
 msgstr "쇼핑을 쉽고 간편하게"
 
@@ -5940,62 +5761,6 @@ msgstr ""
 
 msgid "Take better screenshots, improve your online video experience, finally learn how to make a GIF, and other great media tools."
 msgstr ""
-
-msgid "Discover Add-ons"
-msgstr "부가 기능에 대해 알아보기"
-
-msgid "What are Add-ons?"
-msgstr "부가 기능이란?"
-
-#, python-format
-msgid "Add-ons are applications that let you personalize %(app)s with extra functionality or style. Try a time-saving sidebar, a weather notifier, or a themed look to make %(app)s your own."
-msgstr ""
-"부가 기능이란 %(app)s에 추가적인 기능이나 외형을 추가해서 개인화를 도와주는 애플리케이션을 말합니다. 시간을 절약시켜주는 사이드바, 날씨 알리미를 깔아 보시거나 테마를 통해 자신만의 %(app)s 룩을 만들"
-"어 보세요."
-
-msgid "Learn More About Add-ons"
-msgstr "부가 기능에 대해 더 알아보기"
-
-msgid "See all"
-msgstr "전부 보기"
-
-msgid "More ways to customize"
-msgstr "그 외 개인화 방법"
-
-msgid "Browse all add-ons"
-msgstr "모든 부가 기능 둘러보기"
-
-msgid "See all complete themes"
-msgstr "완전 테마 전부 보기"
-
-msgid "Close Video"
-msgstr "동영상 닫기"
-
-msgid "While the video plays, the add-ons being mentioned will appear here."
-msgstr "동영상이 재생되는 동안은 이곳에 부가 기능에 대한 글이 표시됩니다."
-
-#. {0} is the user's login name.
-msgid "Hi, {0}"
-msgstr "{0}님, 안녕하세요"
-
-#, python-format
-msgid "Thanks for using %(app)s and supporting <a href=\"%(url)s\">Mozilla's mission</a>!"
-msgstr "%(app)s를 사용하시고 <a href=\"%(url)s\">Mozilla의 사명</a> 구현도 지원해 주신데에 감사드립니다!"
-
-msgid "Add-ons downloaded:"
-msgstr "다운로드된 부가 기능:"
-
-msgid "View Privacy Policy"
-msgstr "개인 정보 보호 정책 보기"
-
-msgid "Active Users"
-msgstr "현재 사용자"
-
-msgid "Last Updated"
-msgstr "최신 업데이트"
-
-msgid "Cancel Installation"
-msgstr "설치 취소"
 
 msgid "Mozilla&rsquo;s Pick of the Month!"
 msgstr "Mozilla 선정 이달의 부가 기능!"
@@ -6250,95 +6015,13 @@ msgid ""
 "valid due to a new release of your add-on, we may consider deleting the review."
 msgstr ""
 
-msgid "Start Now"
-msgstr "지금 시작하기"
-
-msgid "Mozilla wants to figure out the best way to keep our users safe if they choose to use third-party software such as plugins. Participating in this study will help us find out!"
-msgstr ""
-
-msgid "What will happen next"
-msgstr "다음에 무슨 일이 일어날까요"
+#, fuzzy
+msgid "User"
+msgstr "사용자 이름"
 
 #, fuzzy
-msgid "<strong>If you agree</strong> to participate:"
-msgstr "<strong>평균</strong> (%(total)s)"
-
-msgid "We may add security and plugin control features to Firefox to help with online security and performance."
-msgstr ""
-
-msgid "Continue using Firefox as you normally would. Depending on how you use the Web, you may not notice any changes."
-msgstr ""
-
-msgid "After a few weeks, the study will end on its own. Your Firefox will go back to normal."
-msgstr ""
-
-msgid "We will ask you to fill out a quick optional survey to tell us about your experience. The survey should take less than 5 minutes to complete."
-msgstr ""
-
-msgid "Leaving the study"
-msgstr "이 스터디를 떠나기"
-
-msgid "The study will expire on its own in a few weeks. You may leave the study early. To do so, follow these steps:"
-msgstr ""
-
-msgid "Type about:addons into the location bar, and press enter."
-msgstr ""
-
-msgid "Find Plugin Safety in the addons list."
-msgstr ""
-
-msgid "Click the remove button."
-msgstr "삭제 버튼을 누르세요."
-
-msgid "If you opt out of the study early we will ask you to fill out a survey. We’re interested in hearing about your experience, even if you didn’t participate in the entire study."
-msgstr ""
-
-msgid "Opting out of a study does not prevent you from participating in future studies."
-msgstr ""
-
-#, fuzzy
-msgid "Your privacy"
-msgstr "프라이버시:"
-
-msgid "All Shield Studies"
-msgstr ""
-
-msgid "Every Shield Study collects data about important study events, such as install, uninstall, daily usage, and end of study. Studies also include an optional survey."
-msgstr ""
-
-#, python-format
-msgid "This data is associated with <a href=\"%(url)s\">Firefox Telemetry collection</a>."
-msgstr ""
-
-msgid "This particular Study"
-msgstr ""
-
-msgid "In addition to the data collected by all Shield Studies, Mozilla will collect information about:"
-msgstr ""
-
-msgid "Websites you visit that try to use plugins, and what content on the site requires the plugin;"
-msgstr ""
-
-msgid "How you interact with plugin content on those sites, including whether and how you choose to allow the plugin to run."
-msgstr ""
-
-msgid "Mozilla will keep this information private; any data will only be shared in aggregate or anonymized form."
-msgstr ""
-
-#, python-format
-msgid "You can learn more about the data collection for this study <a href=\"%(url)s\">here</a>."
-msgstr ""
-
-msgid "You Help Make Firefox Better"
-msgstr ""
-
-msgid ""
-"At Mozilla, we pride ourselves on building products for you, the user! That’s why we need your help. By participating in this study, you will help us to make better decisions on your behalf and "
-"directly shape the future of Firefox!"
-msgstr ""
-
-msgid "Brought to you by:"
-msgstr ""
+msgid "IP Address"
+msgstr "이메일 주소"
 
 #, python-format
 msgid "Reviews for %s"
@@ -6558,6 +6241,9 @@ msgstr ""
 
 msgid "Max. Version"
 msgstr "최대 버전"
+
+msgid "Select an application first"
+msgstr "먼저 지원할 애플리케이션 선택"
 
 msgid "Comments:"
 msgstr "코멘트:"
@@ -6865,6 +6551,13 @@ msgstr "{addon} :: 정책 위반 신고"
 msgid "Abuse Reports for {addon} and its developers ({num})"
 msgstr "{addon} ({num})에 대한 정책 위반 신고"
 
+#, fuzzy
+msgid "Add-on ID"
+msgstr "부가 기능"
+
+msgid "Internal AMO ID"
+msgstr ""
+
 #. This refers to this version's compatible applications, such as Firefox 8.0
 msgid "Works with"
 msgstr "작동 버전"
@@ -6880,6 +6573,9 @@ msgstr "평균 일일 사용자 수"
 
 msgid "Abuse Reports"
 msgstr "정책 위반 신고"
+
+msgid "View Privacy Policy"
+msgstr "개인 정보 보호 정책 보기"
 
 #, fuzzy
 msgid "Requires Payment"
@@ -6909,9 +6605,6 @@ msgstr "테마 이름"
 #, fuzzy
 msgid "Rendered Preview"
 msgstr "삭제된 심사"
-
-msgid "Background file {0} of {1} - {2}"
-msgstr ""
 
 msgid "More about this add-on"
 msgstr "상세 정보"
@@ -7198,7 +6891,7 @@ msgid "No reviews found for this period."
 msgstr "기간 내 제출된 검토 항목이 없습니다."
 
 #, python-format
-msgid "%(user)s [%(ip_address)s] reported %(object)s on %(date)s"
+msgid "%(user)s [%(country_code)s] reported %(object)s on %(date)s"
 msgstr ""
 
 msgid "Dismiss this announcement"
@@ -7327,8 +7020,14 @@ msgstr "검토자 지침사항"
 msgid "Theme Review for {0}"
 msgstr "{0}의 테마 검토"
 
+msgid "Edit Listing"
+msgstr "목록 표시 내역 편집하기"
+
 msgid "(Probable Duplicate Submission)"
 msgstr "(제출 양식 복제 가능)"
+
+msgid "Submitted"
+msgstr "등록 완료"
 
 msgid "Past Review Notes"
 msgstr "과거의 검토 메모"
@@ -7393,6 +7092,27 @@ msgstr "표시됨"
 # 85%
 msgid "Updates"
 msgstr "업데이트"
+
+#, fuzzy, python-format
+msgid "Invalid \"%s\" parameter."
+msgstr "잘못된 버전 범위입니다."
+
+#, python-format
+msgid "Invalid combination of \"%s\" and \"%s\" parameters."
+msgstr ""
+
+msgid "Return To AMO is currently disabled"
+msgstr ""
+
+msgid "Invalid Return To AMO guid (not in base64url format?)"
+msgstr ""
+
+msgid "Invalid Return To AMO guid (not a curated add-on)"
+msgstr ""
+
+#, python-format
+msgid "Invalid combination of \"%s\", \"%s\" and \"%s\" parameters."
+msgstr ""
 
 msgid "Maximum query length exceeded."
 msgstr ""
@@ -7487,7 +7207,7 @@ msgstr "<strong>{3}</strong>(으)로 {2}개 검색 / {0} - {1} 표시중"
 msgid "Showing {0} - {1} of {2} results"
 msgstr "{2}개 검색 / {0} - {1} 표시중"
 
-msgid "Could not find add-on with id \"{}\"."
+msgid "Could not find add-on with guid \"{}\"."
 msgstr ""
 
 msgid "You do not own this addon."
@@ -7503,7 +7223,8 @@ msgstr ""
 msgid "Version does not match the manifest file."
 msgstr ""
 
-msgid "Version already exists."
+#, python-format
+msgid "Version already exists. Latest version is: %s."
 msgstr ""
 
 msgid "Only WebExtensions are allowed to omit the GUID"
@@ -7868,12 +7589,6 @@ msgstr "{0} 부가 기능 대문으로 돌아가기"
 msgid "<img alt=\"Firefox\" src=\"{0}\"> Add-ons"
 msgstr "<img alt=\"Firefox\" src=\"{0}\"> 부가 기능"
 
-msgid "<img alt=\"Thunderbird\" src=\"{0}\"> Add-ons"
-msgstr "<img alt=\"Thunderbird\" src=\"{0}\"> 부가 기능"
-
-msgid "<img alt=\"SeaMonkey\" src=\"{0}\"> Add-ons"
-msgstr "<img alt=\"SeaMonkey\" src=\"{0}\"> 부가 기능"
-
 msgid "<img alt=\"\" src=\"{0}\"> Add-ons"
 msgstr "<img alt=\"\" src=\"{0}\"> 부가 기능"
 
@@ -7964,9 +7679,6 @@ msgstr "프로필 사진"
 msgid "Addons"
 msgstr ""
 
-msgid "Ratings"
-msgstr "별점"
-
 msgid "Activity Logs"
 msgstr "활동 로그"
 
@@ -7982,7 +7694,7 @@ msgstr "사는 곳"
 msgid "Occupation"
 msgstr "직업"
 
-msgid "See this help article for information on how to change your email address."
+msgid "You can change your email address on Firefox Accounts."
 msgstr ""
 
 msgid "This URL has an invalid format. Valid URLs look like http://example.com/my_page."
@@ -7994,8 +7706,6 @@ msgstr "익명으로 표시하려면 변경 사유를 입력하시고 그 외 �
 msgid "No user with that email."
 msgstr "해당 이메일로 등록된 사용자가 없습니다"
 
-#. L10n: {id} will be something like "13ad6a", just a random number
-#. to differentiate this user from other anonymous users.
 #, fuzzy
 msgid "Firefox user {id}"
 msgstr "Firefox 안드로이드"
@@ -8012,9 +7722,6 @@ msgstr "신규 부가 기능이나 Firefox 기능을 사용할 수 있습니다"
 msgid "my add-on's compatibility is upgraded successfully"
 msgstr "부가 기능 호환성이 업그레이드 되었습니다"
 
-msgid "my sdk-based add-on is upgraded successfully"
-msgstr "sdk 기반 부가 기능이 업그레이 되었습니다"
-
 msgid "someone writes a review of my add-on"
 msgstr "누군가 부가 기능에 검토 의견을 작성했습니다"
 
@@ -8023,9 +7730,6 @@ msgstr ""
 
 msgid "my add-on's compatibility cannot be upgraded"
 msgstr "부가 기능 호환성을 업그레이드 할 수 없습니다"
-
-msgid "my sdk-based add-on cannot be upgraded"
-msgstr "sdk 기반 부가 기능을 업그레이드 할 수 없습니다"
 
 msgid "my add-on is reviewed by a reviewer"
 msgstr "검토자의 검토를 거침"
@@ -8112,17 +7816,14 @@ msgid "Please set your display name or username to complete the registration pro
 msgstr ""
 
 #, fuzzy
-msgid "Manage basic account information."
+msgid "Manage basic account information, such as your username and Firefox Accounts settings."
 msgstr "사용자 이름이나 이메일 주소와 같은 기본 계정 정보를 관리합니다."
-
-msgid "Username"
-msgstr "사용자 이름"
 
 msgid "Email Address"
 msgstr "이메일 주소"
 
-msgid "Manage other account details..."
-msgstr "계정 관리..."
+msgid "Manage Firefox Account..."
+msgstr "Firefox 계정 관리..."
 
 msgid "Profile"
 msgstr "프로필"
@@ -8176,11 +7877,8 @@ msgstr "없음"
 msgid "all"
 msgstr "전부"
 
-msgid "User Login"
-msgstr "사용자 로그인"
-
-msgid "Log in"
-msgstr "계정으로 로그인"
+msgid "Mozilla Add-ons has transitioned to Firefox Accounts for login. Continue to complete the simple login process."
+msgstr ""
 
 msgid "Password Reset"
 msgstr "비밀번호 초기화"
@@ -8212,6 +7910,9 @@ msgstr "좀 더 자세하게 말해볼까요..."
 
 msgid "Add-ons I've created"
 msgstr "제작한 부가 기능"
+
+msgid "View all"
+msgstr "모두 보기"
 
 msgid "My Most Popular Themes"
 msgstr "나의 가장 인기있는 테마"
@@ -8341,8 +8042,68 @@ msgstr "아래 버전들은 테스트 목적 및 참고용입니다. 항상 <a h
 msgid "Deleted versions can`t be changed."
 msgstr "삭제된 버전은 변경할 수 없습니다."
 
-msgid "Binary"
-msgstr "이진"
+#: src/olympia/constants/categories.py
+msgid "Appearance and Customization"
+msgstr "모양 및 사용자 지정"
 
-msgid "Non-binary"
-msgstr "비 이진"
+#: src/olympia/constants/categories.py
+msgid "Calendar and Date/Time"
+msgstr "달력과 날짜/시간"
+
+#: src/olympia/constants/categories.py
+msgid "Chat and IM"
+msgstr "채팅과 메신저"
+
+#: src/olympia/constants/categories.py
+msgid "Message Composition"
+msgstr "메시지 작성"
+
+#: src/olympia/constants/categories.py
+msgid "Contacts"
+msgstr "연락처"
+
+#: src/olympia/constants/categories.py
+msgid "Folders and Filters"
+msgstr "폴더 및 필터"
+
+#: src/olympia/constants/categories.py
+msgid "Import/Export"
+msgstr "가져오기/내보내기"
+
+#: src/olympia/constants/categories.py
+msgid "Message and News Reading"
+msgstr "메일 읽기"
+
+#: src/olympia/constants/categories.py
+msgid "Privacy and Security"
+msgstr "개인 정보 및 보안"
+
+#: src/olympia/constants/categories.py
+msgctxt "Thunderbird theme category"
+msgid "Abstract"
+msgstr "추상"
+
+#: src/olympia/constants/categories.py
+msgctxt "Thunderbird theme category"
+msgid "Causes"
+msgstr "무늬"
+
+#: src/olympia/constants/categories.py
+msgctxt "Thunderbird theme category"
+msgid "Film and TV"
+msgstr "영화 및 드라마"
+
+#: src/olympia/constants/categories.py
+msgctxt "Thunderbird theme category"
+msgid "Holiday"
+msgstr "기념일"
+
+#: src/olympia/constants/categories.py
+msgctxt "Thunderbird theme category"
+msgid "Seasonal"
+msgstr "계절"
+
+#: src/olympia/constants/categories.py
+msgctxt "Thunderbird theme category"
+msgid "Solid"
+msgstr "원색"

@@ -11,14 +11,15 @@ from django.core.files.storage import default_storage as storage
 
 import flufl.lock
 import pytest
+import six
 
 from freezegun import freeze_time
 from mock import Mock, patch
 
 from olympia import amo
 from olympia.amo.tests import TestCase
-from olympia.files.models import File
 from olympia.files.file_viewer import DiffHelper, FileViewer, extract_file
+from olympia.files.models import File
 from olympia.files.utils import SafeZip, get_all_files
 
 
@@ -69,7 +70,7 @@ class TestFileViewer(TestCase):
         self.viewer.extract()
         files = self.viewer.get_files()
         # We do not extract nested .zip or .xpi files anymore
-        assert files.keys() == [
+        assert list(files.keys()) == [
             u'recurse',
             u'recurse/chrome',
             u'recurse/chrome/test-root.txt',
@@ -187,7 +188,8 @@ class TestFileViewer(TestCase):
 
     def test_bom(self):
         dest = os.path.join(settings.TMP_PATH, 'test_bom')
-        open(dest, 'w').write('foo'.encode('utf-16'))
+        with open(dest, 'wb') as f:
+            f.write('foo'.encode('utf-16'))
         self.viewer.select('foo')
         self.viewer.selected = {'full': dest, 'size': 1}
         assert self.viewer.read_file() == u'foo'
@@ -210,8 +212,8 @@ class TestFileViewer(TestCase):
         subdir = os.path.join(dest, 'chrome')
         os.mkdir(subdir)
         open(os.path.join(subdir, 'foo'), 'w')
-        cache.clear()
-        files = self.viewer.get_files().keys()
+        cache.delete(self.viewer._cache_key())
+        files = list(self.viewer.get_files().keys())
         rt = files.index(u'chrome')
         assert files[rt:rt + 3] == [u'chrome', u'chrome/foo', u'dictionaries']
 
@@ -234,7 +236,7 @@ class TestFileViewer(TestCase):
             res = self.viewer.read_file()
             assert res == ''
             assert (
-                self.viewer.selected['msg'].startswith(u'גודל הקובץ חורג'))
+                self.viewer.selected['msg'] ==   'גודל הקובץ חורג מהמגבלה של 5 בתים.')
 
     @patch.object(settings, 'FILE_UNZIP_SIZE_LIMIT', 5)
     def test_contents_size(self):
@@ -377,6 +379,10 @@ class TestDiffHelper(TestCase):
         self.helper.cleanup()
         super(TestDiffHelper, self).tearDown()
 
+    def clear_cache(self):
+        cache.delete(self.helper.left._cache_key())
+        cache.delete(self.helper.right._cache_key())
+
     def test_files_not_extracted(self):
         assert not self.helper.is_extracted()
 
@@ -423,7 +429,6 @@ class TestDiffHelper(TestCase):
     def test_diffable_one_binary_diff(self):
         self.helper.extract()
         self.change(self.helper.left.dest, 'asd')
-        cache.clear()
         self.helper.select('install.js')
         self.helper.left.selected['binary'] = True
         assert self.helper.is_binary()
@@ -432,7 +437,7 @@ class TestDiffHelper(TestCase):
         self.helper.extract()
         self.change(self.helper.left.dest, 'asd')
         self.change(self.helper.right.dest, 'asd123')
-        cache.clear()
+        self.clear_cache()
         self.helper.select('install.js')
         self.helper.left.selected['binary'] = True
         self.helper.right.selected['binary'] = True
@@ -449,16 +454,18 @@ class TestDiffHelper(TestCase):
         self.helper.extract()
         self.change(self.helper.left.dest, 'asd',
                     filename='__MACOSX/._dictionaries')
-        cache.clear()
+        self.clear_cache()
         files = self.helper.get_files()
         assert files['__MACOSX/._dictionaries']['diff']
         assert files['__MACOSX']['diff']
 
     def change(self, file, text, filename='install.js'):
         path = os.path.join(file, filename)
-        data = open(path, 'r').read()
-        data += text
-        open(path, 'w').write(data)
+        with open(path, 'rb') as f:
+            data = f.read()
+        data += text.encode('utf-8')
+        with open(path, 'wb') as f2:
+            f2.write(data)
 
 
 class TestSafeZipFile(TestCase, amo.tests.AMOPaths):
@@ -477,8 +484,11 @@ class TestSafeZipFile(TestCase, amo.tests.AMOPaths):
     def test_read(self):
         zip_file = SafeZip(self.xpi_path('langpack-localepicker'))
         assert zip_file.is_valid
-        assert 'locale browser de' in zip_file.read('chrome.manifest')
+        assert b'locale browser de' in zip_file.read('chrome.manifest')
 
+    @pytest.mark.skipif(
+        six.PY3,
+        reason='Python 3 seems to handle filenames in that zip just fine.')
     def test_invalid_zip_encoding(self):
         with pytest.raises(forms.ValidationError) as exc:
             SafeZip(self.xpi_path('invalid-cp437-encoding.xpi'))

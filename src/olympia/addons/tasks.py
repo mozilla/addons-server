@@ -10,11 +10,16 @@ from django.db import transaction
 from django.forms import ValidationError
 from django.utils import translation
 
+import six
+import waffle
+
+from django_statsd.clients import statsd
 from elasticsearch_dsl import Search
 from PIL import Image
 
-import olympia.core.logger
-from olympia import amo, activity
+import olympia.core
+
+from olympia import activity, amo
 from olympia.addons.indexers import AddonIndexer
 from olympia.addons.models import (
     Addon, AddonCategory, AppSupport, Category, CompatOverride,
@@ -22,27 +27,30 @@ from olympia.addons.models import (
     attach_translations, AddonReviewerFlags)
 from olympia.addons.utils import (
     build_static_theme_xpi_from_lwt, build_webext_dictionary_from_legacy)
-from olympia.amo.celery import task
+from olympia.bandwagon.models import CollectionAddon
+from olympia.amo.celery import pause_all_tasks, resume_all_tasks, task
 from olympia.amo.decorators import set_modified_on, use_primary_db
 from olympia.amo.storage_utils import rm_stored_dir
 from olympia.amo.templatetags.jinja_helpers import user_media_path
 from olympia.amo.utils import (
-    ImageCheck, LocalFileStorage, cache_ns_key, pngcrush_image)
+    ImageCheck, LocalFileStorage, StopWatch, cache_ns_key,
+    extract_colors_from_image, pngcrush_image)
 from olympia.applications.models import AppVersion
 from olympia.constants.categories import CATEGORIES
 from olympia.constants.licenses import (
     LICENSE_COPYRIGHT_AR, PERSONA_LICENSES_IDS)
-from olympia.files.models import FileUpload
-from olympia.files.utils import RDFExtractor, get_file, parse_addon, SafeZip
-from olympia.amo.celery import pause_all_tasks, resume_all_tasks
-from olympia.lib.crypto.packaged import sign_file
+from olympia.files.models import File, FileUpload
+from olympia.files.utils import (
+    RDFExtractor, SafeZip, get_file, get_filepath, parse_addon)
+from olympia.lib.crypto.signing import sign_file
 from olympia.lib.es.utils import index_objects
 from olympia.ratings.models import Rating
-from olympia.reviewers.models import RereviewQueueTheme
 from olympia.stats.utils import migrate_theme_update_count
 from olympia.tags.models import AddonTag, Tag
+from olympia.translations.models import Translation
 from olympia.users.models import UserProfile
-from olympia.versions.models import ApplicationsVersions, License, Version
+from olympia.versions.models import (
+    generate_static_theme_preview, License, Version, VersionPreview, ApplicationsVersions)
 
 
 log = olympia.core.logger.getLogger('z.task')
@@ -79,8 +87,9 @@ def update_last_updated(addon_id):
         Addon.objects.filter(pk=pk).update(last_updated=t)
 
 
+@task
 @use_primary_db
-def update_appsupport(ids):
+def update_appsupport(ids, **kw):
     log.info("[%s@None] Updating appsupport for %s." % (len(ids), ids))
 
     addons = Addon.objects.filter(id__in=ids).no_transforms()
@@ -102,6 +111,49 @@ def update_appsupport(ids):
     with transaction.atomic():
         AppSupport.objects.filter(addon__id__in=ids).delete()
         AppSupport.objects.bulk_create(support)
+
+
+@task
+def update_addon_average_daily_users(data, **kw):
+    log.info("[%s] Updating add-ons ADU totals." % (len(data)))
+
+    if not waffle.switch_is_active('local-statistics-processing'):
+        return False
+
+    for pk, count in data:
+        try:
+            addon = Addon.objects.get(pk=pk)
+        except Addon.DoesNotExist:
+            # The processing input comes from metrics which might be out of
+            # date in regards to currently existing add-ons
+            m = "Got an ADU update (%s) but the add-on doesn't exist (%s)"
+            log.debug(m % (count, pk))
+            continue
+
+        addon.update(average_daily_users=int(float(count)))
+
+
+@task
+def update_addon_download_totals(data, **kw):
+    log.info('[%s] Updating add-ons download+average totals.' % (len(data)))
+
+    if not waffle.switch_is_active('local-statistics-processing'):
+        return False
+
+    for pk, sum_download_counts in data:
+        try:
+            addon = Addon.objects.get(pk=pk)
+            # Don't trigger a save unless we have to (the counts may not have
+            # changed)
+            if (sum_download_counts and
+                    addon.total_downloads != sum_download_counts):
+                addon.update(total_downloads=sum_download_counts)
+        except Addon.DoesNotExist:
+            # We exclude deleted add-ons in the cron, but an add-on could have
+            # been deleted by the time the task is processed.
+            msg = ("Got new download totals (total=%s) but the add-on"
+                   "doesn't exist (%s)" % (sum_download_counts, pk))
+            log.debug(msg)
 
 
 @task
@@ -196,6 +248,10 @@ def update_incompatible_appversions(data, **kw):
     log.info('Updating incompatible_versions for %s versions.' % len(data))
 
     addon_ids = set()
+    # VersionCheck still reads legacy ranges from this table.
+    override_apps = {
+        **amo.APPS_ALL, amo.FIREFOX.id: amo.FIREFOX, amo.ANDROID.id: amo.ANDROID,
+    }
 
     for version_id in data:
         # This is here to handle both post_save and post_delete hooks.
@@ -218,7 +274,7 @@ def update_incompatible_appversions(data, **kw):
             return
 
         app_ranges = []
-        ranges = compat.collapsed_ranges()
+        ranges = compat.collapsed_ranges(override_apps)
 
         for range in ranges:
             if range.min == '0' and range.max == '*':
@@ -339,12 +395,6 @@ def save_theme_reupload(header, addon_pk, **kw):
         theme = addon.persona
         header = 'pending_header.png' if header_dst else theme.header
 
-        # Store pending header file paths for review.
-        RereviewQueueTheme.objects.filter(theme=theme).delete()
-        rqt = RereviewQueueTheme(theme=theme, header=header)
-        rereviewqueuetheme_checksum(rqt=rqt)
-        rqt.save()
-
 
 @task
 @use_primary_db
@@ -457,7 +507,8 @@ def extract_strict_compatibility_value_for_addon(addon):
         # existing, etc. In any case, that means the add-on is in a weird
         # state and should be ignored (this is a one off task).
         log.exception(u'bump_appver_for_legacy_addons: ignoring addon %d, '
-                      u'received %s when extracting.', addon.pk, unicode(exc))
+                      u'received %s when extracting.',
+                      addon.pk, six.text_type(exc))
     return strict_compatibility
 
 
@@ -540,50 +591,66 @@ def _get_lwt_default_author():
 
 
 @transaction.atomic
+@statsd.timer('addons.tasks.migrate_lwts_to_static_theme.add_from_lwt')
 def add_static_theme_from_lwt(lwt):
     from olympia.activity.models import AddonLog
+
+    timer = StopWatch(
+        'addons.tasks.migrate_lwts_to_static_theme.add_from_lwt.')
+    timer.start()
+
+    olympia.core.set_user(UserProfile.objects.get(pk=settings.TASK_USER_ID))
     # Try to handle LWT with no authors
     author = (lwt.listed_authors or [_get_lwt_default_author()])[0]
     # Wrap zip in FileUpload for Addon/Version from_upload to consume.
     upload = FileUpload.objects.create(
         user=author, valid=True)
-    destination = os.path.join(
-        user_media_path('addons'), 'temp', uuid.uuid4().hex + '.xpi')
+    filename = uuid.uuid4().hex + '.xpi'
+    destination = os.path.join(user_media_path('addons'), 'temp', filename)
     build_static_theme_xpi_from_lwt(lwt, destination)
-    upload.update(path=destination)
+    upload.update(path=destination, name=filename)
+    timer.log_interval('1.build_xpi')
 
     # Create addon + version
     parsed_data = parse_addon(upload, user=author)
+    timer.log_interval('2a.parse_addon')
+
     addon = Addon.initialize_addon_from_upload(
         parsed_data, upload, amo.RELEASE_CHANNEL_LISTED, author)
     addon_updates = {}
+    timer.log_interval('2b.initialize_addon')
+
     # static themes are only compatible with Firefox at the moment,
     # not Android
     version = Version.from_upload(
         upload, addon, selected_apps=[amo.FIREFOX.id],
         channel=amo.RELEASE_CHANNEL_LISTED,
         parsed_data=parsed_data)
+    timer.log_interval('3.initialize_version')
 
     # Set category
-    static_theme_categories = CATEGORIES.get(amo.THUNDERBIRD.id, []).get(
-        amo.ADDON_STATICTHEME, [])
     lwt_category = (lwt.categories.all() or [None])[0]  # lwt only have 1 cat.
     lwt_category_slug = lwt_category.slug if lwt_category else 'other'
-    static_category = static_theme_categories.get(
-        lwt_category_slug, static_theme_categories.get('other'))
-    AddonCategory.objects.create(
-        addon=addon,
-        category=Category.from_static_category(static_category, True))
+    for app, type_dict in CATEGORIES.items():
+        static_theme_categories = type_dict.get(amo.ADDON_STATICTHEME, [])
+        static_category = static_theme_categories.get(
+            lwt_category_slug, static_theme_categories.get('other'))
+        AddonCategory.objects.create(
+            addon=addon,
+            category=Category.from_static_category(static_category, True))
+    timer.log_interval('4.set_categories')
 
     # Set license
     lwt_license = PERSONA_LICENSES_IDS.get(
         lwt.persona.license, LICENSE_COPYRIGHT_AR)  # default to full copyright
     static_license = License.objects.get(builtin=lwt_license.builtin)
     version.update(license=static_license)
+    timer.log_interval('5.set_license')
 
     # Set tags
     for addon_tag in AddonTag.objects.filter(addon=lwt):
         AddonTag.objects.create(addon=addon, tag=addon_tag.tag)
+    timer.log_interval('6.set_tags')
 
     # Steal the ratings (even with soft delete they'll be deleted anyway)
     addon_updates.update(
@@ -592,19 +659,28 @@ def add_static_theme_from_lwt(lwt):
         total_ratings=lwt.total_ratings,
         text_ratings_count=lwt.text_ratings_count)
     Rating.unfiltered.filter(addon=lwt).update(addon=addon, version=version)
+    timer.log_interval('7.move_ratings')
+
+    # Replace the lwt in collections
+    CollectionAddon.objects.filter(addon=lwt).update(addon=addon)
+
     # Modify the activity log entry too.
     rating_activity_log_ids = [
         l.id for l in amo.LOG if getattr(l, 'action_class', '') == 'review']
     addonlog_qs = AddonLog.objects.filter(
         addon=lwt, activity_log__action__in=rating_activity_log_ids)
     [alog.transfer(addon) for alog in addonlog_qs.iterator()]
+    timer.log_interval('8.move_activity_logs')
 
     # Copy the ADU statistics - the raw(ish) daily UpdateCounts for stats
-    # dashboard and future update counts, and copy the summary numbers for now.
+    # dashboard and future update counts, and copy the average_daily_users.
+    # hotness will be recalculated by the deliver_hotness() cron in a more
+    # reliable way that we could do, so skip it entirely.
     migrate_theme_update_count(lwt, addon)
     addon_updates.update(
         average_daily_users=lwt.persona.popularity or 0,
-        hotness=lwt.persona.movers or 0)
+        hotness=0)
+    timer.log_interval('9.copy_statistics')
 
     # Logging
     activity.log_create(
@@ -617,6 +693,7 @@ def add_static_theme_from_lwt(lwt):
             datestatuschanged=lwt.last_updated,
             reviewed=datetime.now(),
             status=amo.STATUS_PUBLIC)
+    timer.log_interval('10.sign_files')
     addon_updates['status'] = amo.STATUS_PUBLIC
 
     # set the modified and creation dates to match the original.
@@ -640,27 +717,31 @@ def migrate_lwts_to_static_themes(ids, **kw):
 
     # Incoming ids should already by type=persona only
     lwts = Addon.objects.filter(id__in=ids)
-    pause_all_tasks()
     for lwt in lwts:
         static = None
+        pause_all_tasks()
         try:
+            timer = StopWatch('addons.tasks.migrate_lwts_to_static_theme')
+            timer.start()
             with translation.override(lwt.default_locale):
                 static = add_static_theme_from_lwt(lwt)
             mlog.info(
                 '[Success] Static theme %r created from LWT %r', static, lwt)
+            if not static:
+                raise Exception('add_static_theme_from_lwt returned falsey')
+            MigratedLWT.objects.create(
+                lightweight_theme=lwt, getpersonas_id=lwt.persona.persona_id,
+                static_theme=static)
+            # Steal the lwt's slug after it's deleted.
+            slug = lwt.slug
+            lwt.delete(send_delete_email=False)
+            static.update(slug=slug)
+            timer.log_interval('')
         except Exception as e:
             # If something went wrong, don't migrate - we need to debug.
             mlog.debug('[Fail] LWT %r:', lwt, exc_info=e)
-        if not static:
-            continue
-        MigratedLWT.objects.create(
-            lightweight_theme=lwt, getpersonas_id=lwt.persona.persona_id,
-            static_theme=static)
-        # Steal the lwt's slug after it's deleted.
-        slug = lwt.slug
-        lwt.delete()
-        static.update(slug=slug)
-    resume_all_tasks()
+        finally:
+            resume_all_tasks()
 
 
 @task
@@ -684,7 +765,7 @@ def delete_addon_not_compatible_with_thunderbird(ids, **kw):
 
 @task
 @use_primary_db
-def output_personas(ids, **kw):
+def output_personas(ids, filename = 'personas.csv', **kw):
     """
     Output the specified add-ons.
     Used by process_addons --task=output_personas
@@ -693,7 +774,7 @@ def output_personas(ids, **kw):
         'Outputting personas %d-%d [%d].',
         ids[0], ids[-1], len(ids))
     qs = Addon.objects.filter(pk__in=ids)
-    persona_csv = csv.writer(open('personas.csv', 'ab'))
+    persona_csv = csv.writer(open(filename, 'a'))
     for addon in qs:
         persona_csv.writerow([addon.id, addon.name, addon.get_detail_url()])
 
@@ -760,13 +841,14 @@ def migrate_legacy_dictionary_to_webextension(addon):
     # Wrap zip in FileUpload for Version.from_upload() to consume.
     upload = FileUpload.objects.create(
         user=user, valid=True)
-    destination = os.path.join(
-        user_media_path('addons'), 'temp', uuid.uuid4().hex + '.xpi')
+
+    filename = uuid.uuid4().hex + '.xpi'
+    destination = os.path.join(user_media_path('addons'), 'temp', filename)
     target_language = build_webext_dictionary_from_legacy(addon, destination)
     if not addon.target_locale:
         addon.update(target_locale=target_language)
 
-    upload.update(path=destination)
+    upload.update(path=destination, name=filename)
 
     parsed_data = parse_addon(upload, addon=addon, user=user)
     # Create version.
@@ -780,8 +862,137 @@ def migrate_legacy_dictionary_to_webextension(addon):
     # Sign the file, and set it to public. That should automatically set
     # current_version to the version we created.
     file_ = version.all_files[0]
-    sign_file(file_)
+    #sign_file(file_)
     file_.update(datestatuschanged=now, reviewed=now, status=amo.STATUS_PUBLIC)
+
+
+# Rate limiting to 1 per minute to not overload our networking filesystem
+# and block our celery workers. Extraction to our git backend doesn't have
+# to be fast. Each instance processes 100 add-ons so we'll process
+# 6000 add-ons per hour which is fine.
+@task(rate_limit='1/m')
+def migrate_webextensions_to_git_storage(ids, **kw):
+    # recursive imports...
+    from olympia.versions.tasks import extract_version_to_git
+
+    log.info(
+        'Migrating add-ons to git storage %d-%d [%d].',
+        ids[0], ids[-1], len(ids))
+
+    addons = Addon.unfiltered.filter(id__in=ids)
+
+    for addon in addons:
+        # Filter out versions that are already present in the git
+        # storage.
+        versions = addon.versions.filter(git_hash='').order_by('created')
+
+        for version in versions:
+            # Back in the days an add-on was able to have multiple files
+            # per version. That changed, we are very naive here and extracting
+            # simply the first file in the list. For WebExtensions there is
+            # only a very very small number that have different files for
+            # a single version.
+            unique_file_hashes = set([
+                x.original_hash for x in version.all_files
+            ])
+
+            if len(unique_file_hashes) > 1:
+                # Log actually different hashes so that we can clean them
+                # up manually and work together with developers later.
+                log.info(
+                    'Version {version} of {addon} has more than one uploaded '
+                    'file'.format(version=repr(version), addon=repr(addon)))
+
+            if not unique_file_hashes:
+                log.info('No files found for {version} from {addon}'.format(
+                    version=repr(version), addon=repr(addon)))
+                continue
+
+            # Don't call the task as a task but do the extraction in process
+            # this makes sure we don't overwhelm the storage and also makes
+            # sure we don't end up with tasks committing at random times but
+            # correctly in-order instead.
+            try:
+                file_id = version.all_files[0].pk
+
+                log.info('Extracting file {file_id} to git storage'.format(
+                    file_id=file_id))
+
+                extract_version_to_git(version.pk)
+
+                log.info(
+                    'Extraction of file {file_id} into git storage succeeded'
+                    .format(file_id=file_id))
+            except Exception:
+                log.exception(
+                    'Extraction of file {file_id} from {version} '
+                    '({addon}) failed'.format(
+                        file_id=version.all_files[0],
+                        version=repr(version),
+                        addon=repr(addon)))
+                continue
+
+
+@task
+@use_primary_db
+def disable_legacy_files(ids, **kw):
+    """Delete legacy files from the specified add-on ids."""
+    log.info(
+        'Disabling legacy files from addons %d-%d [%d].',
+        ids[0], ids[-1], len(ids))
+    qs = Addon.unfiltered.filter(id__in=ids)
+    for addon in qs:
+        with transaction.atomic():
+            # We're dealing with an addon that has the type we care about, and
+            # that we've identified as containing legacy File instances.
+            files = File.objects.filter(
+                is_webextension=False, is_mozilla_signed_extension=False,
+                version__addon=addon).exclude(status=amo.STATUS_DISABLED)
+            for file_ in files:
+                log.info('Disabling file %d from addon %s', file_.pk, addon.pk)
+                file_.update(status=amo.STATUS_DISABLED)
+
+
+@task
+@use_primary_db
+def remove_amo_links_in_url_fields(ids, **kw):
+    """With the specified ids, remove the AMO links in the following URL fields
+    of each add-on: homepage, support_url, contribution."""
+    log.info('Deleting AMO links in URL fields %d-%d [%d].', ids[0], ids[-1],
+             len(ids))
+    addons = Addon.objects.filter(id__in=ids)
+    for addon in addons:
+        with transaction.atomic():
+            translation_ids = []
+            if addon.homepage_id:
+                translation_ids.append(addon.homepage_id)
+            if addon.support_url_id:
+                translation_ids.append(addon.support_url_id)
+            if translation_ids:
+                Translation.objects.filter(
+                    id__in=translation_ids,
+                    localized_string__icontains=settings.DOMAIN
+                ).update(localized_string=u'', localized_string_clean=u'')
+            if settings.DOMAIN.lower() in addon.contributions.lower():
+                addon.update(contributions=u'')
+
+
+@task
+@use_primary_db
+def extract_colors_from_static_themes(ids, **kw):
+    """Extract and store colors from existing static themes."""
+    log.info('Extracting static themes colors %d-%d [%d].', ids[0], ids[-1],
+             len(ids))
+    addons = Addon.objects.filter(id__in=ids)
+    extracted = []
+    for addon in addons:
+        first_preview = addon.current_previews.first()
+        if first_preview and not first_preview.colors:
+            colors = extract_colors_from_image(first_preview.thumbnail_path)
+            addon.current_previews.update(colors=colors)
+            extracted.append(addon.pk)
+    if extracted:
+        index_addons.delay(extracted)
 
 @task
 @use_primary_db
@@ -830,3 +1041,31 @@ def migrate_addons_that_require_sensitive_data_access(ids):
     # Update the indexes for addons that were updated
     if sda_addons:
         index_addons.delay(sda_addons)
+
+
+@task
+@use_primary_db
+def recreate_theme_previews(addon_ids, **kw):
+    log.info('[%s@%s] Recreating previews for themes starting at id: %s...'
+             % (len(addon_ids), recreate_theme_previews.rate_limit,
+                addon_ids[0]))
+    addons = Addon.objects.filter(pk__in=addon_ids).no_transforms()
+    only_missing = kw.get('only_missing', False)
+
+    for addon in addons:
+        version = addon.current_version
+        if not version:
+            continue
+        try:
+            if only_missing:
+                with_size = (VersionPreview.objects.filter(version=version)
+                             .exclude(sizes={}).count())
+                if with_size == len(amo.THEME_PREVIEW_SIZES):
+                    continue
+            log.info('Recreating previews for theme: %s' % addon.id)
+            VersionPreview.objects.filter(version=version).delete()
+            xpi = get_filepath(version.all_files[0])
+            theme_data = parse_addon(xpi, minimal=True).get('theme', {})
+            generate_static_theme_preview(theme_data, version.id)
+        except IOError:
+            pass

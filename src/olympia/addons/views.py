@@ -6,7 +6,7 @@ from django.db.transaction import non_atomic_requests
 from django.shortcuts import get_list_or_404, get_object_or_404, redirect
 from django.utils.cache import patch_cache_control
 from django.utils.decorators import method_decorator
-from django.utils.translation import ugettext
+from django.utils.translation import gettext
 from django.views.decorators.cache import cache_control, cache_page
 from django.views.decorators.vary import vary_on_headers
 
@@ -53,7 +53,7 @@ from .indexers import AddonIndexer
 from .models import (
     Addon, CompatOverride, FrozenAddon, Persona, ReplacementAddon)
 from .serializers import (
-    AddonEulaPolicySerializer, AddonFeatureCompatibilitySerializer,
+    AddonEulaPolicySerializer,
     AddonSerializer, AddonSerializerWithUnlistedData, CompatOverrideSerializer,
     ESAddonAutoCompleteSerializer, ESAddonSerializer, LanguageToolsSerializer,
     ReplacementAddonSerializer, StaticCategorySerializer, VersionSerializer)
@@ -109,7 +109,7 @@ def extension_detail(request, addon):
     comp_apps = addon.compatible_apps
     if comp_apps and request.APP not in comp_apps:
         prefixer = get_url_prefix()
-        prefixer.app = comp_apps.keys()[0].short
+        prefixer.app = list(comp_apps.keys())[0].short
         return redirect('addons.detail', addon.slug, permanent=True)
 
     # Popular collections this addon is part of.
@@ -242,22 +242,6 @@ class BaseFilter(object):
         return order_by_translation(self.base_queryset.all(), 'name')
 
 
-class ESBaseFilter(BaseFilter):
-    """BaseFilter that uses elasticsearch."""
-
-    def __init__(self, request, base, key, default):
-        super(ESBaseFilter, self).__init__(request, base, key, default)
-
-    def filter(self, field):
-        sorts = {'name': 'name_sort',
-                 'created': '-created',
-                 'updated': '-last_updated',
-                 'popular': '-weekly_downloads',
-                 'users': '-average_daily_users',
-                 'rating': '-bayesian_rating'}
-        return self.base_queryset.order_by(sorts[field])
-
-
 @non_atomic_requests
 def home(request):
     addons = Addon.objects
@@ -349,7 +333,7 @@ def report_abuse(request, addon):
     form = AbuseForm(request.POST or None, request=request)
     if request.method == "POST" and form.is_valid():
         send_abuse_report(request, addon, form.cleaned_data['text'])
-        messages.success(request, ugettext('Abuse reported.'))
+        messages.success(request, gettext('Abuse reported.'))
         return http.HttpResponseRedirect(addon.get_url_path())
     else:
         return render(request, 'addons/report_abuse_full.html',
@@ -476,14 +460,6 @@ class AddonViewSet(RetrieveModelMixin, GenericViewSet):
                 'is_disabled_by_mozilla': obj.status == amo.STATUS_DISABLED,
             }
             raise exc
-
-    @action(detail=True)
-    def feature_compatibility(self, request, pk=None):
-        obj = self.get_object()
-        serializer = AddonFeatureCompatibilitySerializer(
-            obj.feature_compatibility,
-            context=self.get_serializer_context())
-        return Response(serializer.data)
 
     @action(detail=True)
     def eula_policy(self, request, pk=None):
@@ -628,7 +604,8 @@ class AddonSearchView(ListAPIView):
             using=amo.search.get_es(),
             index=AddonIndexer.get_index_alias(),
             doc_type=AddonIndexer.get_doctype_name()).extra(
-                _source={'excludes': AddonIndexer.hidden_fields})
+                _source={'excludes': AddonIndexer.hidden_fields}).params(
+                    search_type='dfs_query_then_fetch')
 
         return qset
 
@@ -933,13 +910,7 @@ class ReplacementAddonView(ListAPIView):
 
 
 class CompatOverrideView(ListAPIView):
-    """This view is used by Firefox so it's performance-critical.
-
-    Every firefox client requests the list of overrides approx. once per day.
-    Firefox requests the overrides via a list of GUIDs which makes caching
-    hard because the variation of possible GUID combinations prevent us to
-    simply add some dumb-caching and requires us to resolve cache-misses.
-    """
+    """Return compatibility overrides for a batch of add-on GUIDs."""
 
     queryset = CompatOverride.objects.all()
     serializer_class = CompatOverrideSerializer

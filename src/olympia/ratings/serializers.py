@@ -1,9 +1,11 @@
 import re
 
 from collections import OrderedDict
-from urllib2 import unquote
+from six.moves.urllib.parse import unquote
 
-from django.utils.translation import ugettext
+from django.utils.translation import gettext
+
+import six
 
 from rest_framework import serializers
 from rest_framework.relations import PrimaryKeyRelatedField
@@ -33,10 +35,11 @@ class BaseRatingSerializer(serializers.ModelSerializer):
     is_latest = serializers.BooleanField(read_only=True)
     previous_count = serializers.IntegerField(read_only=True)
     user = BaseUserSerializer(read_only=True)
+    flags = serializers.SerializerMethodField()
 
     class Meta:
         model = Rating
-        fields = ('id', 'addon', 'body', 'created', 'is_deleted',
+        fields = ('id', 'addon', 'body', 'created', 'flags', 'is_deleted',
                   'is_developer_reply', 'is_latest', 'previous_count', 'user')
 
     def __init__(self, *args, **kwargs):
@@ -61,7 +64,7 @@ class BaseRatingSerializer(serializers.ModelSerializer):
             data['addon'] = self.context['view'].get_addon_object()
             if data['addon'] is None:
                 raise serializers.ValidationError(
-                    {'addon': ugettext('This field is required.')})
+                    {'addon': gettext('This field is required.')})
 
             # Get the user from the request, don't allow clients to pick one
             # themselves.
@@ -73,9 +76,9 @@ class BaseRatingSerializer(serializers.ModelSerializer):
             # When editing, you can't change the add-on.
             if self.context['request'].data.get('addon'):
                 raise serializers.ValidationError(
-                    {'addon': ugettext(
-                        u'You can\'t change the add-on of a review once'
-                        u' it has been created.')})
+                    {'addon': gettext(
+                        'You can\'t change the add-on of a review once'
+                        ' it has been created.')})
 
         # Clean up body and automatically flag the review if an URL was in it.
         body = data.get('body', '')
@@ -90,10 +93,22 @@ class BaseRatingSerializer(serializers.ModelSerializer):
 
         return data
 
+    def get_flags(self, obj):
+        if self.context['view'].should_include_flags():
+            # should be maximum one RatingFlag per rating+user anyway.
+            rating_flags = obj.ratingflag_set.filter(
+                user=self.context['request'].user)
+            return [
+                {'flag': flag.flag, 'note': flag.note or None}
+                for flag in rating_flags]
+        return None
+
     def to_representation(self, instance):
         out = super(BaseRatingSerializer, self).to_representation(instance)
         if self.request and is_gate_active(self.request, 'ratings-title-shim'):
             out['title'] = None
+        if not self.context['view'].should_include_flags():
+            out.pop('flags', None)
         return out
 
 
@@ -120,8 +135,8 @@ class RatingSerializerReply(BaseRatingSerializer):
         if data['reply_to'].reply_to:
             # Only one level of replying is allowed, so if it's already a
             # reply, we shouldn't allow that.
-            msg = ugettext(
-                u'You can\'t reply to a review that is already a reply.')
+            msg = gettext(
+                'You can\'t reply to a review that is already a reply.')
             raise serializers.ValidationError(msg)
 
         data = super(RatingSerializerReply, self).validate(data)
@@ -160,14 +175,14 @@ class RatingSerializer(BaseRatingSerializer):
             is_gate_active(self.request, 'ratings-rating-shim'))
         if score_to_rating:
             score_field = self.fields.pop('score')
-            score_field.source = None  # drf complains if we specifiy source.
+            score_field.source = None  # drf complains if we specify source.
             self.fields['rating'] = score_field
 
     def validate_version(self, version):
         if self.partial:
             raise serializers.ValidationError(
-                ugettext(u'You can\'t change the version of the add-on '
-                         u'reviewed once the review has been created.'))
+                gettext('You can\'t change the version of the add-on '
+                         'reviewed once the review has been created.'))
 
         addon = self.context['view'].get_addon_object()
         if not addon:
@@ -177,8 +192,8 @@ class RatingSerializer(BaseRatingSerializer):
         version_inst = version['version']
         if version_inst.addon_id != addon.pk or not version_inst.is_public():
             raise serializers.ValidationError(
-                ugettext(u'This version of the add-on doesn\'t exist or '
-                         u'isn\'t public.'))
+                gettext('This version of the add-on doesn\'t exist or '
+                         'isn\'t public.'))
         return version
 
     def validate(self, data):
@@ -186,15 +201,15 @@ class RatingSerializer(BaseRatingSerializer):
         if not self.partial:
             if data['addon'].authors.filter(pk=data['user'].pk).exists():
                 raise serializers.ValidationError(
-                    ugettext(u'You can\'t leave a review on your own add-on.'))
+                    gettext('You can\'t leave a review on your own add-on.'))
 
             rating_exists_on_this_version = Rating.objects.filter(
                 addon=data['addon'], user=data['user'],
                 version=data['version']['version']).using('default').exists()
             if rating_exists_on_this_version:
                 raise serializers.ValidationError(
-                    ugettext(u'You can\'t leave more than one review for the '
-                             u'same version of an add-on.'))
+                    gettext('You can\'t leave more than one review for the '
+                             'same version of an add-on.'))
         return data
 
     def create(self, validated_data):
@@ -207,7 +222,8 @@ class RatingSerializer(BaseRatingSerializer):
     def save(self, **kwargs):
         # Take a copy of the body before the save because we pass it to
         # maybe_check_with_akismet to confirm it changed.
-        pre_save_body = unicode(self.instance.body) if self.instance else None
+        pre_save_body = six.text_type(
+            self.instance.body) if self.instance else None
 
         instance = super(RatingSerializer, self).save(**kwargs)
 

@@ -1,16 +1,8 @@
 #!/bin/sh
-# Example usage:
-#
-# $ docker build -t amoloadtests:latest -f Dockerfile.perftests
-# $ docker run -ti -e LOCUST_OPTS="-c 1 --no-web" \
-#   -e ATTACKED_HOST="https://addons.allizom.org" \
-#   amoloadtests:latest
-#   /code/tests/performance/run-locust.sh
-#
 # If you're running this against addons.allizom.org make sure to configure
 # the correct FxA environment variables:
 #
-# -e FXA_CLIENT_ID="..." -e FXA_CLIENT_SECRET="..."
+# FXA_CLIENT_ID="..." FXA_CLIENT_SECRET="..."
 #
 # To run this locally, use
 #   $ LOCUST_OPTS="-c 3 --no-web" ATTACKED_HOST="https://addons.allizom.org" tests/performance/run-locust.sh

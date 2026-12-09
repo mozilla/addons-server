@@ -1,5 +1,8 @@
 from django.core.serializers import serialize as object_serialize
-from django.utils.translation import ugettext, ugettext_lazy as _
+from django.utils.translation import gettext, gettext_lazy as _
+
+import six
+import waffle
 
 from rest_framework import serializers
 from rest_framework.validators import UniqueTogetherValidator
@@ -40,12 +43,14 @@ class CollectionAkismetSpamValidator(object):
             referrer=request_meta.get('HTTP_REFERER'),
             collection=self.serializer.instance,
             data=data)
+        raise_if_spam = waffle.switch_is_active('akismet-collection-action')
         if any((report.comment_check() for report in reports)):
             # We have to serialize and send it off to a task because the DB
             # transaction will be rolled back because of the ValidationError.
-            save_akismet_report.delay(object_serialize("json", reports))
-            raise serializers.ValidationError(ugettext(
-                'The text entered has been flagged as spam.'))
+            if raise_if_spam:
+                save_akismet_report.delay(object_serialize("json", reports))
+                raise serializers.ValidationError(gettext(
+                    'The text entered has been flagged as spam.'))
 
 
 class CollectionSerializer(serializers.ModelSerializer):
@@ -54,6 +59,7 @@ class CollectionSerializer(serializers.ModelSerializer):
     url = serializers.SerializerMethodField()
     author = BaseUserSerializer(default=serializers.CurrentUserDefault())
     public = serializers.BooleanField(source='listed', default=True)
+    uuid = serializers.UUIDField(format='hex', required=False)
 
     class Meta:
         model = Collection
@@ -82,30 +88,30 @@ class CollectionSerializer(serializers.ModelSerializer):
         # if we have a localised dict of values validate them all.
         if isinstance(value, dict):
             return {locale: self.validate_name(sub_value)
-                    for locale, sub_value in value.iteritems()}
+                    for locale, sub_value in six.iteritems(value)}
         if value.strip() == u'':
             raise serializers.ValidationError(
-                ugettext(u'Name cannot be empty.'))
+                gettext('Name cannot be empty.'))
         if DeniedName.blocked(value):
             raise serializers.ValidationError(
-                ugettext(u'This name cannot be used.'))
+                gettext('This name cannot be used.'))
         return value
 
     def validate_description(self, value):
-        if has_links(clean_nl(unicode(value))):
+        if has_links(clean_nl(six.text_type(value))):
             # There's some links, we don't want them.
             raise serializers.ValidationError(
-                ugettext(u'No links are allowed.'))
+                gettext('No links are allowed.'))
         return value
 
     def validate_slug(self, value):
         slug_validator(
             value, lower=False,
-            message=ugettext(u'The custom URL must consist of letters, '
-                             u'numbers, underscores or hyphens.'))
+            message=gettext('The custom URL must consist of letters, '
+                             'numbers, underscores or hyphens.'))
         if DeniedName.blocked(value):
             raise serializers.ValidationError(
-                ugettext(u'This custom URL cannot be used.'))
+                gettext('This custom URL cannot be used.'))
 
         return value
 

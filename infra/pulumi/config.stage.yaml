@@ -1,0 +1,642 @@
+---
+# Thunderbird Add-ons Server - Stage Environment
+# This configuration mirrors the current EC2 setup, targeting ECS Fargate
+#
+# Current architecture (EC2/Ansible) - based on our analysis:
+#   - Web servers -> Fargate web service
+#   - 2x celery workers -> Fargate worker service
+#   - 1x versioncheck server -> Fargate versioncheck service
+#   - 1x admin/cron server -> Fargate scheduled tasks
+#
+# Reference: thundernest-ansible/addons/env/*.yml
+
+resources:
+  # =============================================================================
+  # ECR Repository
+  # =============================================================================
+  # Container registry for addons-server images
+  # Images are published by the GitHub Actions build workflow
+  aws:ecr:Repository:
+    addons-server:
+      name: atn-stage-addons-server
+      image_tag_mutability: MUTABLE
+      force_delete: false  # Repo now holds CI-built images; protect from accidental destroy
+      scan_on_push: true
+      encryption_type: AES256
+      # Lifecycle policy keep last 50 tagged images (stage-/sha- prefixes), expire untagged after 7 days
+      # Matches tags prefixed with stage- (e.g., stage-latest) and sha- (commit SHAs)
+      lifecycle_policy: |
+        {
+          "rules": [
+            {
+              "rulePriority": 1,
+              "description": "Keep last 50 tagged images (stage-/sha- prefixes)",
+              "selection": {
+                "tagStatus": "tagged",
+                "tagPrefixList": ["stage-", "sha-"],
+                "countType": "imageCountMoreThan",
+                "countNumber": 50
+              },
+              "action": {
+                "type": "expire"
+              }
+            },
+            {
+              "rulePriority": 2,
+              "description": "Delete untagged images older than 7 days",
+              "selection": {
+                "tagStatus": "untagged",
+                "countType": "sinceImagePushed",
+                "countUnit": "days",
+                "countNumber": 7
+              },
+              "action": {
+                "type": "expire"
+              }
+            }
+          ]
+        }
+
+  # =============================================================================
+  # GitHub Actions OIDC Role
+  # =============================================================================
+  # Allows GH Actions to push images to ECR via OIDC
+  #
+  # After deployment
+  #   1. we copy the exported 'gha_ecr_publish_role_arn' value
+  #   2. we set it as repository variable AWS_ROLE_ARN in GitHub
+  #   3. this pushes to stage branch will then publish to ECR
+  #
+  # Trust policy restricts assumption to:
+  #   - repo:thunderbird/addons-server:ref:refs/heads/stage
+  #   - job_workflow_ref: .github/workflows/build-and-push.yml@refs/heads/stage
+  aws:iam:GitHubActionsOIDCRole:
+    github_org: thunderbird
+    github_repo: addons-server
+    allowed_branches:
+      - stage
+    workflow_file: .github/workflows/build-and-push.yml
+
+  # =============================================================================
+  # VPC Configuration
+  # =============================================================================
+  # Using MultiTierVpc for public/private subnet separation
+  # Public: Load balancers
+  # Private: Fargate tasks, RDS, ElastiCache, OpenSearch
+  tb:network:MultiTierVpc:
+    vpc:
+      cidr_block: 10.100.0.0/16
+      enable_dns_hostnames: true
+      enable_internet_gateway: true
+      enable_nat_gateway: true
+      egress_via_internet_gateway: true
+      egress_via_nat_gateway: true
+
+      # VPC Endpoints for AWS services (reduces NAT Gateway costs)
+      endpoint_interfaces:
+      - ecr.api
+      - ecr.dkr
+      - logs
+      - secretsmanager
+      - ssm
+      endpoint_gateways:
+      - s3
+
+      # Public subnets for ALBs
+      public_subnets:
+        us-west-2a:
+        - 10.100.1.0/24
+        us-west-2b:
+        - 10.100.2.0/24
+        us-west-2c:
+        - 10.100.3.0/24
+
+      # Private subnets for Fargate tasks
+      private_subnets:
+        us-west-2a:
+        - 10.100.101.0/24
+        us-west-2b:
+        - 10.100.102.0/24
+        us-west-2c:
+        - 10.100.103.0/24
+
+      # VPC Peering is handled in __main__.py (not here) because
+      # MultiTierVpc places peering routes on the default route table,
+      # but our subnets use custom public/private route tables.
+      # See __main__.py for peering connection, routes, and SG rules.
+
+  # =============================================================================
+  # Default VPC ingress (peering) rules
+  # =============================================================================
+  # These control which existing default VPC security groups accept inbound
+  # connections from the ATN stage VPC (10.100.0.0/16) for legacy backends
+  #
+  # If Secrets Manager points at a different RDS / ElastiCache than expected,
+  # we would add the relevant SG IDs here so ECS tasks can reach them
+  tb:network:DefaultVpcIngressRules:
+    stage_vpc_cidr: 10.100.0.0/16
+    default_vpc_route_table_id: rtb-0657e07f
+    # Redis / Memcached / ES/OpenSearch / EFS
+    services_sg_ids:
+      - sg-d5539ea9
+    # RDS MySQL / RabbitMQ
+    default_sg_ids:
+      - sg-5133b52c
+
+  # =============================================================================
+  # EFS Filesystem (dedicated stage storage)
+  # =============================================================================
+  # Dedicated stage filesystem in the ECS VPC. Replaces the original plan
+  # to mount the shared filesystem, which would fail because AWS EFS restricts
+  # mount targets to a single VPC per filesystem
+  #
+  # This follows the isolation model for stage to get dedicated resources
+  # (broker, Redis, cache, and now storage) rather than sharing infrastructure
+  # Non-stage add-on data can be synced on demand via one-way without coupling
+  # the storage layers
+  #
+  # NFS SG: allows inbound only from the listed container SGs.
+  # Versioncheck is excluded (matches existing Ansible config: efs: false)
+  aws:efs:FileSystem:
+    encrypted: true
+    performance_mode: generalPurpose
+    throughput_mode: bursting
+    lifecycle_policies:
+      - transition_to_ia: AFTER_30_DAYS
+    ingress_from_services:
+      - web
+      - worker
+
+  # =============================================================================
+  # Web Service - Fargate (intended to replace current web tier)
+  # =============================================================================
+  # Uvicorn with 4 processes, 4 WSGI threads per process
+  # Pulumi pins the stage image digest and sets the storage root and write mode.
+  tb:fargate:FargateClusterWithLogging:
+    web:
+      desired_count: 2
+      assign_public_ip: false
+      internal: false  # Public-facing ALB
+      enable_container_insights: true
+      health_check_grace_period_seconds: 120
+
+      services:
+        web:
+          name: atn-stage-web
+          container_name: caddy
+          container_port: 8000
+          listener_port: 443
+          listener_proto: HTTPS
+          listener_cert_arn: arn:aws:acm:us-west-2:768512802988:certificate/2cff184f-31a3-4e9e-b478-eff82076f06f
+          health_check:
+            path: /services/monitor.json
+            interval: 30
+            timeout: 10
+            healthy_threshold: 2
+            unhealthy_threshold: 3
+            matcher: '200'
+
+      task_definition:
+        cpu: '1024'      # 1 vCPU
+        memory: '2048'   # 2 GB
+        network_mode: awsvpc
+        requires_compatibilities:
+        - FARGATE
+
+        volumes:
+        - name: addons-efs
+          efs_volume_configuration:
+            root_directory: /
+            transit_encryption: ENABLED
+
+        container_definitions:
+          web:
+            essential: true
+            # Entrypoint uses docker-entrypoint.sh, command specifies service mode
+            command:
+            - web
+            mountPoints:
+            - sourceVolume: addons-efs
+              containerPath: /var/addons
+              readOnly: false
+            environment:
+            - name: DJANGO_SETTINGS_MODULE
+              value: settings_local_stage
+            # logConfiguration: omitted; tb_pulumi injects defaults targeting
+            # the log group it creates (thunderbird-addons-stage-web-fargate-logs)
+
+    # ===========================================================================
+    # Celery Worker Service - Fargate (intended to replace current worker tier)
+    # ===========================================================================
+    # t3a.large has 8GB RAM - needed for addons-linter memory requirements
+    # Multiple queue groups for different workloads
+    worker:
+      # Let autoscaling own capacity so a search cutover can update the worker at zero tasks.
+      assign_public_ip: false
+      internal: true
+      build_load_balancer: false  # Workers don't need ALB
+      enable_container_insights: true
+
+      task_definition:
+        cpu: '2048'      # 2 vCPU (match t3a.large)
+        memory: '8192'   # 8 GB (addons-linter needs significant memory)
+        network_mode: awsvpc
+        requires_compatibilities:
+        - FARGATE
+
+        volumes:
+        - name: addons-efs
+          efs_volume_configuration:
+            root_directory: /
+            transit_encryption: ENABLED
+
+        container_definitions:
+          worker:
+            essential: true
+            # Uses docker-entrypoint.sh worker mode
+            command:
+            - worker
+            mountPoints:
+            - sourceVolume: addons-efs
+              containerPath: /var/addons
+              readOnly: false
+            environment:
+            - name: DJANGO_SETTINGS_MODULE
+              value: settings_local_stage
+            - name: CELERY_CONCURRENCY
+              value: '4'
+            - name: CELERY_QUEUES
+              value: default,devhub,images,limited,priority,reviews,celery,api,files,search,tags,cron,ratings,reviewers,zadmin,stats,crypto,amo,addons,bandwagon,users
+            - name: CELERY_LOGLEVEL
+              value: info
+            # logConfiguration: omitted; tb_pulumi injects defaults targeting
+            # the log group it creates (thunderbird-addons-stage-worker-fargate-logs)
+
+    # ===========================================================================
+    # Versioncheck Service - Fargate (intended to replace current versioncheck)
+    # ===========================================================================
+    # Separate ALB endpoint for version checks at versioncheck-stage.thunderbird.net.
+    # Lightweight service - c7a.medium equivalent
+    versioncheck:
+      desired_count: 1
+      assign_public_ip: false
+      internal: false
+      enable_container_insights: true
+      health_check_grace_period_seconds: 60
+
+      services:
+        versioncheck:
+          name: atn-stage-vc
+          container_name: caddy
+          container_port: 8000
+          listener_port: 443
+          listener_proto: HTTPS
+          listener_cert_arn: arn:aws:acm:us-west-2:768512802988:certificate/2cff184f-31a3-4e9e-b478-eff82076f06f
+          health_check:
+            # Versioncheck uses a simpler health endpoint
+            path: /services/monitor.json
+            interval: 30
+            timeout: 5
+            healthy_threshold: 2
+            unhealthy_threshold: 3
+            matcher: '200'
+
+      task_definition:
+        cpu: '512'       # 0.5 vCPU (c7a.medium has 1 vCPU)
+        memory: '1024'   # 1 GB (c7a.medium has 2 GB)
+        network_mode: awsvpc
+        requires_compatibilities:
+        - FARGATE
+
+        container_definitions:
+          versioncheck:
+            essential: true
+            # Uses docker-entrypoint.sh versioncheck mode
+            command:
+            - versioncheck
+            environment:
+            - name: DJANGO_SETTINGS_MODULE
+              value: settings_local_stage
+            # logConfiguration: omitted; tb_pulumi injects defaults targeting
+            # the log group it creates (thunderbird-addons-stage-versioncheck-fargate-logs)
+
+  # Search uses the web task definition on its own task behind the web ALB.
+  # Each ALB path condition accepts up to three alternatives.
+  aws:ecs:Service:
+    search:
+      target_group: atn-stage-search
+      paths:
+        unprefixed: [/search/*, /tag/*]
+        thunderbird: [/thunderbird/search/*, /thunderbird/tag/*]
+        thunderbird-localized: [/*/thunderbird/search/*, /*/thunderbird/tag/*]
+        seamonkey: [/seamonkey/search/*, /seamonkey/tag/*]
+        seamonkey-localized: [/*/seamonkey/search/*, /*/seamonkey/tag/*]
+        api-v3: [/api/v3/addons/search/, /api/v3/addons/autocomplete/, /api/v3/addons/recommendations/]
+        api-v4: [/api/v4/addons/search/, /api/v4/addons/autocomplete/, /api/v4/addons/recommendations/]
+        api-v4dev: [/api/v4dev/addons/search/, /api/v4dev/addons/autocomplete/, /api/v4dev/addons/recommendations/]
+
+  # =============================================================================
+  # ElastiCache - Redis (intended to replace current Redis setup)
+  # =============================================================================
+  # Used for: Celery result backend
+  tb:elasticache:ElastiCacheReplicationGroup:
+    redis:
+      description: ATN Stage Redis cluster for Celery
+      engine: redis
+      engine_version: '7.1'
+      node_type: cache.t3.small
+      num_cache_nodes: 1
+      port: 6379
+      # source_cidrs will be populated from VPC CIDR
+
+  # Dedicated stage search. Elasticsearch 5.6 matches the app's typed mappings.
+  aws:elasticsearch:Domain:
+    elasticsearch_version: '5.6'
+    cluster_config:
+      instance_type: t3.small.elasticsearch
+      instance_count: 1
+    ebs_options:
+      ebs_enabled: true
+      volume_type: gp3
+      volume_size: 20
+      iops: 3000
+      throughput: 125
+
+  # =============================================================================
+  # ECS Service Autoscaling
+  # =============================================================================
+  # Target-tracking policies for CPU and memory utilisation
+  # Thresholds are here also sensible defaults; to be tuned
+  # after observing real workload performance
+  # Workers have higher memory threshold (addons-linter is memory-intensive)
+  tb:autoscale:EcsServiceAutoscaler:
+    web:
+      cpu_threshold: 70
+      ram_threshold: 70
+      min_capacity: 2  # Reserve capacity for traffic bursts and rolling releases.
+      max_capacity: 8
+      cooldown: 300
+
+    worker:
+      cpu_threshold: 70
+      ram_threshold: 80      # Higher: addons-linter memory spikes are normal
+      min_capacity: 1
+      max_capacity: 6
+      cooldown: 300
+
+    versioncheck:
+      cpu_threshold: 70
+      ram_threshold: 70
+      min_capacity: 1
+      max_capacity: 4
+      cooldown: 300
+
+  # =============================================================================
+  # Amazon MQ - RabbitMQ (stage-only Celery broker)
+  # =============================================================================
+  # Dedicated stage broker replacing the production RabbitMQ EC2 instance
+  # that atn/stage/celery_broker previously pointed to (issue #375)
+  aws:mq:RabbitMQBroker:
+    broker_name: atn-stage-rabbitmq
+    engine_version: '3.13'
+    host_instance_type: mq.m7g.medium
+    deployment_mode: SINGLE_INSTANCE
+    publicly_accessible: false
+    credentials_secret_name: atn/stage/mq_credentials
+    auto_minor_version_upgrade: true
+    maintenance_day: SUNDAY
+    maintenance_hour: '06:00'
+    ingress_from_services:
+      - web
+      - worker
+
+  # =============================================================================
+  # ElastiCache - Django cache in the stage VPC
+  # =============================================================================
+  aws:elasticache:Cluster:
+    memcached:
+      engine: memcached
+      engine_version: '1.6.22'
+      parameter_group_name: default.memcached1.6
+      node_type: cache.t4g.micro
+      num_cache_nodes: 1
+      port: 11211
+
+  # =============================================================================
+  # Security Groups
+  # =============================================================================
+  # Pattern from thunderbird-accounts: separate load_balancers and containers
+  # sections. For each Fargate service, matching entries in both. Workers with
+  # no ALB set load_balancers entry to null. Code dynamically wires
+  # source_security_group_id from LB SG to container ingress.
+  tb:network:SecurityGroupWithRules:
+    load_balancers:
+      web:
+        description: ALB security group for web service
+        rules:
+          ingress:
+          - description: HTTPS from internet
+            from_port: 443
+            to_port: 443
+            protocol: tcp
+            cidr_blocks:
+            - 0.0.0.0/0
+          - description: HTTP redirect
+            from_port: 80
+            to_port: 80
+            protocol: tcp
+            cidr_blocks:
+            - 0.0.0.0/0
+          egress:
+          - description: Allow all outbound
+            from_port: 0
+            to_port: 0
+            protocol: '-1'
+            cidr_blocks:
+            - 0.0.0.0/0
+      versioncheck:
+        description: ALB security group for versioncheck service
+        rules:
+          ingress:
+          - description: HTTPS from internet
+            from_port: 443
+            to_port: 443
+            protocol: tcp
+            cidr_blocks:
+            - 0.0.0.0/0
+          egress:
+          - description: Allow all outbound
+            from_port: 0
+            to_port: 0
+            protocol: '-1'
+            cidr_blocks:
+            - 0.0.0.0/0
+      worker: null  # Workers have no ALB
+
+    containers:
+      web:
+        description: Container security group for web Fargate tasks
+        rules:
+          ingress:
+          - description: From ALB to container port
+            from_port: 8000
+            to_port: 8000
+            protocol: tcp
+            # source_security_group_id wired dynamically in __main__.py
+          egress:
+          - description: Allow all outbound
+            from_port: 0
+            to_port: 0
+            protocol: '-1'
+            cidr_blocks:
+            - 0.0.0.0/0
+      versioncheck:
+        description: Container security group for versioncheck Fargate tasks
+        rules:
+          ingress:
+          - description: From ALB to container port
+            from_port: 8000
+            to_port: 8000
+            protocol: tcp
+            # source_security_group_id wired dynamically in __main__.py
+          egress:
+          - description: Allow all outbound
+            from_port: 0
+            to_port: 0
+            protocol: '-1'
+            cidr_blocks:
+            - 0.0.0.0/0
+      worker:
+        description: Container security group for worker Fargate tasks
+        rules:
+          ingress: []  # Workers have no inbound traffic
+          egress:
+          - description: Allow all outbound
+            from_port: 0
+            to_port: 0
+            protocol: '-1'
+            cidr_blocks:
+            - 0.0.0.0/0
+
+  # =============================================================================
+  # ECS Scheduled Tasks (Cron Jobs)
+  # =============================================================================
+  # Intended to replace the cron jobs from the current admin/cron setup
+  # Uses EventBridge Scheduler to trigger ECS tasks on schedule
+  aws:scheduler:ScheduledTasks:
+    # Every 5 minutes
+    auto-approve:
+      schedule_expression: rate(5 minutes)
+      command: [manage, auto_approve]
+      description: Auto-approve add-ons that meet criteria
+
+    # Hourly tasks
+    info-request-warning:
+      schedule_expression: cron(15 * * * ? *)
+      command: [manage, send_info_request_last_warning_notifications]
+      description: Send info request last warning notifications
+
+    addon-last-updated:
+      schedule_expression: cron(20 * * * ? *)
+      command: [manage, cron, addon_last_updated]
+      description: Update addon last_updated timestamps
+
+    update-addon-appsupport:
+      schedule_expression: cron(45 * * * ? *)
+      command: [manage, cron, update_addon_appsupport]
+      description: Update addon application support info
+
+    cleanup-extracted-file:
+      schedule_expression: cron(50 * * * ? *)
+      command: [manage, cron, cleanup_extracted_file]
+      description: Clean up extracted files
+
+    unhide-disabled-files:
+      schedule_expression: cron(55 * * * ? *)
+      command: [manage, cron, unhide_disabled_files]
+      description: Unhide disabled files
+
+    # Twice daily (5am and 5pm, 6am and 6pm UTC)
+    hide-disabled-files:
+      schedule_expression: cron(25 5,17 * * ? *)
+      command: [manage, cron, hide_disabled_files]
+      description: Hide disabled files
+
+    cleanup-image-files:
+      schedule_expression: cron(25 6,18 * * ? *)
+      command: [manage, cron, cleanup_image_files]
+      description: Clean up orphaned image files
+
+    # Daily tasks
+    update-user-ratings:
+      schedule_expression: cron(0 1 * * ? *)
+      command: [manage, cron, update_user_ratings]
+      description: Update user ratings aggregations
+
+    category-totals:
+      schedule_expression: cron(30 14 * * ? *)
+      command: [manage, cron, category_totals]
+      description: Update category totals
+
+    gc:
+      schedule_expression: cron(0 22 * * ? *)
+      command: [manage, cron, gc]
+      description: Garbage collection
+
+    dump-apps:
+      schedule_expression: cron(30 1 * * ? *)
+      command: [manage, dump_apps]
+      description: Dump application data
+
+    update-product-details:
+      schedule_expression: cron(45 1 * * ? *)
+      command: [manage, update_product_details]
+      description: Update product details from remote
+
+    add-latest-appversion:
+      schedule_expression: cron(0 2 * * ? *)
+      command: [manage, cron, add_latest_appversion]
+      description: Add latest application versions
+
+    update-global-totals:
+      schedule_expression: cron(40 0 * * ? *)
+      command: [manage, cron, update_global_totals]
+      description: Update global statistics totals
+
+    update-addon-daily-users:
+      schedule_expression: cron(20 0 * * ? *)
+      command: [manage, cron, update_addon_average_daily_users]
+      description: Update addon average daily users
+
+# =============================================================================
+# Secrets Manager - Required Secrets
+# =============================================================================
+# These secrets must be created manually or via separate Pulumi stack
+# before deploying the ECS services
+#
+# Required secrets (path: atn/stage/):
+#   - mysql (JSON with host, port, username, password)
+#   - mysql_ro (JSON with host, port, username, password -- RO user)
+#   - celery_broker (AMQP connection string, updated post-MQ-deploy)
+#   - celery_result_backend (Redis connection string)
+#   - django_secret_key
+#   - fxa (JSON with client_id, client_secret)
+#   - email_url (SMTP connection string)
+#   - recaptcha (JSON with public, private)
+#   - inbound_email (JSON with secret_key, validation_key)
+#   - server_email (email address -- currently unused by settings)
+#   - mq_credentials (JSON with username and password for the Amazon MQ
+#     broker; password >= 12 chars, no commas/colons/equals; used by
+#     Pulumi at deploy time, not by the application directly)
+#
+# Superseded secrets (housekeeping deletion candidates):
+#   - efs_filesystem_id -- replaced by Pulumi-managed aws:efs:FileSystem
+#   - mq_admin_password -- replaced by mq_credentials (JSON)
+
+# =============================================================================
+# Notes for implementation:
+# =============================================================================
+# 1. RDS MySQL - Not yet in tb_pulumi, may need custom component
+# 2. OpenSearch - Not yet in tb_pulumi, may need custom component
+# 3. EFS - Dedicated filesystem (custom, not in tb_pulumi)
+# 4. Amazon MQ (RabbitMQ) - Provisioned as stage broker (issue #375)

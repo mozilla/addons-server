@@ -25,7 +25,8 @@ class GZipMiddlewareForAPIOnly(GZipMiddleware):
     """
 
     def process_response(self, request, response):
-        if not request.is_api:
+        # Caddy serves the original bytes for an authorized file handoff.
+        if not request.is_api or response.has_header('X-Accel-Redirect'):
             return response
 
         return super(GZipMiddlewareForAPIOnly, self).process_response(

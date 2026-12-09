@@ -1,9 +1,10 @@
 from gzip import GzipFile
-from StringIO import StringIO
 
 from django.conf import settings
+from django.http import HttpResponse
 
 import mock
+from six import BytesIO
 
 from olympia.amo.tests import TestCase, addon_factory, reverse_ns
 from olympia.api.middleware import (
@@ -35,7 +36,7 @@ class TestGzipMiddleware(TestCase):
         """Test that we call the gzip middleware for API pages."""
         request = mock.Mock()
         request.is_api = True
-        GZipMiddlewareForAPIOnly().process_response(request, mock.Mock())
+        GZipMiddlewareForAPIOnly().process_response(request, HttpResponse())
         assert django_gzip_middleware.call_count == 1
 
     @mock.patch('django.middleware.gzip.GZipMiddleware.process_response')
@@ -53,8 +54,9 @@ class TestGzipMiddleware(TestCase):
         # been modified by another middleware.
         # Sadly, raven inserts 2 middlewares before, but luckily the ones it
         # automatically inserts not modify the response.
+        #print(settings.MIDDLEWARE)
         assert (
-            settings.MIDDLEWARE[4] ==
+            settings.MIDDLEWARE[5] ==
             'olympia.api.middleware.GZipMiddlewareForAPIOnly')
 
     def test_api_endpoint_gzipped(self):
@@ -77,5 +79,5 @@ class TestGzipMiddleware(TestCase):
 
         assert len(response_gzipped.content) < len(response.content)
         ungzipped_content = GzipFile(
-            '', 'r', 0, StringIO(response_gzipped.content)).read()
+            '', 'r', 0, BytesIO(response_gzipped.content)).read()
         assert ungzipped_content == response.content

@@ -1,11 +1,11 @@
-#
+# 
 #, fuzzy
 msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT 1.0\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2018-10-08 05:07+0000\n"
-"PO-Revision-Date: 2018-09-25 17:02+0000\n"
+"POT-Creation-Date: 2019-02-26 05:26+0000\n"
+"PO-Revision-Date: 2019-02-26 07:47+0000\n"
 "Last-Translator: Michael Wolf <milupo@sorbzilla.de>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "Language: hsb\n"
@@ -22,17 +22,8 @@ msgstr "Wotkazy dowolene njejsu."
 msgid "This display name cannot be used."
 msgstr "Tute pokazane mjeno njeda so wužiwać."
 
-msgid "Usernames cannot contain only digits."
-msgstr "Wužiwarske mjena njesmědźa jenož cyfry wobsahować."
-
-msgid "Enter a valid username consisting of letters, numbers, underscores or hyphens."
-msgstr "Zapodajće płaćiwe wužiwarske mjeno, kotrež z pismikow, ličbow, podsmužkow abo wjazawkow wobsteji."
-
-msgid "This username cannot be used."
-msgstr "Tute wužiwarske mjeno njeda so wužiwać."
-
-msgid "This username is already in use."
-msgstr "Tute wužiwarske mjeno so hižo wužiwa."
+msgid "The homepage field can only be used to link to external websites."
+msgstr "Polo startoweje strony da so jenož wužiwać, zo by z eksternymi websydłami zwjazało."
 
 msgid "Images must be either PNG or JPG."
 msgstr "Wobrazy dyrbja format PNG abo JPG měć."
@@ -50,8 +41,8 @@ msgstr "Sće hižo přizjewjeny."
 msgid "Your login attempt could not be parsed. Please try again."
 msgstr "Waš přizjewjenski posypt njeda so analyzować. Prošu spytajće hišće raz."
 
-msgid "Your account could not be found. Please try again."
-msgstr "Waše konto njeda so namakać. Prošu spytajće hišće raz."
+msgid "Your Firefox Account could not be found. Please try again."
+msgstr "Waše konto Firefox njeda so namakać. Prošu spytajće hišće raz."
 
 msgid "You could not be logged in. Please try again."
 msgstr "Waše přizjewjenje je so nimokuliło. Prošu spytajće hišće raz."
@@ -73,6 +64,9 @@ msgstr "Přepruwowanska přispomnjenka"
 
 msgid "Only latest versions of addons can have notes added."
 msgstr "Přispomnjenki dadźa so jenož najnowšim wersijam přidatkow přidać."
+
+msgid "Ratings"
+msgstr "Pohódnoćenja"
 
 msgid "Status"
 msgstr "Status"
@@ -144,10 +138,6 @@ msgstr[3] "Wšě znački dyrbja znajmjeńša {0} znamješkow měć."
 msgid "The text entered has been flagged as spam."
 msgstr "Tekst, kotryž sće zapodał, je so jako spam markěrował."
 
-#, python-format
-msgid "URL domain must be one of [%s], or a subdomain."
-msgstr "URL-domena dyrbi jedna z [%s] abo poddomena być."
-
 msgid "Categories cannot be changed while your add-on is featured for this application."
 msgstr "Kategorije njedadźa so změnić, mjeztym so waš přidatk za tute nałoženje předstaja."
 
@@ -163,20 +153,15 @@ msgid "The miscellaneous category cannot be combined with additional categories.
 msgstr "Kategorija „Wšelake“ njeda so z druhimi kategorijemi kombinować."
 
 #, python-format
+msgid "URL domain must be one of [%s], or a subdomain."
+msgstr "URL-domena dyrbi jedna z [%s] abo poddomena być."
+
+#, python-format
 msgid "Before changing your default locale you must have a name, summary, and description in that locale. You are missing %s."
 msgstr "Prjedy hač swoju standardnu rěč změniće, dyrbiće mjeno, zjeće a wopisanje w tutej rěči měć. %s hišće faluje."
 
 msgid "A license must be selected."
 msgstr "Dyrbiće licencu wubrać."
-
-msgid "Give Your Theme a Name."
-msgstr "Pomjenujće swoju drastu."
-
-msgid "Describe your Theme."
-msgstr "Wopisaj swoju drastu."
-
-msgid "Enter a new author's email address"
-msgstr "Zapodaj nowu e-mejlowu adresu awtora"
 
 msgid "Listed"
 msgstr "Nalistowane"
@@ -213,7 +198,6 @@ msgid "This add-on has been marked as experimental by its developers."
 msgstr "Tutón přidatk je so wot swojich wuwiwarjow jako eksperimentelny markěrował."
 
 #. {0} is the name of the add-on.
-#. {0} is the name of the add-on
 msgid "End-User License Agreement for {0}"
 msgstr "Licencne dojednanje za kóncnych wužiwarjow (EULA) za {0}"
 
@@ -485,9 +469,6 @@ msgstr "Prawa"
 msgid "This add-on has been marked as experimental by its developers"
 msgstr "Tutón přidatk je so wot swojich wuwiwarjow jako eksperimentelny markěrował"
 
-msgid "This add-on requires the following add-ons to work properly:"
-msgstr "Tutón přidatk sej slědowace přidatki wužaduje, zo by korektnje fungował:"
-
 msgid "Average"
 msgstr "Přerězk"
 
@@ -587,18 +568,18 @@ msgid "Some add-ons ask for permission to perform certain functions (example: a 
 msgstr "Někotre přidatki proša wo prawo, zo bychu wěste funkcije wuwjedli (na přikład: přidatk za rjadowanje rajtarkow prosy wo přistup na rajtarkowy system wašeho wobhladowaka)."
 
 msgid ""
-"Since you’re in control of your Thunderbird, the choice to grant or deny these requests is yours. Accepting permissions does not inherently compromise your browser’s performance or security, but in "
-"some rare cases risk may be involved."
+"Since you’re in control of your Firefox, the choice to grant or deny these requests is yours. Accepting permissions does not inherently compromise your browser’s performance or security, but in some"
+" rare cases risk may be involved."
 msgstr ""
-"Dokelž maće kontrolu nad swojim Thunderbird, móžeće wy tutym próstwam wotpowědować dać abo próstwa wotpokazać. Hdyž prawa daće, so zasadnje wukon abo wěstota wašeho wobhladowaka njepohubjeńša, ale w "
+"Dokelž maće kontrolu nad swojim Firefox, móžeće wy tutym próstwam wotpowědować dać abo próstwa wotpokazać. Hdyž prawa daće, so zasadnje wukon abo wěstota wašeho wobhladowaka njepohubjeńša, ale w "
 "rědkich padach je wěste riziko."
 
 #. This is a header of a list of things the add-on can do.
 msgid "This add-on can:"
 msgstr "Tutón přidatk móže:"
 
-msgid "Some add-ons ask for permission to perform certain functions. Since you’re in control of your Thunderbird, the choice to grant or deny these requests is yours."
-msgstr "Někotre přidatki proša wo prawo, zo bychu wěste funkcije wuwjedli. Dokelž wy kontrolu nad swojim Thunderbird maće, leži pola was, hač tute naprašowanja dopušćeće abo wotpokazujeće."
+msgid "Some add-ons ask for permission to perform certain functions. Since you’re in control of your Firefox, the choice to grant or deny these requests is yours."
+msgstr "Někotre přidatki proša wo prawo, zo bychu wěste funkcije wuwjedli. Dokelž wy kontrolu nad swojim Firefox maće, leži pola was, hač tute naprašowanja dopušćeće abo wotpokazujeće."
 
 msgid "Please note this add-on uses legacy technology, which gives it access to all browser functions and data without requesting your permission."
 msgstr "Prošu dźiwajće na to, zo tutón přidatk zestarjenu technologiju wužiwa, kotraž jemu přistup na wšě funkcije wobhladowaka a daty bjez toho, zo by wo wašu dowolnosć prosył."
@@ -729,6 +710,10 @@ msgstr "Administratorowe nastroje"
 msgid "Positive integer"
 msgstr "Pozitiwna cyła ličba"
 
+#, python-format
+msgid "This field can only be used to link to external websites. URLs on %(domain)s are not allowed."
+msgstr "Tute polo da so jenož wužiwać, zo by z eksternymi websydłami zwjazało. URL na %(domain)s dowolene njejsu."
+
 msgid "Incorrect, please try again."
 msgstr "Wopak, prošu spytajće hišće raz."
 
@@ -740,6 +725,12 @@ msgstr "To dyrbi płaćiwy heksadecimalny barbowy kod być, na přikład #000000
 
 msgid "Some features are temporarily disabled while we perform website maintenance. We'll be back to full capacity shortly."
 msgstr "Někotre funkcije su nachwilu znjemóžnjene, mjeztym websydło wothladujemy. Budźemy połnu funkcionalnosć bórze wotnowjeć."
+
+msgid "Must contain at least one printable character."
+msgstr "Dyrbi znajmjeńša jedne ćišćomne znamješko wobsahować."
+
+msgid "Ensure this field contains at least one letter or number character."
+msgstr "Tute polo dyrbi znajmjeńša jedyn pismik abo jedne ličbne znamješko wobsahować."
 
 msgid "Not allowed"
 msgstr "Njedowoleny"
@@ -754,8 +745,8 @@ msgid ""
 "You are seeing this message because this HTTPS site requires a 'Referer header' to be sent by your Web browser, but none was sent. This header is required for security reasons, to ensure that your "
 "browser is not being hijacked by third parties."
 msgstr ""
-"Widźiće tutu powěsć, dokelž tute HTTPS-sydło hłowowu linku ‚Referer‘ trjeba, kotruž waš wobhladowak dyrbi słać, ale njeje pósłał. Tuta hłowowa linka je trěbna z přičinow wěstoty, zo by zawěsćiła, "
-"zo so waš wobhladowak wot třećich njekapruje."
+"Widźiće tutu powěsć, dokelž tute HTTPS-sydło hłowowu linku ‚Referer‘ trjeba, kotruž waš wobhladowak dyrbi słać, ale njeje pósłał. Tuta hłowowa linka je trěbna z přičinow wěstoty, zo by zawěsćiła, zo"
+" so waš wobhladowak wot třećich njekapruje."
 
 msgid "If you have configured your browser to disable 'Referer' headers, please re-enable them, at least for this site, or for HTTPS connections, or for 'same-origin' requests."
 msgstr "Jeli sće swój wobhladowak konfigurował, zo byšće hłowowe linki ‚Referer‘ znjemóžnił, zmóžńće je zaso prošu, znajmjeńša za tute sydło abo za HTTPS-zwiski abo za naprašowanja ‚same-origin‘."
@@ -787,10 +778,10 @@ msgid "Add-ons Home Page"
 msgstr "Startowa strona přidatkow"
 
 #, python-format
-msgid "If you followed a link from somewhere, please %(open_bug_link)sfile an issue%(close_bug_link)s. Tell us where you came from and what you were looking for, and we'll do our best to fix it."
+msgid "If you followed a link from somewhere, please %(open_bug_link)sfile an issue %(close_bug_link)s. Tell us where you came from and what you were looking for, and we'll do our best to fix it."
 msgstr ""
-"Jeli sće něhdźe wotkazej slědował, %(open_bug_link)szałožće prošu zmylkowu rozprawu%(close_bug_link)s. Zdźělće nam, zwotkelž sće přišoł a za čimž sće pytał, a my budźemy naše najlěpše, zo bychmy "
-"problem rozrisali."
+"Jeli sće wot něhdźe wotkazej slědował, %(open_bug_link)szałožće prošu zmylkowu rozprawu%(close_bug_link)s. Zdźělće nam, zwotkelž sće přišoł a za čimž sće pytał, a my budźemy naše najlěpše, zo bychmy"
+" problem rozrisali."
 
 msgid "Not Found"
 msgstr "Njenamakany"
@@ -798,17 +789,17 @@ msgstr "Njenamakany"
 #, python-format
 msgid ""
 "<h1>We're sorry, but we can't find what you're looking for.</h1> <p> The page or file you requested wasn't found on our site. It's possible that you clicked a link that's out of date, or typed in "
-"the address incorrectly. </p> <ul> <li>If you typed in the address, please double check the spelling.</li> <li> If you followed a link from somewhere, please <a href=\"https://github.com/mozilla/"
-"addons-server/issues/new/\">file an issue</a>. Tell us where you came from and what you were looking for, and we'll do our best to fix it. </li> </ul> <p>Or you can just jump over to some of the "
-"popular pages on our website.</p> <ul> <li>Are you interested in a <a href=\"%(rec)s\">list of featured add-ons</a>?</li> <li> Do you want to <a href=\"%(search)s\">search for add-ons</a>? You may "
-"go to the <a href=\"%(search)s\">search page</a> or just use the search field above. </li> <li> If you prefer to start over, just go to the <a href=\"%(home)s\">add-ons front page</a>. </li> </ul>"
+"the address incorrectly. </p> <ul> <li>If you typed in the address, please double check the spelling.</li> <li> If you followed a link from somewhere, please %(open_bug_link)sfile an "
+"issue%(close_bug_link)s. Tell us where you came from and what you were looking for, and we'll do our best to fix it. </li> </ul> <p>Or you can just jump over to some of the popular pages on our "
+"website.</p> <ul> <li>Are you interested in a <a href=\"%(rec)s\">list of featured add-ons</a>?</li> <li> Do you want to <a href=\"%(search)s\">search for add-ons</a>? You may go to the <a "
+"href=\"%(search)s\">search page</a> or just use the search field above. </li> <li> If you prefer to start over, just go to the <a href=\"%(home)s\">add-ons front page</a>. </li> </ul>"
 msgstr ""
 "<h1>Bohužel njemóžemy namakać, štož pytaće.</h1> <p> Strona abo dataja, wo kotruž sće prosył, njeje so na našim sydle namakała. Je móžno, zo sće na zestarjeny wotkaz kliknył abo adresu wopak "
-"zapisał. </p> <ul> <li>Jeli sće adresu zapisał, klikńće dwójce, zo byšće prawopis kontrolował.</li> <li> Jeli sće wotkazej wot něhdźe slědował, <a href=\"https://github.com/mozilla/addons-server/"
-"issues/new/\">pisajće prošu zmylkowu rozprawu</a>. Zdźělće nam, zwotkelž sće přišoł a za čimž sće pytał, a my budźemy naše najlěpše činić, zo bychmy problem rozrisali. </li> </ul> <p>Abo móžeće "
-"prosće k někotrym z woblubowanych stronow na našim websydle skočić.</p> <ul> <li>Zajimujeće so za <a href=\"%(rec)s\">lisćinu předstajenych přidatkow</a>?</li> <li> Chceće <a href=\"%(search)s"
-"\">přidatki pytać</a>? Móžeće k <a href=\"%(search)s\">pytanskej stronje</a> přeńć abo prosće pytanske polo horjeka wužiwać. </li> <li> Jeli chceće radšo znowa započeć, dźiće prosće k <a href="
-"\"%(home)s\">startowej stronje přidatkow</a>. </li> </ul>"
+"zapisał. </p> <ul> <li>Jeli sće adresu zapisał, klikńće dwójce, zo byšće prawopis kontrolował.</li> <li> Jeli sće wotkazej wot něhdźe slědował, %(open_bug_link)spisajće prošu zmylkowu "
+"rozprawu%(close_bug_link)s. Zdźělće nam, zwotkelž sće přišoł a za čimž sće pytał, a my budźemy naše najlěpše činić, zo bychmy problem rozrisali. </li> </ul> <p>Abo móžeće prosće k někotrym z "
+"woblubowanych stronow na našim websydle skočić.</p> <ul> <li>Zajimujeće so za <a href=\"%(rec)s\">lisćinu předstajenych přidatkow</a>?</li> <li> Chceće <a href=\"%(search)s\">přidatki pytać</a>? "
+"Móžeće k <a href=\"%(search)s\">pytanskej stronje</a> přeńć abo prosće pytanske polo horjeka wužiwać. </li> <li> Jeli chceće radšo znowa započeć, dźiće prosće k <a href=\"%(home)s\">startowej "
+"stronje přidatkow</a>. </li> </ul>"
 
 msgid "Oops"
 msgstr "Hopla"
@@ -853,8 +844,8 @@ msgid ""
 "<p> Please enter <strong>all the words</strong> below, <strong>separated by a space if necessary</strong>. </p> <p> If this is hard to read, you can <a href=\"#\" id=\"recaptcha_different\">try "
 "different words</a> or <a href=\"#\" id=\"recaptcha_audio\">try a different type of challenge</a> instead. </p>"
 msgstr ""
-"<p>Prošu zapodajće <strong>wšě slědowace słowa</strong>, <strong>dźělene přez mjezota, jeli trěbne</strong>.</p> <p> Jeli to je lědma čitajomne, móžeće <a href=\"#\" id=\"recaptcha_different"
-"\">druhe słowa wupruwować</a> abo <a href=\"#\" id=\"recaptcha_audio\">druhi typ nadawka</a> město toho spytać.</p>"
+"<p>Prošu zapodajće <strong>wšě slědowace słowa</strong>, <strong>dźělene přez mjezota, jeli trěbne</strong>.</p> <p> Jeli to je lědma čitajomne, móžeće <a href=\"#\" id=\"recaptcha_different\">druhe"
+" słowa wupruwować</a> abo <a href=\"#\" id=\"recaptcha_audio\">druhi typ nadawka</a> město toho spytać.</p>"
 
 msgid "Top Rated"
 msgstr "Najlěpje pohódnoćene"
@@ -880,9 +871,6 @@ msgstr "Zběrki"
 
 msgid "Collections I've Made"
 msgstr "Zběrki, kotrež ja sym wutworił"
-
-msgid "My Favorite Add-ons"
-msgstr "Moje najlubše přidatki"
 
 msgid "More&hellip;"
 msgstr "Wjace&hellip;"
@@ -991,8 +979,8 @@ msgstr "Wersije"
 
 #, python-format
 msgid ""
-"If your supported application does not require a manifest file, you still must include one with the required properties as specified %(amo_manifests_mdn_link_open)shere"
-"%(amo_manifests_mdn_link_close)s."
+"If your supported application does not require a manifest file, you still must include one with the required properties as specified "
+"%(amo_manifests_mdn_link_open)shere%(amo_manifests_mdn_link_close)s."
 msgstr "Jeli waše podpěrane nałoženje manifestowu dataju njetrjeba, dyrbiće hišće jednu z trěbnymi kajkosćemi přidać, kaž su %(amo_manifests_mdn_link_open)stu%(amo_manifests_mdn_link_close)s podate."
 
 msgid "Only I can view this collection."
@@ -1013,9 +1001,6 @@ msgstr "Wopisajće swoju zběrku (wotkazy dowolene njejsu)."
 msgid "Privacy:"
 msgstr "Priwatnosć:"
 
-msgid "Icon"
-msgstr "Symbol"
-
 msgid "Please don't fill out this field, it's used to catch bots"
 msgstr "Prošu njewupjelnjejće tute polo, wužiwa so, zo by awtomatizowane zapiski spóznał"
 
@@ -1024,12 +1009,6 @@ msgstr "Tute mjeno njeda so wužiwać."
 
 msgid "This url is already in use by another collection"
 msgstr "Tutón URL so hižo wot druheje zběrki wužiwa"
-
-msgid "Icons must be either PNG or JPG."
-msgstr "Symbole dyrbja pak we formaće PNG pak JPG być."
-
-msgid "Icons cannot be animated."
-msgstr "Symbole njedadźa so animować."
 
 msgid "This custom URL is already in use by another one of your collections."
 msgstr "Tutón swójski URL so hižo wot druheje z wašich zběrkow wužiwa."
@@ -1068,9 +1047,6 @@ msgstr "Zběrka je so zaktualizowała!"
 #, python-format
 msgid "<a href=\"%(url)s\">View your collection</a> to see the changes."
 msgstr "<a href=\"%(url)s\">Wobhladajće sej swoju zběrku</a>, zo byšće změny widźał."
-
-msgid "Icon Deleted"
-msgstr "Symbol zhašany"
 
 msgid "Create a New Collection"
 msgstr "Nowu zběrku wutworić"
@@ -1155,9 +1131,6 @@ msgstr "Zběrki su skupiny přiwuznych přidatkow, kotrež móže kóždy wutwor
 msgid "Explore Collections"
 msgstr "Zběrki wuslědźić"
 
-msgid "Common Tags"
-msgstr "Zwučene znački"
-
 msgid ""
 "Add-ons that you mark as favorites using the <b>Add to Favorites</b> feature appear below. This collection is currently <b>public</b>, which means everyone can see it. If you would like to hide it "
 "from public view, click the button below to make it private."
@@ -1166,8 +1139,8 @@ msgstr ""
 "zjawna njeje, klikńće na tłóčatko deleka, zo byšće ju priwatnu činił."
 
 msgid ""
-"Add-ons that you mark as favorites using the <b>Add to Favorites</b> feature appear below. This collection is currently <b>private</b>, which means only you can see it. If you would like everyone "
-"to be able to see your favorites, click the button below to make it public."
+"Add-ons that you mark as favorites using the <b>Add to Favorites</b> feature appear below. This collection is currently <b>private</b>, which means only you can see it. If you would like everyone to"
+" be able to see your favorites, click the button below to make it public."
 msgstr ""
 "Přidatki, kotrež z pomocu funkcije <b>Faworitam přidać</b> jako fawority markěrujeće, so deleka jewja. Tuta zběrka je tuchwilu <b>priwatna</b>, to rěka, jenož wy móžeće ju widźeć. Jeli chceće, zo "
 "kóždy móže waše fawority widźeć, klikńće na tłóčatko deleka, zo byšće ju zjawnu činił."
@@ -1218,7 +1191,7 @@ msgstr "Z faworitow wotstronić"
 msgid "Add to favorites"
 msgstr "Faworitam přidać"
 
-#. {0} is a username.
+#. {0} is a the user's name.
 msgid "Collections by {0}"
 msgstr "Zběrki wot {0}"
 
@@ -1233,20 +1206,14 @@ msgstr "Zběrki su skupiny přiwuznych přidatkow, kotrež kóždy móže wutwor
 msgid "by %(author_link)s"
 msgstr "wot %(author_link)s"
 
+msgid "My Favorite Add-ons"
+msgstr "Moje najlubše přidatki"
+
 msgid "Create a Collection"
 msgstr "Zběrku wutworić"
 
 msgid "Collections make it easy to keep track of favorite add-ons and share your perfectly customized browser with others."
 msgstr "Zběrki wosnadnjeja slědowanje wašich najlubšich přidatkow a dźělenje wašeho perfektnje přiměrjeneho wobhladowaka z druhimi."
-
-msgid "Collection Icon"
-msgstr "Symbol zběrki"
-
-msgid "Reset"
-msgstr "Wróćo stajić"
-
-msgid "PNG and JPG supported.  Image will be resized to 32x32."
-msgstr "PNG a JPG so podpěrujetej. Wobraz so na 32x32 přiměrja."
 
 msgid "There are errors in this form.  Please correct them below."
 msgstr "Zmylki su w formularje. Prošu poprawće je deleka."
@@ -1359,16 +1326,10 @@ msgstr "Słownik instalować"
 msgid "Install Language Pack"
 msgstr "Rěčny pakćik instalować"
 
-msgid "Download Dictionary"
-msgstr "Słownik sćahnyć"
-
-msgid "Download Language Pack"
-msgstr "Rěčny pakćik sćahnyć"
-
 #, python-format
 msgid ""
-"Installing a dictionary add-on will add a new language option to your %(app_name)s spell-checker, which checks your spelling when you fill out Web forms. Language pack add-ons change the language "
-"of the entire application."
+"Installing a dictionary add-on will add a new language option to your %(app_name)s spell-checker, which checks your spelling when you fill out Web forms. Language pack add-ons change the language of"
+" the entire application."
 msgstr ""
 "Instalowanje słownikoweho přidatka prawopisnej kontroli %(app_name)s nowe rěčne nastajenje přidawa, kotrež waš prawopis kontroluje, hdyž formulary wupjelnjeće. Rěčne pakćiki rěč cyłeho nałoženja "
 "změnja."
@@ -1517,8 +1478,7 @@ msgstr "Wšě najwyše pohódnoćene pokazać"
 
 #, python-format
 msgid "Over 300,000 designs to personalize your browser! Move your mouse over a Background Theme to try it on. <a href=\"%(url)s\" class=\"more-info\">Start exploring</a>"
-msgstr ""
-"Wjace hač 300,000 designow, zo byšće swój wobhladowak personalizował! Pohibujće swoju myšku nad pozadkowu drastu, zo by ju wupruwował. <a href=\"%(url)s\" class=\"more-info\">Rozhladajće so</a>"
+msgstr "Wjace hač 300,000 designow, zo byšće swój wobhladowak personalizował! Pohibujće swoju myšku nad pozadkowu drastu, zo by ju wupruwował. <a href=\"%(url)s\" class=\"more-info\">Rozhladajće so</a>"
 
 msgid "Want more personalization?"
 msgstr "Chceće wjace personalizacije?"
@@ -1527,8 +1487,7 @@ msgstr "Chceće wjace personalizacije?"
 #. theme.
 #, python-format
 msgid "Complete Themes transform the look of your browser with styles for the window frame, address bar, buttons, tabs, and menus. <a href=\"%(url)s\" class=\"more-info\">Start exploring</a>"
-msgstr ""
-"Dospołne drasty měnjeja wonkowny napohlad wašeho wobhladowaka přez stile za woknowy wobłuk, adresowu lajstu, tłóčatka, rajtarki a menije. <a href=\"%(url)s\" class=\"more-info\">Rozhladujće so</a>"
+msgstr "Dospołne drasty měnjeja wonkowny napohlad wašeho wobhladowaka přez stile za woknowy wobłuk, adresowu lajstu, tłóčatka, rajtarki a menije. <a href=\"%(url)s\" class=\"more-info\">Rozhladujće so</a>"
 
 msgid "Up & Coming Themes"
 msgstr "Nastawace drasty"
@@ -1538,82 +1497,6 @@ msgstr "Wšě nastawace pokazać"
 
 msgid "No themes found"
 msgstr "Žane drasty namakane"
-
-msgid "All"
-msgstr "Wšě"
-
-msgid "Add-on Compatibility Reports"
-msgstr "Rozprawy wo přidatkowej kompatibelnosći"
-
-#, python-format
-msgid ""
-"<p> Reports submitted to us through the <a href=\"%(url_)s\">Add-on Compatibility Reporter</a> are collected here for developers to view. These reports help us determine which add-ons will need "
-"help supporting an upcoming Firefox version. </p>"
-msgstr ""
-"<p> Rozprawy, kotrež su so nam přez <a href=\"%(url_)s\">rozprawjak přidatkoweje kompatibelnosće</a> připokazali, so tu zběraja, zo móhli wuwiwarjo je čitać. Tute rozprawy nam pomhaja postajić, "
-"kotre přidatki pomoc trjebaja, zo bychu přichodnu wersiju Firefox podpěrowali.</p>"
-
-msgid "Reports for your Add-ons"
-msgstr "Rozprawy za waše přidatki"
-
-msgid "Enter the GUID of an add-on below to view any reports we've received."
-msgstr "Zapodajće GUID jednoho ze slědowacych přidatkow, zo byšće rozprawy čitał, kotrež smy dóstali."
-
-msgid "{addon} Compatibility Reports"
-msgstr "Rozprawy kompatibelnosće přidatka {addon}"
-
-msgid "{0} success report"
-msgid_plural "{0} success reports"
-msgstr[0] "{0} rozprawa wuspěcha"
-msgstr[1] "{0} rozprawje wuspěcha"
-msgstr[2] "{0} rozprawy wuspěcha"
-msgstr[3] "{0} rozprawow wuspěcha"
-
-msgid "{0} problem report"
-msgid_plural "{0} problem reports"
-msgstr[0] "{0} rozprawa wo problemach"
-msgstr[1] "{0} rozprawje wo problemach"
-msgstr[2] "{0} rozprawy wo problemach"
-msgstr[3] "{0} rozprawow wo problemach"
-
-msgid "View all"
-msgstr "Wšě pokazać"
-
-msgid "Filter by Application"
-msgstr "Po nałoženju filtrować"
-
-msgid "Report Type"
-msgstr "Typ rozprawy"
-
-msgid "Version"
-msgstr "Wersija"
-
-msgid "Application Version"
-msgstr "Nałoženska wersija"
-
-msgid "Application Build"
-msgstr "Wersija nałoženja"
-
-msgid "Platform"
-msgstr "Platforma"
-
-msgid "e10s Enabled"
-msgstr "e10s zmóžnjeny"
-
-msgid "e10s Compatible"
-msgstr "Z e10s kompatibelny"
-
-msgid "Submitted"
-msgstr "Wotpósłane"
-
-msgid "Success"
-msgstr "Wuspěch"
-
-msgid "Problem"
-msgstr "Problem"
-
-msgid "No reports found."
-msgstr "Žane rozprawy namakane."
 
 msgid "{addon} was created."
 msgstr "{addon} je so wutworił."
@@ -2015,63 +1898,146 @@ msgstr "Tykače"
 msgid "Themes (Static)"
 msgstr "Drasty (statiske)"
 
-#. Review points sources other than add-ons and themes.
-msgid "Other"
-msgstr "Druhe"
-
-msgid "Exception"
-msgstr "Wuwzaće"
-
-msgid "Release"
-msgstr "Wersija"
-
-msgid "Change"
-msgstr "Změna"
-
-msgid "Compatible"
-msgstr "Kompatibelny"
-
-msgid "Incompatible"
-msgstr "Inkompatibelny"
-
 msgid "Alerts & Updates"
 msgstr "Pokazy a aktualizacije"
+
+msgid "Download Firefox extensions that help you stay up-to-date, track tasks, improve efficiency. Find extensions that reload tabs, manage productivity, and more."
+msgstr "Sćehńće rozšěrjenja Firefox, kotrež wam pomhaja, na běžnym wostać, nadawkam slědować, eficiencu polěpšić. Pytajće rozšěrjenja, kotrež rajtarki znowa začitaja, produktiwitu rjaduja a wjace."
 
 msgid "Appearance"
 msgstr "Napohlad"
 
+msgid "Download extensions that modify the appearance of websites and the browser Firefox. This category includes extensions for dark themes, tab management, and more."
+msgstr "Sćehńće rozšěrjenja, kotrež napohlad websydłow a wobhladowak Firefox měnjeja. Tuta kategorija rozšěrjenja za ćmowe drasty, rjadowanje rajtarkow a wjace zapřijima."
+
 msgid "Bookmarks"
 msgstr "Zapołožki"
+
+msgid "Download extensions that enhance bookmarks by password-protecting them, searching for duplicates, finding broken bookmarks, and more."
+msgstr "Sćehńće rozšěrjenja, zo byšće zapołožki polěpšił: škitajće je z hesłom, pytajće za duplikatami, namakajće njepłaćiwe zapołožki a wjace."
 
 msgid "Download Management"
 msgstr "Rjadowanje sćehnjenjow"
 
+msgid "Download Firefox extensions that can help download web, music and video content. You can also find extensions to manage downloads, share files, and more."
+msgstr "Sćehńće rozšěrjenja Firefox, z kotrymiž wobsah weba, hudźby a wideja sćahnyć. Móžeće tež rozšěrjenje namakać, zo byšće sćehnjenja rjadował, dataje dźělił a wjace."
+
 msgid "Feeds, News & Blogging"
 msgstr "Kanale, powěsće a blogowanje"
+
+msgid "Download Firefox extensions that remove clutter so you can stay up-to-date on social media, catch up on blogs, RSS feeds, reduce eye strain, and more."
+msgstr "Sćehńće rozšěrjenja Firefox, kotrež mylacy wobsah wotstronjeja, zo byšće w socialnych medijach na běžnym wostał, blogi a RSS-kanale čitał, napinanje wočow redukował a wjace."
 
 msgid "Games & Entertainment"
 msgstr "Hry a zabawjenje"
 
+msgid "Download Firefox extensions to boost your entertainment experience. This category includes extensions that can enhance gaming, control video playback, and more."
+msgstr "Sćehńće rozšěrjenja Firefox, zo byšće swoje zabawne dožiwjenje polěpšił. Tuta kategorija rozšěrjenja zapřijima, kotrež hraće polěpšeja, wothrawanje widejow wodźa a wjace."
+
 msgid "Language Support"
 msgstr "Rěčna podpěra"
+
+msgid "Download Firefox extensions that offer language support like grammar check, look-up words, translate text, provide text-to-speech, and more."
+msgstr "Sćehńće rozšěrjenja Firefox, kotrež rěčnu podpěru kaž gramatikowu kontrolu, hladanje za słowami, přełožowanje teksta, rěčne wudaće a wjace skića."
 
 msgid "Photos, Music & Videos"
 msgstr "Fota, hudźba a wideja"
 
+msgid "Download Firefox extensions that enhance photo, music and video experiences. Extensions in this category modify audio and video, reverse image search, and more."
+msgstr "Sćehńće rozšěrjenja Firefox, kotrež fotowe, hudźbne a widejowe dožiwjenja polěpšeja. Rozšěrjenja w tutej kategoriji awdio a widejo, nawopačne wobrazowe pytanje a wjace změnja."
+
 msgid "Privacy & Security"
 msgstr "Priwatnosć a wěstota"
+
+msgid "Download Firefox extensions to browse privately and securely. This category includes extensions to block annoying ads, prevent tracking, manage redirects, and more."
+msgstr ""
+"Sćehńće rozšěrjenja Firefox, zo byšće priwatnje a wěsće přehladował. Tuta kategorija rozšěrjenja zapřijima, kotrež wobćežne wabjenje blokuja, slědowanju zadźěwaja, dalesposrědkowanja rjaduja a "
+"wjace."
+
+msgid "Download Firefox extensions for search and look-up. This category includes extensions that highlight and search text, lookup IP addresses/domains, and more."
+msgstr "Sćehńće rozšěrjenja Firefox za pytanje a hladanje za informacijemi. Tuta kategorija rozšěrjenja zapřijima, kotrež tekst wuzběhuja a pytaja, za IP-adresami/domenami hladaja a wjace."
 
 msgid "Shopping"
 msgstr "Nakupowanje"
 
+msgid "Download Firefox extensions that can enhance your online shopping experience with coupon finders, deal finders, review analyzers, more."
+msgstr "Sćehńće rozšěrjenja Firefox, kotrež waše nakupowanske dožiwjenje online z namakakami dobropisow a poskitkow, pohódnoćenskimi analyzami a wjace polěpšeja."
+
 msgid "Social & Communication"
 msgstr "Socialne a komunikacija"
+
+msgid "Download Firefox extensions to enhance social media and instant messaging. This category includes improved tab notifications, video downloaders, and more."
+msgstr "Sćehńće rozšěrjenja Firefox, zo byšće socialne medije a wuměnu hnydomnych powěsćow polěpšił. Tuta kategorija polěpšene rajtarkowe zdźělenki, sćehnjenja widejow a wjace zapřijima."
 
 msgid "Tabs"
 msgstr "Rajtarki"
 
+msgid "Download Firefox extension to customize tabs and the new tab page. Discover extensions that can control tabs, change the way you interact with them, and more."
+msgstr "Sćehńće rozšěrjenje Firefox, zo byšće stronu noweho rajtarka přiměrił. Wuslědźće rozšěrjenja, kotrež rajtarki wodźa, wašnje změnić, na kotrež z nimi interagujeće a wjace."
+
 msgid "Web Development"
 msgstr "Webwuwiwanje"
+
+msgid "Download Firefox extensions that feature web development tools. This category includes extensions for GitHub, user agent switching, cookie management, and more."
+msgstr "Sćehńće rozšěrjenja Firefox, kotrež nastroje webwuwića předstajeja. Tuta kategorija rozšěrjenja za GitHub, přeměnjenje wužiwarskeho agenta, rjadowanje plackow a wjace zapřijima."
+
+#. Review points sources other than add-ons and themes.
+msgid "Other"
+msgstr "Druhe"
+
+msgid "Download Firefox extensions that can be unpredictable and creative, yet useful for those odd tasks."
+msgstr "Sćehńće rozšěrjenja Firefox, kotrež móža njepředwidźomne a kreatiwne być, ale su wužitne za tute njewšědne nadawki."
+
+msgid "Device Features & Location"
+msgstr "Gratowe funkcije a stejnišćo"
+
+msgid "Download extensions to enhance Firefox for Android. Perform quick searches, free up system resources, take notes, and more."
+msgstr "Sćehńće rozšěrjenja, zo byšće Firefox za Android polěpšił. Přewjedźće spěšne pytanja, wuswobodźće systemowe resursy, čińće sej noticy a wjace."
+
+msgid "Experimental"
+msgstr "Eksperimentelne"
+
+msgid "Download Firefox extensions that are regularly updated and ready for public testing. Your feedback informs developers on changes to make in upcoming versions."
+msgstr ""
+"Sćehńće rozšěrjenja Firefox, kotrež so prawidłownje aktualizuja a su hotowe za zjawne testowanje. Waša rezonanca informuje wuwiwarjow wo změnach, kotrež so maja w přichodnych wersijach přewjesć."
+
+msgid "Performance"
+msgstr "Wukon"
+
+msgid "Download extensions that give Firefox a performance boost. Find extensions that help you be more productive and efficient by blocking annoying ads and more."
+msgstr "Sćehńće rozšěrjenja, kotrež wukon Firefox powyšeja. Namakajće rozšěrjenja, kotrež wobćežne wabjenje blokuja, zo bychu wam pomhali, bóle produktiwny a eficientny być."
+
+msgid "Photos & Media"
+msgstr "Fota a medije"
+
+msgid "Download Firefox extensions to enhance photos and media. This category includes extensions to reverse search images, capture full page screenshots, and more."
+msgstr "Sćehńće rozšěrjenja Firefox, zo byšće fota a medije polěpšił. Tuta kategorija rozšěrjenja za nawopačne pytanja za wobrazami, za činjenje cyłostronskich fotow wobrazowki a wjace zapřijima."
+
+msgid "Security & Privacy"
+msgstr "Wěstota a priwatnosć"
+
+msgid "Download Firefox extensions to surf safely and privately. Discover extensions that can stop sneaky ad trackers in their tracks, easily clear browsing history, and more."
+msgstr ""
+"Sćehńće rozšěrjenja Firefox, zo byšće wěsće priwatnje přehladował. Wuslědźće rozšěrjenja, kotrež móža přesćěhowanje přez zachribjetne wabjenske přesćěhowaki zadźeržeć, přehladowansku historiju "
+"lochko prózdnja a wjace."
+
+msgid "Social Networking"
+msgstr "Socialne syće"
+
+msgid "Download Firefox extensions to enhance your experience on popular social networking websites such as YouTube, GitHub, Reddit, and more."
+msgstr "Sćehńće rozšěrjenja Firefox, zo byšće swoje dožiwjenje na woblubowanych websydłach syćoweho dźěła, na přikład YouTube, GitHub, Reddit a wjace polěpšił."
+
+msgid "Sports & Games"
+msgstr "Sport a hry"
+
+msgid "Download Firefox extensions to give your entertainment experience a boost with live stream enhancers, sports updates, and more."
+msgstr "Sćehńće rozšěrjenja Firefox, zo byšće swoje zabawne dožiwjenje z rozšěrjenjemi live stream, sportowymi powěsćemi a wjace polěpšił."
+
+msgid "User Interface"
+msgstr "Wužiwarski powjerch"
+
+msgid "Download user interface Firefox extensions to alter web pages for easier reading, searching, browsing, and more."
+msgstr "Sćehńće rozšěrjenja wužiwarskeho powjercha Firefox, z kotrymiž webstrony změniće, zo byšće móhł je lóšo čitać, pytać, přehladować a wjace."
 
 msgid "Animals"
 msgstr "Zwěrjata"
@@ -2103,35 +2069,82 @@ msgstr "Sport"
 msgid "Abstract"
 msgstr "Abstraktne"
 
+msgid "Download Firefox artistic and conceptual themes. This category includes colorful palettes and shapes, fantasy landscapes, playful cats, psychedelic flowers."
+msgstr "Sćehńće wuměłske a koncepcionelne drasty Firefox. Tuta kategorija pisane palety a twary, fantazijowe krajiny, hrajkate kóčki, psychedeliske kwětki zapřijima."
+
 msgid "Causes"
 msgstr "Přiležnosće"
+
+msgid "Download Firefox themes for niche interests and topics. This category includes sports themes, holidays, philanthropic causes, nationalities, and much more."
+msgstr "Sćehńće drasty Firefox za nišowe zajimy a temy. Tuta kategorija sportowe drasty, swjatki, filantropiske winy, narodnosće a wjele wjace zapřijima."
 
 msgid "Fashion"
 msgstr "Moda"
 
+msgid "Download Firefox themes that celebrate style of all forms—patterns, florals, textures, models, and more."
+msgstr "Sćehńće drasty Firefox, kotrež stil wšěch formow - mustry, kwětkowe wobrazy, tekstury, modele a wjace swjeća."
+
 msgid "Film and TV"
 msgstr "Film a telewizija"
+
+msgid "Download Firefox themes with movies and television. This category includes anime like Uchiha Madara, movies like The Matrix, shows (Game of Thrones), and more."
+msgstr "Sćehńće drasty Firefox z filmami a telewiziju. Tuta kategorija animeje kaž Uchiha Madara, filmy kaž The Matrix, show (Game of Thrones) a wjace zapřijima."
+
+msgid "Download Firefox themes with the Firefox browser theme. This category includes colorful, diverse depictions of the Firefox logo, including more general fox themes."
+msgstr "Sćehńće drasty Firefox z drastu wobhladowaka Firefox. Tuta kategorija pisane, wšelake zwobraznjenja loga Firefox zapřijima, inkluziwnje dalše powšitkowne lišče drasty."
 
 msgid "Foxkeh"
 msgstr "Foxkeh"
 
+msgid "Download Firefox themes with the Japanese Firefox. This category includes themes that depict the cute Foxkeh mascot in various poses on diverse landscapes."
+msgstr "Sćehńće drasty Firefox z japanskim Firefox. Tuta kategorija drasty zapřijima, kotrež pěknu maskotku Foxkeh w rozdźělnych pozach we wšelakich krajinach."
+
 msgid "Holiday"
 msgstr "Dowol"
+
+msgid "Download Firefox themes with holidays. This category includes Christmas, Halloween, Thanksgiving, St. Patrick’s Day, Easter, Fourth of July, and more."
+msgstr "Sćehńće drasty Firefox ze swjatkami. Tuta kategorija hody, halloween, žnjowy dźakny swjedźeń, St. Patrick's Day, jutry, 4. julija a wjace zapřijima."
 
 msgid "Music"
 msgstr "Hudźba"
 
+msgid "Download Firefox themes for musical interests and artists. This category includes popular bands like Nirvana and BTS, instruments, music videos, and much more."
+msgstr "Sćehńce drasty za hudźbne zajimy a wuměłcy. Tuta kategorija woblubowane bandy kaž Nirvana a BTS, instrumenty, hudźbne wideja a wjele wjace zapřijima."
+
+msgid "Download Firefox themes with animals and natural landscapes. This category includes flowers, sunsets, foxes, seasons, planets, kittens, birds, and more."
+msgstr "Sćehńće drasty Firefox ze zwěrjatami a přirodnymi krajinami. Tuta kategorija kwětki, chowanja słónca, liški, počasy, planety, kóčki, ptački a wjace zapřijima."
+
+msgid "Download Firefox themes that are interesting, creative, and unique."
+msgstr "Sćehńće drasty Firefox, kotrež su zajimawe, kreatiwne a jónkróćne."
+
 msgid "Scenery"
 msgstr "Krajina"
+
+msgid "Download Firefox themes that feature the environment and the natural world. This category includes sunsets, beaches, illustrations, city skylines, and more."
+msgstr "Sćehńće drasty Firefox, kotrež wokolinu a přirodny swět předstajeja. Tuta kategorija chowanja słónca, přibrjohi, ilustracije, siluety městow a wjace zapřijima."
 
 msgid "Seasonal"
 msgstr "Počasy"
 
+msgid "Download Firefox themes for all four seasons—fall, winter, spring, and summer. Autumn leaves, snowy mountain peaks, sunny summer days, and spring flowers."
+msgstr "Sćehńće drasty Firefox za wšě štyri počasy - nazymu, zymu, nalěćo a lěćo. Nazymske lisćo, zasněžene wjerški hór, słónčne lětnje dny a nalětnje kwětki."
+
 msgid "Solid"
 msgstr "Solidne"
 
+msgid "Download Firefox themes with solid and gradient colors to personalize your browser. This category includes bold reds, pastels, soft greys, and much more."
+msgstr ""
+"Sćehńće drasty Firefox z barbami a barbnymi přeběhami, zo byšće swój wobhladowak personalizował. Tuta kategorija jaskrawe čerwjene wotsćiny, pastelowe barby, mjechke šěre wotsćiny a wjele wjace "
+"zapřijima."
+
+msgid "Download Firefox themes that feature a variety of sports. This category includes country flags, sports teams, soccer, hockey, and more."
+msgstr "Sćehńće drasty Firefox, kotrež wšelake sportowe družiny předstajeja. Tuta kategorija krajne chorhojčki, sportowe mustwa, kopańcu, hokej a wjace zapřijima."
+
 msgid "Websites"
 msgstr "Websydła"
+
+msgid "Download Firefox themes that capture the essence of the web—captivating, unusual, and distinctive."
+msgstr "Sćehńće drasty Firefox, kotrež bytosć weba zapopadnyć - putawje, njewšědnje a njezaměnjomnje."
 
 msgid "General"
 msgstr "Powšitkowne"
@@ -2165,81 +2178,6 @@ msgstr "Pućowanje"
 
 msgid "Video"
 msgstr "Widejo"
-
-msgid "Device Features & Location"
-msgstr "Gratowe funkcije a stejnišćo"
-
-msgid "Experimental"
-msgstr "Eksperimentelne"
-
-msgid "Feeds, News, & Blogging"
-msgstr "Kanale, powěsće a blogowanje"
-
-msgid "Performance"
-msgstr "Wukon"
-
-msgid "Photos & Media"
-msgstr "Fota a medije"
-
-msgid "Security & Privacy"
-msgstr "Wěstota a priwatnosć"
-
-msgid "Social Networking"
-msgstr "Socialne syće"
-
-msgid "Sports & Games"
-msgstr "Sport a hry"
-
-msgid "User Interface"
-msgstr "Wužiwarski powjerch"
-
-msgid "Appearance and Customization"
-msgstr "Napohlad a přiměrjenje"
-
-msgid "Calendar and Date/Time"
-msgstr "Protyka a datum/čas"
-
-msgid "Chat and IM"
-msgstr "Chat a hnydomne powěsće"
-
-msgid "Message Composition"
-msgstr "Powěsće pisać"
-
-msgid "Contacts"
-msgstr "Kontakty"
-
-msgid "Folders and Filters"
-msgstr "Rjadowaki a filtry"
-
-msgid "Import/Export"
-msgstr "Import/Export"
-
-msgid "Message and News Reading"
-msgstr "E-mejlki a powěsće čitać"
-
-msgid "Privacy and Security"
-msgstr "Priwatnosć a wěstota"
-
-msgid "Downloading and File Management"
-msgstr "Rjadowanje sćehnjenjow a datajow"
-
-msgid "Interface Customizations"
-msgstr "Přiměrjenja powjercha"
-
-msgid "Language Support and Translation"
-msgstr "Rěčna podpěra a přełožowanje"
-
-msgid "Photos and Media"
-msgstr "Fota a medije"
-
-msgid "RSS, News and Blogging"
-msgstr "RSS, powěsće a blogowanje"
-
-msgid "Site-specific"
-msgstr "Specifiske rozšěrjenja websydłow"
-
-msgid "Web and Developer Tools"
-msgstr "Webwuwiwarske nastroje"
 
 msgid "All Rights Reserved"
 msgstr "Wšě prawa wuměnjene"
@@ -2458,6 +2396,18 @@ msgstr "Najnowše změny za %s"
 msgid "Recent Changes for My Add-ons"
 msgstr "Najnowše změny za moje přidatki"
 
+msgid "Legacy extensions are no longer supported in Firefox."
+msgstr "Zestarjene rozšěrjenja so hižo w Firefox njepodpěruja."
+
+msgid "Add-ons for Thunderbird and SeaMonkey are now listed and maintained on addons.thunderbird.net. You can use the same account to update your add-ons on the new site."
+msgstr "Přidatki za Thunderbird a SeaMonkey so nětko na addons.thunderbird.net nalistuja a wothladuja. Móžeće samsne konto wužiwać, zo byšće swoje přidatki na nowym sydle aktualizował."
+
+msgid "We allow and encourage an upgrade but you cannot reverse this process. Once your users have the WebExtension installed, they will not be able to install a legacy add-on."
+msgstr "Dowolujemy a poručamy aktualizaciju, ale njemóžeće tutón proces přewobroćić. Hdyž waši wužiwarjo su WebExtension instalowali, njemóža hižo přidatk stareho typa instalować."
+
+msgid "[{field}] The text in the \"{field}\" field has been flagged as spam."
+msgstr "[{field}] Tekst w \"{field}\" polu je so jako spam markěrował."
+
 msgid "Must have at least one owner."
 msgstr "Dyrbi znajmjeńša jednoho wobsedźerja měć."
 
@@ -2497,6 +2447,9 @@ msgstr "Prošu podajće prawidła priwatnosće swojeho přidatka:"
 msgid "Unsupported file type, please upload an archive file {extensions}."
 msgstr "Njepodpěrany datajowy typ, prošu nahrajće archiwowu dataju {extensions}."
 
+msgid "Invalid or broken archive."
+msgstr "Njepłaćiwy abo wobškodźeny archiw."
+
 msgid "View current"
 msgstr "Aktualne pokazać"
 
@@ -2530,14 +2483,8 @@ msgstr "Njejsće žórłowu dataju nahrał."
 msgid "Source file uploaded but you indicated no source was needed."
 msgstr "Žórłowa dataja je so nahrała, ale sće podał, zo žórło trěbne njeje."
 
-msgid "Application"
-msgstr "Nałoženje"
-
-msgid "Select an application first"
-msgstr "Wubjerće najprjedy nałoženje"
-
-msgid "There cannot be more than 3 required add-ons."
-msgstr "Wjace hač 3 trěbnych přidatkow móžno njeje."
+msgid "Ensure name and summary combined are at most {limit_value} characters (they have {show_value})."
+msgstr "Zawěsćće, zo mjeno a zjeće hormadźe matej maksimalnje {limit_value} znamješkow (matej {show_value})."
 
 msgid ""
 "On this site. <span class=\"helptext\">Your submission will be listed on this site and the Firefox Add-ons Manager for millions of users, after it passes code review. Automatic updates are handled "
@@ -2546,51 +2493,17 @@ msgstr ""
 "Na tutym sydle. <span class=\"helptext\">Waše zapodaće so na tutym sydle nalistuje a w zrjadowaku přidatkow Firefox za miliony wužiwarjow, po tym zo je přepruwowanje žórłoweho koda wobstał. "
 "Awtomatiske aktualizacije so přez tute sydło rjaduja. Tutón přidatk da so tež za wabjenje a wubědźowanja Mozilla wužiwać. Samorozdźělenje přepruwowanych datajow je tež móžne.</span>"
 
-msgid ""
-"On your own. <span class=\"helptext\">Your submission will be immediately signed for self-distribution. Updates should be handled by you via an updateURL or external application updates.</span>"
+msgid "On your own. <span class=\"helptext\">Your submission will be immediately signed for self-distribution. Updates should be handled by you via an updateURL or external application updates.</span>"
 msgstr "Samostatny. <span class=\"helptext\">Waše zapodaće budźe so hnydom za samorozdźělenje signować. Aktualizacije měli so přez updateURL abo eksterne nałoženske aktualizacije rjadować.</span>"
 
 msgid "Categories cannot be changed while your add-on is featured."
 msgstr "Kategorije njedadźa so změnić, mjeztym so waš přidatk předstaja."
-
-msgid "Add-ons for Thunderbird and SeaMonkey are now listed and maintained on addons.thunderbird.net. You can use the same account to update your add-ons on the new site."
-msgstr "Přidatki za Thunderbird a SeaMonkey so nětko na addons.thunderbird.net nalistuja a wothladuja. Móžeće samsne konto wužiwać, zo byšće swoje přidatki na nowym sydle aktualizował."
-
-msgid "Legacy extensions are no longer supported in Firefox."
-msgstr "Zestarjene rozšěrjenja so hižo w Firefox njepodpěruja."
-
-msgid "Starting with Firefox 53, new add-ons on this site can only be WebExtensions."
-msgstr "Wot Firefox 53 móža nowe rozšěrjenja na tutym websydle jenož WebExtensions być."
-
-msgid "Legacy add-ons are not compatible with Firefox 57 or higher. Use a maxVersion of 56.* or lower."
-msgstr "Zestarjene rozšěrjenja z Firefox 57 abo nowšimi kompatibelne njejsu. Wužiwajće maxVersion 56.* abo niše."
-
-msgid "Legacy language packs for Firefox are no longer supported. A WebExtensions install manifest is required. See {mdn_link} for more details."
-msgstr "Rěčne pakćiki stareho typa so hižo njepodpěruja. Instalowanski manifest WebExtensions je trěbny. Hlejće {mdn_link} za dalše podrobnosće."
-
-msgid "We allow and encourage an upgrade but you cannot reverse this process. Once your users have the WebExtension installed, they will not be able to install a legacy add-on."
-msgstr "Dowolujemy a poručamy aktualizaciju, ale njemóžeće tutón proces přewobroćić. Hdyž waši wužiwarjo su WebExtension instalowali, njemóža hižo přidatk stareho typa instalować."
-
-msgid "You cannot update a WebExtensions add-on with a legacy add-on. Your users would not be able to use your new version because Firefox does not support this type of update."
-msgstr "Njemóžeće přidatk typa WebExtensions přez přidatk stareho typa aktualizować. Waši wužiwarjo njemóhli wašu nowu wersiju wužiwać, dokelž Firefox tutón typ aktualizacije njepodpěruje."
 
 msgid "Your developer API key was found in the submitted file. To protect your account, the key will be revoked."
 msgstr "Waš wuwiwarski API-kluč je so w zapodatej dataji namakał. Zo by so waše konto škitało, so kluč wotwoła."
 
 msgid "The developer API key of a coauthor was found in the submitted file. To protect your add-on, the key will be revoked."
 msgstr "Wuwiwarski API-kluč sobuawtora je so w zapodatej dataji namakał. Zo by so waš přidatk škitał, so kluč wotwoła."
-
-#, python-format
-msgid "%s responded with %s (%s)."
-msgstr "%s je z %s (%s) wotmołwił."
-
-#, python-format
-msgid "Connection to \"%s\" timed out."
-msgstr "Zwisk z „%s“ je čas překročił."
-
-#, python-format
-msgid "Could not contact host at \"%s\"."
-msgstr "Host na „%s“ njeda so kontaktować."
 
 msgid "Mozilla Security Notice: Your AMO API credentials have been revoked"
 msgstr "Wěstotna zdźělenka Mozilla: Waše přizjewjenske daty za API AMO su so wotwołali"
@@ -2617,12 +2530,6 @@ msgstr "Wužiwarske zběrki"
 msgid "User Reviews"
 msgstr "Wužiwarske pohódnoćenja"
 
-msgid "Changes successfully saved."
-msgstr "Změny su so wuspěšnje składowali."
-
-msgid "Please check the form for errors."
-msgstr "Prošu přepytujće formular za zmylkami."
-
 msgid "Add-on cannot be deleted. Disable this add-on instead."
 msgstr "Přidatk njeda so zhašeć. Znjemóžńće tutón přidatk město toho."
 
@@ -2647,11 +2554,17 @@ msgstr "Awtor ma rólu, kotraž je so za waš přidatk změniła"
 msgid "An author has been removed from your add-on"
 msgstr "Awtor je so z wašeho přidatka wotstronił"
 
+msgid "Changes successfully saved."
+msgstr "Změny su so wuspěšnje składowali."
+
 msgid "Validate Add-on"
 msgstr "Přidatk přepruwować"
 
-msgid "Check Add-on Compatibility"
-msgstr "Kompatibelnosć přidatka přepruwować"
+msgid "Icons must be either PNG or JPG."
+msgstr "Symbole dyrbja pak we formaće PNG pak JPG być."
+
+msgid "Icons cannot be animated."
+msgstr "Symbole njedadźa so animować."
 
 #, python-format
 msgid "Images cannot be larger than %dKB."
@@ -2660,6 +2573,18 @@ msgstr "Wobrazy njesmědźa wjetše hač %d KB być."
 #. L10n: {0} is an image width (in pixels), {1} is a height.
 msgid "Image must be exactly {0} pixels wide and {1} pixels tall."
 msgstr "Wobraz dyrbi eksaktnje {0} pikselow šěroki a {1} pikselow wysoki być."
+
+msgid "Image must be at least {0} pixels wide and {1} pixels tall."
+msgstr "Wobraz dyrbi znajmjeńša {0} pikselow šěroki a {1} pikselow wysoki być."
+
+msgid "Image dimensions must be in the ratio 4:3."
+msgstr "Wobrazowe wotměry dyrbja w poměrje 4:3 być."
+
+msgid "Icon must be at least {0} pixels wide and tall."
+msgstr "Symbol dyrbi znajmjeńša {0} pikselow šěroki a wysoki być."
+
+msgid "Icon must be square (same width and height)."
+msgstr "Symbol dyrbi kwadratiski być (jenaka šěrokosć a wysokosć)."
 
 msgid "There was an error uploading your preview."
 msgstr "Při nahrawanju wašeho přehlada je zmylk wustupił."
@@ -2678,6 +2603,45 @@ msgstr "Wersija %s je so zaso zmóžniła."
 
 msgid "This upload has failed validation, and may lack complete validation results. Please take due care when reviewing it."
 msgstr "Tute nahraće njeje přepruwowanje wobstało a nima snano žane dospołne přepruwowanske wuslědki. Prošu dźiwajće na to, hdyž jo přepruwujeće."
+
+msgid "Header area background"
+msgstr "Pozadk hłowoweho wobłuka"
+
+msgid "The color of the header area background, displayed in the part of the header not covered or visible through the header image. Manifest field:  accentcolor."
+msgstr "Barba pozadka hłowoweho wobłuka, kotraž so w tym dźělu hłowoweho wobłuka pokazuje, kotryž njeje pokryty abo widźomny přez wobraz hłowoweho wobłuka. Polo manifesta: accentcolor."
+
+msgid "Header area text and icons"
+msgstr "Tekst a symbole hłowoweho wobłuka"
+
+msgid "The color of the text and icons in the header area, except the active tab. Manifest field:  textcolor."
+msgstr "Barba teksta a symbole we hłowowym wobłuku, nimo aktiwneho rajtarka. Polo manifesta: textcolor."
+
+msgid "Toolbar area background"
+msgstr "Pozadk wobłuka symboloweje lajsty"
+
+msgid "The background color for the navigation bar, the bookmarks bar, and the selected tab.  Manifest field:  toolbar."
+msgstr "Pozadkowa barba za nawigacisku lajstu, lajstu zapołožkow a wubrany rajtark. Polo manifesta: toolbar."
+
+msgid "Toolbar area text and icons"
+msgstr "Tekst a symbole wobłuka symboloweje lajsty"
+
+msgid "The color of the text and icons in the toolbar and the active tab. Manifest field:  toolbar_text."
+msgstr "Tekstowa barba a symbole w symbolowej lajsće  a w aktiwnym rajtarku. Polo manifesta: toolbar_text."
+
+msgid "Toolbar field area background"
+msgstr "Pozadk pólneho wobłuka symboloweje lajsty"
+
+msgid "The background color for fields in the toolbar, such as the URL bar. Manifest field:  toolbar_field."
+msgstr "Pozadkowa barba za pola w symbolowej lajsće, kaž na př. adresowe polo. Polo manifesta: toolbar_field."
+
+msgid "Toolbar field area text"
+msgstr "Tekst pólneho wobłuka symboloweje lajsty"
+
+msgid "The color of text in fields in the toolbar, such as the URL bar. Manifest field:  toolbar_field_text."
+msgstr "Tekstowa barba w polach w symbolowej lajsće, na př. w adresowym polu. Polo manifesta: toolbar_field_text."
+
+msgid "Please check the form for errors."
+msgstr "Prošu přepytujće formular za zmylkami."
 
 msgid "Review requested."
 msgstr "Přepruwowanje je so požadało."
@@ -2698,8 +2662,8 @@ msgid "API key revoked"
 msgstr "API-kluč wotwołany"
 
 msgid ""
-"Before starting, please read and accept our Firefox Add-on Distribution Agreement as well as our Review Policies and Rules. The Firefox Add-on Distribution Agreement also links to our Privacy "
-"Notice which explains how we handle your information."
+"Before starting, please read and accept our Firefox Add-on Distribution Agreement as well as our Review Policies and Rules. The Firefox Add-on Distribution Agreement also links to our Privacy Notice"
+" which explains how we handle your information."
 msgstr ""
 "Prjedy hač započnjeće, čitajće a akceptujće prošu naše dojednanje wo rozdźělowanju a naše přepruwowanske zasady a prawidła. Dojednanje wo rozdźělowanju Firefox tež na naš pokazku priwatnosće "
 "wotkazuje, kotryž wujasnja, kak z wašimi informacijemi wobchadźamy."
@@ -2745,14 +2709,11 @@ msgstr "Wuwiwanje rozšěrjenjow"
 msgid "Lightweight Themes"
 msgstr "Lochke drasty"
 
-msgid "Add-on Policies"
-msgstr "Prawidła přidatkow"
+msgid "Developer Policies"
+msgstr "Prawidła wuwiwarjow"
 
 msgid "Add-on Validator"
 msgstr "Pruwowanski program za přidatki"
-
-msgid "Add-on Compatibility Checker"
-msgstr "Kontrola kompatibelnosće přidatkow"
 
 msgid "Development Add-ons"
 msgstr "Wuwiwarske přidatki"
@@ -2778,13 +2739,6 @@ msgstr "Pytać"
 msgid "Use the field below to upload your add-on package."
 msgstr "Wužiwajće slědowace polo, zo byšće swój přidatkowy pakćik nahrał."
 
-#, python-format
-msgid "Note that this tool only works with legacy add-ons. WebExtension APIs are thoroughly <a href=\"%(webext_doc_url)s\">documented here</a>."
-msgstr "Dźiwajće na to, zo tutón nastroj jenož ze zestarjenymi přidatkami funguje. API WebExtension su <a href=\"%(webext_doc_url)s\">tu nadrobnje dokumentowane</a>."
-
-msgid "After upload, a series of automated validation tests will run to check compatibility with the following application version:"
-msgstr "Po nahrawanju so rjad awtomatiskich přepruwowanskich testow přewjedźe, zo bychu komptatibelnosć ze slědowacej wersiju nałoženja přepruwowali:"
-
 msgid "After upload, a series of automated validation tests will be run on your file."
 msgstr "Po nahrawanju so rjad awtomatiskich přepruwowanskich testow na wašej dataji přewjedźe."
 
@@ -2800,9 +2754,6 @@ msgstr "Přepruwowanske wuslědki"
 
 msgid "Validated at:"
 msgstr "Přepruwowany:"
-
-msgid "Tested for compatibility against:"
-msgstr "Testowany na kompatibelnosć přećiwo:"
 
 msgid "Recent Activity for My Add-ons"
 msgstr "Najnowša aktiwita za moje přidatki"
@@ -2836,15 +2787,13 @@ msgstr ""
 "nowšeje wersije tutoho přidatka."
 
 #, python-format
-msgid ""
-"<a href=\"#\" class=\"button compat-update\" data-updateurl=\"%(update_url)s\">Update Compatibility</a> <a href=\"%(version_url)s\" class=\"button\">Upload New Version</a> or <a href=\"#\" class="
-"\"close\">Ignore</a>"
+msgid "<a href=\"#\" class=\"button compat-update\" data-updateurl=\"%(update_url)s\">Update Compatibility</a> <a href=\"%(version_url)s\" class=\"button\">Upload New Version</a> or <a href=\"#\" class=\"close\">Ignore</a>"
 msgstr ""
 "<a href=\"#\" class=\"button compat-update\" data-updateurl=\"%(update_url)s\">Kompatibelnosć aktualizować</a> <a href=\"%(version_url)s\" class=\"button\">Nowu wersiju nahrać</a> abo <a href=\"#\" "
 "class=\"close\">Ignorować</a>"
 
-msgid "View and update application compatibility ranges."
-msgstr "Kompatibelnosć z nałoženjemi pokazać a aktualizować."
+msgid "View and update application compatibility ranges"
+msgstr "Wobłuki kompatibelnosće z nałoženjemi pokazać a aktualizować"
 
 msgid "Compatibility"
 msgstr "Kompatibelnosć"
@@ -2854,6 +2803,9 @@ msgstr "Kompatibelnosć aktualizować"
 
 msgid "Adjusting application information here will allow users to install your add-on even if the install manifest in the package indicates that the add-on is incompatible."
 msgstr "Přiměrjenje nałoženskich informacijow tu wužiwarjam zmóžnja, waš přidatk instalować, samo hdyž instalowanski manifest w pakćiku podawa, zo přidatk je inkompatibelny."
+
+msgid "Application"
+msgstr "Nałoženje"
 
 msgid "Supported Versions"
 msgstr "Podpěrane wersije"
@@ -2882,8 +2834,8 @@ msgstr[1] "<b>{0}</b> drasće"
 msgstr[2] "<b>{0}</b> drasty"
 msgstr[3] "<b>{0}</b> drastow"
 
-msgid "Edit Information"
-msgstr "Informacije wobdźěłać"
+msgid "Edit Product Page"
+msgstr "Produktowu stronu wobdźěłać"
 
 msgid "None"
 msgstr "Žane"
@@ -2913,12 +2865,73 @@ msgstr ""
 "<p>Přidatki móža kelkožkuli awtorow z 2 móžnymaj rólpmaj měć:</p> <ul> <li><b>Wobsedźer:</b> Móže wšě aspekty nalistowanja přidatkow rjadować, inkluziwnje přidawanje a wotstronjenje druhich "
 "awtorow</li> <li><b>Wuwiwar:</b> Móže wšě aspekty nalistowanja přidatkow rjadować, nimo přidawanja a wotstronjenja druhich awtorow</li> </ul>"
 
-msgid "Basic Information"
-msgstr "Zakładne informacije"
+msgid "Additional Details"
+msgstr "Dalše podrobnosće"
+
+msgid "Additional Details for {0}"
+msgstr "Dalše podrobnosće za {0}"
+
+msgid "Tags help users find your add-on and should be short descriptors such as tabs, toolbar, or twitter. You may have a maximum of {0} tags."
+msgstr "Znački wužiwarjam pomhaja, waš přidatk namakać a měli krótke pomjenjowanja kaž „rajtarki“, „symbolowa lajsta“ abo „Twitter“ być. Móžeće maksimalnje {0} značkow měć."
+
+msgid "Comma-separated, minimum of {0} character."
+msgid_plural "Comma-separated, minimum of {0} characters."
+msgstr[0] "Přez komu wotdźělene, minimalnje {0} znamješko."
+msgstr[1] "Přez komu wotdźělene, minimalnje {0} znamješce."
+msgstr[2] "Přez komu wotdźělene, minimalnje {0} znamješka."
+msgstr[3] "Přez komu wotdźělene, minimalnje {0} znamješkow."
+
+msgid "Example: dark, cinema, noir. Limit 20."
+msgstr "Přikład: ćmowy, kino, čorny. Maksimalnje 20."
+
+msgid "Reserved tag:"
+msgid_plural "Reserved tags:"
+msgstr[0] "Rezerwowana značka:"
+msgstr[1] "Rezerwowanej značce:"
+msgstr[2] "Rezerwowane znački:"
+msgstr[3] "Rezerwowane znački:"
+
+msgid "Contributions URL"
+msgstr "URL přinoškow"
+
+msgid "If you would like to request monetary contributions from your users, set this to a page where they can do so."
+msgstr "Jeli chceće swojich wužiwarjow wo pjenježne dary prosyć, stajće to na stronu, hdźež móžeja darić."
+
+msgid "Default Locale"
+msgstr "Standardna rěč"
+
+msgid "Information about your add-on is displayed in this locale unless you override it with a locale-specific translation. It is only relevant for listed add-ons."
+msgstr "Informacije wo wašim přidatku so jenož w tutej rěči pokazuja, chibazo přepisujeće ju přez přełožk za wěstu rěč. To je jenož za nalistowane přidatki relewantne."
+
+msgid "Homepage"
+msgstr "Startowa strona"
+
+msgid ""
+"If your add-on has another homepage, enter its address here. If your website is localized into other languages multiple translations of this field can be added. It is only relevant for listed add-"
+"ons."
+msgstr ""
+"Jeli waš přidatk ma druhu startowu stronu, zapodajće tu jeje adresu. Jeli waše websydło je so do druhich rěčow přełožili, móžeće wjacore přełožki tutoho pola přidać. To je jenož za nalistowane "
+"přidatki relewantne."
+
+msgid "Describe Add-on"
+msgstr "Přidatk wopisać"
 
 #. {0} is the addon name
-msgid "Basic Information for {0}"
-msgstr "Zakładne informacije za {0}"
+msgid "Describe {0}"
+msgstr "Wopisajće {0}"
+
+msgid "Name and Summary"
+msgstr "Mjeno a zjeće"
+
+msgid ""
+"The summary should explain what your add-on does, clearly and concisely. Both the name and summary will appear on your product page and search results. They have a combined maximum length of 70 "
+"characters and a minimum length of 2 characters for each."
+msgstr ""
+"Zjeće měło skrótka a jasnje wujasnić, što waš přidatk čini. Mjeno kaž tež zjeće so na wašej produktowej stronje a w pytanskich wuslědkach zjewitej. Hromadźe matej maksimalnu dołhosć 70 znamješkow a "
+"minimalnu dołhosć po 2 znamješkomaj."
+
+msgid "Summary"
+msgstr "Zjeće"
 
 msgid "Add-on URL"
 msgstr "URL přidatka"
@@ -2929,8 +2942,8 @@ msgstr "Wubjerće krótke, jónkróćne adresowe mjeno za URL za tutón přidatk
 msgid "View Listing"
 msgstr "Lisćinowy zapisk pokazać"
 
-msgid "Summary"
-msgstr "Zjeće"
+msgid "View Product Page"
+msgstr "Produktowu stronu pokazać"
 
 msgid "This summary should clearly explain what your add-on does. It will be shown in listings and searches, and it will be used by reviewers to test your add-on."
 msgstr "Tute zhornjenje měło jednozmyslnje rozjasnić, štož waš přidatk čini. Pokazuje so w lisćinach a pytanskich wuslědkach, a wužiwa so wot přepruwowarjow za testowanje wašeho přidatka."
@@ -2965,8 +2978,7 @@ msgstr ""
 "docpěł."
 
 #, python-format
-msgid ""
-"Categories cannot be changed while your add-on is featured for this application. Please email <a href=\"mailto:%(email)s\">%(email)s</a> if there is a reason you need to modify your categories."
+msgid "Categories cannot be changed while your add-on is featured for this application. Please email <a href=\"mailto:%(email)s\">%(email)s</a> if there is a reason you need to modify your categories."
 msgstr ""
 "Kategorije njedadźa so změnić, dołhož so waš přidatk za tute nałoženje předstaja. Prošu pósćelće e-mejlku na <a href=\"mailto:%(email)s\">%(email)s</a>, jeli je přičina, zo byšće swoje kategorije "
 "změnił."
@@ -2975,76 +2987,15 @@ msgstr ""
 msgid "Categories cannot be changed while your add-on is featured. Please email <a href=\"mailto:%(email)s\">%(email)s</a> if there is a reason you need to modify your categories."
 msgstr "Kategorije njedadźa so změnić, dołhož so waš přidatk předstaja. Prošu pósćelće e-mejlku na <a href=\"mailto:%(email)s\">%(email)s</a>, jeli je přičina, zo byšće swoje kategorije změnił."
 
-msgid "Tags help users find your add-on and should be short descriptors such as tabs, toolbar, or twitter. You may have a maximum of {0} tags."
-msgstr "Znački wužiwarjam pomhaja, waš přidatk namakać a měli krótke pomjenjowanja kaž „rajtarki“, „symbolowa lajsta“ abo „Twitter“ być. Móžeće maksimalnje {0} značkow měć."
-
-msgid "Comma-separated, minimum of {0} character."
-msgid_plural "Comma-separated, minimum of {0} characters."
-msgstr[0] "Přez komu wotdźělene, minimalnje {0} znamješko."
-msgstr[1] "Přez komu wotdźělene, minimalnje {0} znamješce."
-msgstr[2] "Přez komu wotdźělene, minimalnje {0} znamješka."
-msgstr[3] "Přez komu wotdźělene, minimalnje {0} znamješkow."
-
-msgid "Example: dark, cinema, noir. Limit 20."
-msgstr "Přikład: ćmowy, kino, čorny. Maksimalnje 20."
-
-msgid "Reserved tag:"
-msgid_plural "Reserved tags:"
-msgstr[0] "Rezerwowana značka:"
-msgstr[1] "Rezerwowanej značce:"
-msgstr[2] "Rezerwowane znački:"
-msgstr[3] "Rezerwowane znački:"
-
-msgid "Contributions URL"
-msgstr "URL přinoškow"
-
-msgid "If you would like to request monetary contributions from your users, set this to a page where they can do so."
-msgstr "Jeli chceće swojich wužiwarjow wo pjenježne dary prosyć, stajće to na stronu, hdźež móžeja darić."
-
-msgid "Add-on Details"
-msgstr "Podrobnosće přidatka"
-
-msgid "Add-on Details for {0}"
-msgstr "Podrobnosće přidatka za {0}"
-
-msgid "A longer explanation of features, functionality, and other relevant information. This field is only displayed on the add-on's details page. It is only relevant for listed add-ons."
-msgstr "Dlěše wujasnjenje funkcijow, funkcionalnosće a druhich relewantnych informacijow. Tute polo so jenož na stronje podrobnosćow přidatka pokazuje. To je jenož za nalistowane přidatki relewantne."
-
-msgid "Default Locale"
-msgstr "Standardna rěč"
-
-msgid "Information about your add-on is displayed in this locale unless you override it with a locale-specific translation. It is only relevant for listed add-ons."
-msgstr "Informacije wo wašim přidatku so jenož w tutej rěči pokazuja, chibazo přepisujeće ju přez přełožk za wěstu rěč. To je jenož za nalistowane přidatki relewantne."
-
-msgid "Homepage"
-msgstr "Startowa strona"
-
-msgid ""
-"If your add-on has another homepage, enter its address here. If your website is localized into other languages multiple translations of this field can be added. It is only relevant for listed add-"
-"ons."
-msgstr ""
-"Jeli waš přidatk ma druhu startowu stronu, zapodajće tu jeje adresu. Jeli waše websydło je so do druhich rěčow přełožili, móžeće wjacore přełožki tutoho pola přidać. To je jenož za nalistowane "
-"přidatki relewantne."
-
-msgid "Images"
-msgstr "Wobrazy"
-
-msgid "Support Information"
-msgstr "Imformacije pomocy"
-
-#. {0} is an addon name
-msgid "Support Information for {0}"
-msgstr "Informacije pomocy za {0}"
-
 msgid "Email"
 msgstr "E-mejlowa adresa"
 
 msgid ""
-"If you wish to display an e-mail address for support inquiries, enter it here. If you have different addresses for each language multiple translations of this field can be added. It is only "
-"relevant for listed add-ons."
+"If you wish to display an e-mail address for support inquiries, enter it here. If you have different addresses for each language multiple translations of this field can be added. It is only relevant"
+" for listed add-ons."
 msgstr ""
-"Jeli chceće e-mejlowu adresu za naprašowanja pomocy pokazać, zapodajće ju tu. Jeli maće rozdźělne adresy za kóždy rěč, móžeće wjacore přełožki tutoho pola přidać. To je jenož za nalistowane "
-"přidatki relewantne."
+"Jeli chceće e-mejlowu adresu za naprašowanja pomocy pokazać, zapodajće ju tu. Jeli maće rozdźělne adresy za kóždy rěč, móžeće wjacore přełožki tutoho pola přidać. To je jenož za nalistowane přidatki"
+" relewantne."
 
 msgid "Website"
 msgstr "Websydło"
@@ -3055,6 +3006,9 @@ msgid ""
 msgstr ""
 "Jeli waš přidatk ma websydło pomocy abo forum, zapodajće tu jeho adresu. Jeli waše websydło je do druhich rěčow přełožene, móžeće wjacore přełožki tutoho pola přidać. To je jenož za nalistowane "
 "přidatki relewantne."
+
+msgid "Images"
+msgstr "Wobrazy"
 
 msgid "Technical Details"
 msgstr "Techniske podrobnoscé"
@@ -3072,21 +3026,6 @@ msgid ""
 msgstr ""
 "Kónčni wužiwarjo chcedźa snano informacije wědźeć, kotrež do zjeća abo wopisanja přidatka runjewon njesłušeja. Typiske wužiwanja su znate programowe zmylki, informacije wo wozjewjenju programowych "
 "zmylkow, wočakowany datum wuńdźenja atd. To je jenož za nalistowane přidatki relewantne."
-
-msgid "Required Add-ons"
-msgstr "Trěbne přidatki"
-
-msgid "Limit 3"
-msgstr "Maksimalnje 3"
-
-msgid "Add-on Flags"
-msgstr "Přidatkowe markěrowanja"
-
-msgid "These flags are used to classify add-ons. It is only relevant for listed add-ons."
-msgstr "Tute markěrowanja so wužiwaja, zo bychu přidatki klasifikowali. To je jenož za nalistowane přidatki relewantne."
-
-msgid "This add-on requires external software."
-msgstr "Přidatk sej eksternu softwaru wužaduje."
 
 msgid "View Source?"
 msgstr "Žórłowy kod pokazać?"
@@ -3112,18 +3051,6 @@ msgstr "Statistika tutoho přidatka je zjawnje widźomna."
 msgid "No, this add-on's stats are not publicly viewable."
 msgstr "Ně, statistika tutoho přidatka zjawnje widźomna njeje."
 
-msgid "Upgrade SDK?"
-msgstr "SDK aktualizować?"
-
-msgid "If selected, we will try to automatically upgrade your add-on when a new version of the SDK is released. It is only relevant for listed add-ons."
-msgstr "Jeli to je wubrane, pospytujemy waš přidatk awtomatisce aktualizować, hdyž nowa wersija SDK je wušła. To je jenož za nalistowane přidatki relewantne."
-
-msgid "This add-on will be automatically upgraded to new versions of the Add-on SDK."
-msgstr "Tutón přidatk budźe so awtomatisce na nowe wersije přidatkoweho SDK aktualizować."
-
-msgid "No, this add-on will be upgraded manually."
-msgstr "Ně, tutón přidatk budźe so manuelnje aktualizować."
-
 msgid "Universally unique identifier"
 msgstr "Uniwerselny jónkróćny identifikator"
 
@@ -3142,12 +3069,6 @@ msgid ""
 msgstr ""
 "Informaciska tafla je městno, hdźež móžeće přepruwowarjam informacije podać, kotrež su za waš přidatk relewantne, njedźiwajo na wersiju. Wužiwajće ju, zo byšće móžnosće za testowanje přidatka a "
 "dalše informacije podał, kotrež móhli pomhać. Tuta Informaciska tafla da so tež wot přepruwowarjow wobdźěłać."
-
-msgid "Remove this dependent add-on"
-msgstr "Tutón wotwisny přidatk wotstronić"
-
-msgid "Enter the name of an add-on"
-msgstr "Zapodajće mjeno přidatka"
 
 msgid "Add-on Media for {0}"
 msgstr "Přidatkowe medije za {0}"
@@ -3179,11 +3100,24 @@ msgstr "64x64px"
 msgid "Used in add-on detail pages."
 msgstr "Wužiwa so na stronach podrobnosćow přidatka."
 
+#. The size of the icon
+msgid "128x128px"
+msgstr "128x128px"
+
+msgid "Will be the standard in future add-on detail pages."
+msgstr "Budźe standard na stronach podrobnosćow přichodneho přidatka."
+
 msgid "Upload a Custom Icon..."
 msgstr "Swójski symbol nahrać..."
 
-msgid "PNG and JPG supported. Icons resized to 64x64 pixels if larger."
-msgstr "PNG a JPG so podpěrujetej. Wjetše symbole so na 64x64 pikselow přiměrjeja."
+msgid "PNG and JPG supported."
+msgstr "PNG a JPG so podpěrujetej."
+
+msgid "Icons must be square and a minimum size of 128x128 pixels."
+msgstr "Symbole dyrbja kwadratiske być a minimalnu wulkosć 128x128 pikselow měć."
+
+msgid "Icons will be resized to 128x128 pixels if larger."
+msgstr "Symbole so na 128x128 pikselow přiměrjeja, jeli su wjetše."
 
 msgid "Screenshots"
 msgstr "Fota wobrazowki"
@@ -3197,12 +3131,14 @@ msgstr "Prošu podajće pomjenjowanje za tute foto wobrazowki:"
 msgid "Add a Screenshot..."
 msgstr "Foto wobrazowki přidać..."
 
-msgid ""
-"PNG and JPG supported. The maximum and recommended size for screenshots is 1280x800 pixels. 640x400 pixels is a good alternative if you only have smaller images. Having screenshots in your listing "
-"page greatly increases its chances of being installed and being featured in the homepage."
-msgstr ""
-"PNG a JPG so njepodpěrujetej. Maksimalna a doporučena wulkosć za fota wobrazowki je 1280x800 pikselow. 640x400 pikselow je dobra alternatiwa, jeli maće jenož mjeńše wobrazy. Fota wobrazowki na "
-"wašej lisćinowej stronje jasnje šansy powyšeja, zo so waš přidatk instaluje a na startowej stronje předstaja."
+msgid "PNG and JPG supported, PNG recommended. The maximum and recommended size for screenshots is 2400x1800 pixels."
+msgstr "PNG a JPG so podpěrujetej, PNG so poruča. Maksimalna a doporučena wulkosć za fota wobrazowki je 2400x1800 pikselow."
+
+msgid "Minimum size is 1000x750, and a ratio of 4:3 is required."
+msgstr "Minimalna wulkosć je 1000x750, a poměr 4:3 je trěbny."
+
+msgid "Having screenshots in your product page greatly increases its chances of being installed and being featured in the homepage."
+msgstr "Fota wobrazowki na wašej produktowej stronje powyšeja šansy wašeho přidatka, zo so na startowej stronje instaluje a předstaja."
 
 msgid "Continue"
 msgstr "Dale"
@@ -3230,9 +3166,6 @@ msgstr "Wubjerće hinašu licencu."
 
 msgid "More information on Creative Commons licenses"
 msgstr "Dalše informacije wo licencach Creative Commons"
-
-msgid "Tests"
-msgstr "Testy"
 
 msgid "General Tests"
 msgstr "Powšitkowne testy"
@@ -3286,8 +3219,8 @@ msgstr "Prošu nam zdźělće, čehodla swój přidatk hašeće:"
 msgid "Actions"
 msgstr "Akcije"
 
-msgid "Resume the submission process for this add-on."
-msgstr "Ze zapodawanskim procesom za tutón přidatk pokročować."
+msgid "Resume the submission process for this add-on"
+msgstr "Ze zapodawanskim procesom za tutón přidatk pokročować"
 
 msgid "Resume"
 msgstr "Pokročować"
@@ -3298,17 +3231,17 @@ msgstr "Tutón přidatk zhašeć."
 msgid "Delete"
 msgstr "Zhašeć"
 
-msgid "Edit information about this add-on."
-msgstr "Informacije wo tutym přidatku wobdźěłać."
+msgid "Edit details on this add-on's product page"
+msgstr "Podrobnosće na produktowej stronje přidatka wobdźěłać"
 
-msgid "Upload a new version of this add-on."
-msgstr "Nowu wersiju tutoho nałoženja nahrać."
+msgid "Upload a new version of this add-on"
+msgstr "Nowu wersiju tutoho přidatka nahrać"
 
 msgid "New Version"
 msgstr "Nowa wersija"
 
-msgid "Daily statistics on downloads and users."
-msgstr "Wšědna statistika wo sćehnjenjach a wužiwarjach."
+msgid "Daily statistics on downloads and users"
+msgstr "Wšědna statistika wo sćehnjenjach a wužiwarjach"
 
 msgid "Statistics"
 msgstr "Statistika"
@@ -3316,32 +3249,26 @@ msgstr "Statistika"
 msgid "Manage Status & Versions"
 msgstr "Status a wersije rjadować"
 
-msgid "View Add-on Listing"
-msgstr "Lisćinowy zapisk přidatka pokazać"
-
 msgid "View Recent Changes"
 msgstr "Najnowše změny pokazać"
 
-msgid "Edit details about this theme's listing."
-msgstr "Podrobnosće wo lisćinowym zapisku tuteje drasty wobdźěłać."
+msgid "Edit details on this theme's product page"
+msgstr "Podrobnosće na produktowej stronje drasty wobdźěłać"
 
-msgid "Edit Listing"
-msgstr "Zapisk lisćiny wobdźěłać"
-
-msgid "View the popularity of this theme over time."
-msgstr "Woblubowanosć tuteje drasty po času pokazać."
+msgid "View the popularity of this theme over time"
+msgstr "Woblubowanosć tuteje drasty po času pokazać"
 
 msgid "View Statistics"
 msgstr "Statistiku pokazać"
 
-msgid "Change the owner of this theme."
-msgstr "Wobsedźerja tuteje drasty změnić."
+msgid "Change the owner of this theme"
+msgstr "Wobsedźerja tuteje drasty změnić"
 
 msgid "Transfer Ownership"
 msgstr "Wobsedźenstwo přenošować"
 
-msgid "Delete this theme."
-msgstr "Tutu drastu zhašeć."
+msgid "Delete this theme"
+msgstr "Tutu drastu zhašeć"
 
 msgid "This add-on is missing some required information before it can be submitted for publication."
 msgstr "Tutón přidatk sej někotre trěbne informacije wužaduje, prjedy hač da so za wozjewjenje wotpósłać."
@@ -3370,11 +3297,19 @@ msgstr[3] "<strong>{0}</strong> aktiwnych wužiwarjow"
 msgid "Submit a New Version"
 msgstr "Nowu wersiju zapodać"
 
-msgid "Describe Add-on"
-msgstr "Přidatk wopisać"
+msgid "Name and Summary:"
+msgstr "Mjeno a zjeće:"
 
-msgid "Name on listing on this site. May be different to the name inside the add-on, which is shown inside Firefox"
-msgstr "Mjeno w zapisku na tutym sydle. Smě so wot mjena w přidatku rozeznawać, kotrež je so w Firefox pokazuje"
+msgid "required"
+msgstr "trěbny"
+
+#, python-format
+msgid ""
+"Warning: you have name/summary values in other locales that will be automatically cropped to fit under the limit of %(max_length)s characters.  To edit these go to Edit Product Page after the "
+"submission process is complete."
+msgstr ""
+"Warnowanje: Maće hódnoty mjeno/zjeće w druhich lokalach, kotrež so awtomatisce přitřihuja, zo bychu do limita %(max_length)s znamješkow hodźeli. Zo byšće te wobdźěłowali, dźiće k Produktowu stronu "
+"wobdźěłać, po tym zo wotpósłanski proces je dokónčeny."
 
 msgid "Add-on URL:"
 msgstr "URL přidatka:"
@@ -3382,11 +3317,14 @@ msgstr "URL přidatka:"
 msgid "Please use only letters, numbers, underscores, and dashes in your URL."
 msgstr "Prošu wužiwajće jenož pismiki, ličby, podsmužki a nakósne smužki w swojim URL."
 
+msgid "Name on listing on this site. May be different to the name inside the add-on, which is shown inside Firefox"
+msgstr "Mjeno w zapisku na tutym sydle. Smě so wot mjena w přidatku rozeznawać, kotrež je so w Firefox pokazuje"
+
 msgid "Summary:"
 msgstr "Zjeće:"
 
-msgid "required"
-msgstr "trěbny"
+msgid "Description:"
+msgstr "Wopisanje:"
 
 msgid "This add-on is experimental"
 msgstr "Tutón přidatk je eksperimentelny"
@@ -3434,11 +3372,11 @@ msgstr ""
 msgid "These notes will only be visible to you and our reviewers."
 msgstr "Tute přispomnjenki su jenož za was a našich přepruwowarjow widźomne."
 
-msgid "Cancel and Disable Version"
-msgstr "Přetorhnyć a wersiju znjemóžnić"
-
 msgid "Submit Version"
 msgstr "Wersiju zapodać"
+
+msgid "Cancel and Disable Version"
+msgstr "Přetorhnyć a wersiju znjemóžnić"
 
 msgid "Describe Version"
 msgstr "Wersiju wopisać"
@@ -3554,16 +3492,16 @@ msgid "Operating system and build environment requirements."
 msgstr "Dźěłowy system a žadanja tworjenskeje wokoliny."
 
 msgid ""
-"Details (including required version and installation instructions), of any programs used in the build process (for example: <span class=\"tech-emphasis\">node</span> and <span class=\"tech-emphasis"
-"\">npm</span> version used)."
+"Details (including required version and installation instructions), of any programs used in the build process (for example: <span class=\"tech-emphasis\">node</span> and <span class=\"tech-"
+"emphasis\">npm</span> version used)."
 msgstr ""
 "Podrobnosće (inkluziwnje trěbnu wersiju a instalaciske instrukcije) programow, kotrež so w twarjenskim procesu wužiwaja (na přikład: wužita wersija <span class=\"tech-emphasis\">node</span> a <span "
 "class=\"tech-emphasis\">npm</span>)."
 
 msgid "<span class=\"instruction-emphasis\">Note:</span> Source files (aside from open-source third party libraries) cannot be transpiled, obfuscated, minified or otherwise machine-generated."
 msgstr ""
-"<span class=\"instruction-emphasis\">Kedźbu:</span> Žórłowe dataje (nimo bibliotekow wotewrjeneho žórła třećich poskićowarjow) njedadźa so transkompilować, zakryć, pomjeńšić abo na druhe wašnje "
-"přez mnašinu wutworić."
+"<span class=\"instruction-emphasis\">Kedźbu:</span> Žórłowe dataje (nimo bibliotekow wotewrjeneho žórła třećich poskićowarjow) njedadźa so transkompilować, zakryć, pomjeńšić abo na druhe wašnje přez"
+" mnašinu wutworić."
 
 msgid "How to Submit:"
 msgstr "Kak zapodać:"
@@ -3585,6 +3523,9 @@ msgstr "Přidatk nahrać"
 
 msgid "Where to Host Version"
 msgstr "Hdźež so wersija hospoduje"
+
+msgid "Change"
+msgstr "Změna"
 
 msgid "Upload Version"
 msgstr "Wersiju nahrać"
@@ -3613,6 +3554,9 @@ msgstr "Drastu wutworić"
 msgid "Theme generator"
 msgstr "Generator drastow"
 
+msgid "Warning: the following manifest properties that your most recent version upload used in it's manifest are unsupported in this wizard and will be ignored:"
+msgstr "Warnowanje: Slědowace manifestowe kajkosće, kotrež je waše najnowše wersijowe nahraće w swojim manifesće wužiło, so w tutym asistenće njepodpěruja a budu so ignorować:"
+
 msgid "Theme name"
 msgstr "Mjeno drasty"
 
@@ -3637,56 +3581,20 @@ msgstr "Wubjerće druhi hłowowy wobraz"
 msgid "Select colors for your theme"
 msgstr "Wubjerće barby za swoju drastu"
 
-msgid "Header area background"
-msgstr "Pozadk hłowoweho wobłuka"
-
-msgid "The color of the header area background, displayed in the part of the header not covered or visible through the header image. Manifest field:  accentcolor."
-msgstr "Barba pozadka hłowoweho wobłuka, kotraž so w tym dźělu hłowoweho wobłuka pokazuje, kotryž njeje pokryty abo widźomny přez wobraz hłowoweho wobłuka. Polo manifesta: accentcolor."
-
-msgid "Header area text and icons"
-msgstr "Tekst a symbole hłowoweho wobłuka"
-
-msgid "The color of the text and icons in the header area, except the active tab. Manifest field:  textcolor."
-msgstr "Barba teksta a symbole we hłowowym wobłuku, nimo aktiwneho rajtarka. Polo manifesta: textcolor."
-
-msgid "Toolbar area background"
-msgstr "Pozadk wobłuka symboloweje lajsty"
-
-msgid "The background color for the navigation bar, the bookmarks bar, and the selected tab.  Manifest field:  toolbar."
-msgstr "Pozadkowa barba za nawigacisku lajstu, lajstu zapołožkow a wubrany rajtark. Polo manifesta: toolbar."
-
-msgid "Toolbar area text and icons"
-msgstr "Tekst a symbole wobłuka symboloweje lajsty"
-
-msgid "The color of the text and icons in the toolbar and the active tab. Manifest field:  toolbar_text."
-msgstr "Tekstowa barba a symbole w symbolowej lajsće  a w aktiwnym rajtarku. Polo manifesta: toolbar_text."
-
-msgid "Toolbar field area background"
-msgstr "Pozadk pólneho wobłuka symboloweje lajsty"
-
-msgid "The background color for fields in the toolbar, such as the URL bar. Manifest field:  toolbar_field."
-msgstr "Pozadkowa barba za pola w symbolowej lajsće, kaž na př. adresowe polo. Polo manifesta: toolbar_field."
-
-msgid "Toolbar field area text"
-msgstr "Tekst pólneho wobłuka symboloweje lajsty"
-
-msgid "The color of text in fields in the toolbar, such as the URL bar. Manifest field:  toolbar_field_text."
-msgstr "Tekstowa barba w polach w symbolowej lajsće, na př. w adresowym polu. Polo manifesta: toolbar_field_text."
-
 msgid "optional"
 msgstr "opcionalny"
 
 msgid "Browser preview"
 msgstr "Přehlad we wobhladowaku"
 
-msgid "Back"
-msgstr "Wróćo"
-
 msgid "Uploading Theme"
 msgstr "Drasta so nahrawa"
 
 msgid "Finish Theme"
 msgstr "Drastu dokónčić"
+
+msgid "Back"
+msgstr "Wróćo"
 
 msgid "API Credentials"
 msgstr "API-daty"
@@ -3706,8 +3614,8 @@ msgstr "JWT-kluč"
 
 #, python-format
 msgid ""
-"To make API requests, send a <a href=\"%(jwt_url)s\">JSON Web Token (JWT)</a> as the authorization header. You'll need to generate a JWT for every request as explained in the <a href=\"%(docs_url)s"
-"\">API documentation</a>."
+"To make API requests, send a <a href=\"%(jwt_url)s\">JSON Web Token (JWT)</a> as the authorization header. You'll need to generate a JWT for every request as explained in the <a "
+"href=\"%(docs_url)s\">API documentation</a>."
 msgstr ""
 "Zo byšće API-naprašowanja stajił, pósćelće <a href=\"%(jwt_url)s\">JSON Web Token (JWT)</a> jako awtorizowansku hłowu. Dyrbiće JWT za kóžde naprašowanje tworić, kaž so to w<a href=\"%(docs_url)s"
 "\">API-dokumentaciji</a> wujasnja."
@@ -3747,26 +3655,20 @@ msgid "Created:"
 msgstr "Wutworjeny:"
 
 #. {0} is a date. dennis-ignore: E201,E202,W202
-msgid "Add-on Multi Process Status:"
-msgstr "Multiprocesowy status přidatka:"
-
-msgid "Your add-on compatibility with Multi Process Firefox (e10s)."
-msgstr "Waša přidatkowa kompatibelnosć z multiprocesowym Firefox (e10s)."
-
-msgid "Listed on this site after passing code review. Automatic updates are handled by this site."
-msgstr "Nalistuje so po wobstatym přepruwowanju žórłoweho koda na sydle. Awtomatiske aktualizacije so přez tute sydło rjaduja."
+msgid "Listed on this site after passing code review. Automatic updates are handled by this site"
+msgstr "Nalistuje so po wobstatym přepruwowanju žórłoweho koda na sydle. Awtomatiske aktualizacije so přez tute sydło rjaduja"
 
 msgid "Listed Version:"
 msgstr "Nalistowana wersija:"
 
-msgid "This is the version of your add-on that will be installed if someone clicks the Install button on addons.mozilla.org."
-msgstr "To je wersija wašeho přidatka, kotraž budźe so instalować, hdyž něchtó na instalowanske tłóčatko na addons.mozilla.org kliknje."
+msgid "This is the version of your add-on that will be installed if someone clicks the Install button on addons.mozilla.org"
+msgstr "To je wersija wašeho přidatka, kotraž budźe so instalować, hdyž něchtó na instalowanske tłóčatko na addons.mozilla.org kliknje"
 
 msgid "Next Listed Version:"
 msgstr "Přichodna nalistowana wersija:"
 
-msgid "This is the newest uploaded version, however it isn’t live on the site yet."
-msgstr "To je najnowša nahrata wersija, ale hišće njeje widźomny na websydle."
+msgid "This is the newest uploaded version, however it isn’t live on the site yet"
+msgstr "To je najnowša nahrata wersija, ale hišće njeje widźomny na websydle"
 
 msgid "Queues are not reviewed strictly in order"
 msgstr "Čakanske rynki so striktnje po porjedźe njepřepruwuja"
@@ -3784,8 +3686,8 @@ msgstr "Za samorozdźělenje signowany. Aktualizacije so wot was rjaduja."
 msgid "Latest Version:"
 msgstr "Najnowša wersija:"
 
-msgid "This is the newest uploaded unlisted version."
-msgstr "To je najnowša nahrata njenalistowana wersija."
+msgid "This is the newest uploaded unlisted version"
+msgstr "To je najnowša nahrata njenalistowana wersija"
 
 msgid "Upload New Version"
 msgstr "Najnowšu wersiju nahrać"
@@ -3801,15 +3703,6 @@ msgstr "Přepruwowanska strona za njenalistowane přidatki"
 
 msgid "View Statistics Dashboard"
 msgstr "Přehlad statistiki pokazać"
-
-msgid "Compatibility Reports"
-msgstr "Rozprawy kompatibelnosće"
-
-msgid "{0} failure reports"
-msgstr "{0} rozprawow wo zmylkach"
-
-msgid "{0} success reports"
-msgstr "{0} wuspěšnych rozprawow"
 
 msgid "Developer News"
 msgstr "Nowinki wuwiwarjow"
@@ -3895,9 +3788,6 @@ msgstr "Stajće so z nami do zwiska"
 msgid "Support"
 msgstr "Pomoc"
 
-msgid "Policies"
-msgstr "Zasady"
-
 msgid "Report Bug"
 msgstr "Programowy zmylk zdźělić"
 
@@ -3906,9 +3796,6 @@ msgstr "Sydłowy status"
 
 msgid "Web-Ext: build & test extensions"
 msgstr "Web-Ext: Rozěrjenja wuwiwać a testować"
-
-msgid "Compatibility Checker"
-msgstr "Kontrola kompatibelnosće"
 
 msgid "Promote"
 msgstr "Zamołwić"
@@ -3961,29 +3848,21 @@ msgstr "Waš přidatk rjadować"
 msgid "Sign In to Edit and Update Your Add-on"
 msgstr "Přizjewće so, zo byšće swój přidatk wobdźěłował a aktualizował"
 
-msgid "Resources for a successful launch"
-msgstr "Resursy za wuspěšny start"
+msgid "Write one code base for many browsers"
+msgstr "Pisajće jednu kodowu bazu za wjele wobhladowakow"
 
-#, python-format
 msgid ""
-"You've built your extension and are ready to publish it. What comes next? Check out our tips for creating an appealing listing page, getting your extension featured on %(amo_link_open)saddons."
-"mozilla.org%(amo_link_close)s, finding answers to development questions, and staying up-to-date with news and events relevant to extension developers."
+"With the WebExtensions API, it’s easy to create extensions that will run on Firefox, Chrome, Opera, and Edge with only a few small changes. Learn more about the differences in extension development "
+"between the four major browsers and how you can make your extension cross-browser compatible."
 msgstr ""
-"Sće swoje rozšěrjenje wuwił a móžeće jo nětko wozjewić. Što jako přichodne přińdźe? Čitajće naše pokiwy, kak móžeće spodobnu stronu zapiska wutworić, zo by so waše rozšěrjenje na "
-"%(amo_link_open)saddons.mozilla.org%(amo_link_close)s předstajiło, bychu so wotmowłwy na wuwiwanske prašenja namakali a z nowinkami a podawkami na běžnym wostali, kotrež su relewantne za wuwiwarjow "
-"rozšěrjenjow."
+"Z API WebExtensions je lochko, rozšěrjenja wutworić, kotrež w Firefox, Chrome, Opera a Edge z jenož małymi změnami funguja. Zhońće wjace wo rozdźělach we wuwiću rozšěrjenjow mjez štyrjomi "
+"najwažnišimi wobhladowakami a kak móžeće swoje rozšěrjenje za wšě wobhladowaki kompatibelne činić."
 
-msgid "View Resources for Publishers"
-msgstr "Resursy za wozjewjerjow pokazać"
+msgid "View Best Practices for Cross-Browser Development"
+msgstr "Najlěpše praktiki za wuwiwanje mjez wobhladowakami"
 
 msgid "Welcome Back"
 msgstr "Witajće wróćo"
-
-msgid "Help users discover your extension by creating an appealing listing."
-msgstr "Wutworće spodobny lisćinowy zapisk, zo byšće pomhał wužiwarjam, waše rozšěrjenje wotkryć."
-
-msgid "Learn How"
-msgstr "Zhońće, kak to dźe"
 
 #, python-format
 msgid "Want your extension to be featured on %(amo_link_open)saddons.mozilla.org%(amo_link_close)s? Our featured extensions policies will tell you what you need to know."
@@ -3991,6 +3870,15 @@ msgstr "Chceće, zo so waše rozšěrjenje na %(amo_link_open)saddons.mozilla.or
 
 msgid "Learn More"
 msgstr "Dalše informacije"
+
+msgid "You can help users gain confidence and trust in your extension by following our best practices for onboarding users."
+msgstr "Móžeće pomhać, dowěru do swojeho rozšěrjenja dobyć, hdyž našim najlěpšim praktikam za dobywanje wužiwarjow slěduja."
+
+msgid "See Best Practices"
+msgstr "Najlěpše praktiki pokazać"
+
+msgid "Listed on this site after passing code review. Automatic updates are handled by this site."
+msgstr "Nalistuje so po wobstatym přepruwowanju žórłoweho koda na sydle. Awtomatiske aktualizacije so přez tute sydło rjaduja."
 
 #. {0} is a date. dennis-ignore: E201,E202,W202
 msgid "View All Submissions"
@@ -4029,8 +3917,8 @@ msgstr "Firefox přiměrić"
 
 #, python-format
 msgid ""
-"Add-ons let millions of Firefox users enhance their browsing experience. If you know %(html_link_open)sHTML%(link_close)s, %(js_link_open)sJavaScript%(link_close)s, and %(css_link_open)sCSS"
-"%(link_close)s, you already have all the necessary skills to make a great add-on."
+"Add-ons let millions of Firefox users enhance their browsing experience. If you know %(html_link_open)sHTML%(link_close)s, %(js_link_open)sJavaScript%(link_close)s, and "
+"%(css_link_open)sCSS%(link_close)s, you already have all the necessary skills to make a great add-on."
 msgstr ""
 "Přidatki zmóžnjeja milionam wužiwarjow Firefox jich přehladowanske dožiwjenje polěpšić. Jeli so w %(html_link_open)sHTML%(link_close)s, %(js_link_open)sJavaScript%(link_close)s a "
 "%(css_link_open)sCSS%(link_close)s wuznawaće, maće hižo trěbne znajomosće, zo byšće wulkotny přidatk wutworił."
@@ -4046,6 +3934,9 @@ msgid ""
 msgstr ""
 "Firefox podpěruje API WebExtension, kotrež su zwjetša z API rozšěrjenjow kompatibelne, kotrež so přez Chrome a Opera s Edge podpěruja, tak zo budu waše rozšěrjenja z jenož mało změnami w Firefox "
 "fungować."
+
+msgid "Learn How"
+msgstr "Zhońće, kak to dźe"
 
 msgid "Publish Your Add-on"
 msgstr "Wozjewće swój přidatk"
@@ -4077,11 +3968,21 @@ msgstr "Testowanje live"
 msgid "Temporarily install your extension in Firefox for live testing and debugging."
 msgstr "Instalujće swoje rozšěrjenje nachwilu w Firefox, zo by jo live testował a za zmylkami přepruwował."
 
-msgid "Transfer ownership"
-msgstr "Wobsedźenstwo přenošować"
+msgid "Lightweight Theme editing has been disabled."
+msgstr "Wobdźěłowanje lochkich drastow je so znjemóžniło."
+
+msgid "Create a New Theme"
+msgstr "Wutworće nowu drastu"
+
+#, python-format
+msgid "Background themes let you easily personalize the look of your Firefox. Submit your own design below, or <a href=\"%(submit_url)s\">learn how to create one</a>!"
+msgstr "Pozadkowe drasty wam zmóžnjeja, napohlad wašeho Firefox personalizować. Zapodajće deleka swój design abo <a href=\"%(submit_url)s\">zhońće, kak móžeće design wutworić</a>!"
 
 msgid "Theme Details"
 msgstr "Podrobnosće drasty"
+
+msgid "Give your Theme a name."
+msgstr "Pomjenujće swoju drastu."
 
 msgid "Supply a pretty URL for your detail page."
 msgstr "Podajće rjany URL za swoju stronu podrobnosćow."
@@ -4092,35 +3993,14 @@ msgstr "Wubjerće kategoriju, kotraž wašu drastu najlěpje wopisuje."
 msgid "Add some tags to describe your Theme."
 msgstr "Přidajće někotre znački, zo byšće swoju drastu wopisał."
 
-msgid "A short explanation of your theme's basic functionality that is displayed in search and browse listings, as well as at the top of your theme's details page."
-msgstr "Krótke wujasnjenje zakładneje funkcionalnosće wašeje drasty, kotrež so w pytanskich a přehladowanskich lisćinowych zapiskach kaž tež horjeka na stronje podrobnosćow wašeje drasty pokazuje."
+msgid "Describe your Theme."
+msgstr "Wopisaj swoju drastu."
+
+msgid "A short explanation of your theme's basic functionality that is displayed in search and browse listings, as well as at the top of your theme's details page"
+msgstr "Krótke wujasnjenje zakładneje funkcionalnosće wašeje drasty, kotrež so w pytanskich a přehladowanskich lisćinowych zapiskach kaž tež horjeka na stronje podrobnosćow wašeje drasty pokazuje"
 
 msgid "Theme License"
 msgstr "Licenca drasty"
-
-msgid "Can others share your Theme, as long as you're given credit?"
-msgstr "Smědźa druzy wašu drastu dźělić, jeli was jako awtora naspominaja?"
-
-msgid "The licensor permits others to copy, distribute, display, and perform the work, including for commercial purposes."
-msgstr "Licencydawar dowoluje druhim, dźěło kopěrować, rozdźělować, pokazować a wuwjesć, tež za komercielne zaměry."
-
-msgid "The licensor permits others to copy, distribute, display, and perform the work for non-commercial purposes only."
-msgstr "Licencydawar dowoluje druhim, dźěło jenož za njekomercielne zaměry kopěrować, rozdźělować, pokazować a wuwjesć."
-
-msgid "Can others make commercial use of your Theme?"
-msgstr "Smědźa druzy wašu drastu komercielnje wužiwać?"
-
-msgid "Can others create derivative works from your Theme?"
-msgstr "Smědźa druzy z wašeje drasty wotwodźene dźěła wutworić?"
-
-msgid "The licensor permits others to copy, distribute, display and perform the work, as well as make derivative works based on it."
-msgstr "Licencydawar dowoluje druhim, dźěło kopěrować, rozdźělować, pokazować a wuwjesć a swójske dźěła wutworić, kotrež na tutym dźěle bazuja."
-
-msgid "The licensor permits others to copy, distribute and transmit only unaltered copies of the work — not derivative works based on it."
-msgstr "Licencydawar dowoluje druhim, jenož njezměnjene kopije dźěła kopěrować, rozdźělować a dale dawać — žane dźěła, kotrež na tutym dźěle bazuja."
-
-msgid "Your Theme will be released under the following license:"
-msgstr "Waša drasta so pod slědowacej licencu wozjewi:"
 
 msgid "Select a license for your Theme."
 msgstr "Wubjerće licencu za swoju drastu."
@@ -4128,63 +4008,35 @@ msgstr "Wubjerće licencu za swoju drastu."
 msgid "Theme Design"
 msgstr "Drastowy design"
 
-msgid "Upload New Design"
-msgstr "Nowy design nahrać"
-
-msgid "Upon upload and form submission, the AMO Team will review your updated design. Your current design will still be public in the meantime."
-msgstr "Mjeztym zo nahrawaće a formular wotesyłaće, budźe team AMO waš zaktualizowany design přepruwować. Waš aktualny design mjeztym hišće zjawny wostanje."
-
-msgid "Your previously resubmitted design, which is under pending review."
-msgstr "Waš design znowa zapodaty do toho, kotryž na přepruwowanje čaka."
-
-msgid "Pending Header"
-msgstr "Wustejaca hłowa"
-
-msgid "You may update your theme design here once it has been approved."
-msgstr "Móžeće tu swój drastowy design aktualizować, hdyž je so schwalił."
-
-msgid "Header"
-msgstr "Hłowa"
-
 msgid "Select colors for your Theme."
 msgstr "Wubjerće barby za swoju drastu."
 
 msgid "Foreground Text"
 msgstr "Prědkowy tekst"
 
-msgid "This is the color of the tab text."
-msgstr "To je barba rajtarkoweho teksta."
+msgid "This is the color of the tab text"
+msgstr "To je barba rajtarkoweho teksta"
 
 msgid "Background"
 msgstr "Pozadk"
 
-msgid "This is the color of the tabs."
-msgstr "To je barba rajtarkow."
+msgid "This is the color of the tabs"
+msgstr "To je barba rajtarkow"
 
 msgid "Your Theme's Name"
 msgstr "Mjeno wašeje drasty"
 
 #, python-format
-msgid "by <a href=\"%(profile_url)s\">%(user)s</a>"
-msgstr "wot <a href=\"%(profile_url)s\">%(user)s</a>"
-
-msgid "Create a New Theme"
-msgstr "Wutworće nowu drastu"
-
-#, python-format
-msgid "Background themes let you easily personalize the look of your Firefox. Submit your own design below, or <a href=\"%(submit_url)s\">learn how to create one</a>!"
-msgstr "Pozadkowe drasty wam zmóžnjeja, napohlad wašeho Firefox personalizować. Zapodajće deleka swój design abo <a href=\"%(submit_url)s\">zhońće, kak móžeće design wutworić</a>!"
-
-msgid "Give your Theme a name."
-msgstr "Pomjenujće swoju drastu."
+msgid "by <a href=\"%(profile_url)s\">%(user_name)s</a>"
+msgstr "wot <a href=\"%(profile_url)s\">%(user_name)s</a>"
 
 #, python-format
 msgid ""
-"I agree to the %(agreement_link_open)sFirefox Add-on Distribution Agreement%(link_close)s and to my information being handled as described in the %(privacy_notice_link_open)sWebsites, "
-"Communications and Cookies Privacy Notice%(link_close)s."
+"I agree to the %(agreement_link_open)sFirefox Add-on Distribution Agreement%(link_close)s and to my information being handled as described in the %(privacy_notice_link_open)sWebsites, Communications"
+" and Cookies Privacy Notice%(link_close)s."
 msgstr ""
-"Sym z %(agreement_link_open)sdojednanjom za rozdźělowanje přidatkow Firefox%(link_close)s přezjedny, a z tym, zo so z mojimi datami tak wobchadźeja, kaž to je w "
-"%(privacy_notice_link_open)szdźělence priwatnosće za websydła, komunikacije a placki%(link_close)s wopisane."
+"Sym z %(agreement_link_open)sdojednanjom za rozdźělowanje přidatkow Firefox%(link_close)s přezjedny, a z tym, zo so z mojimi datami tak wobchadźeja, kaž to je w %(privacy_notice_link_open)szdźělence"
+" priwatnosće za websydła, komunikacije a placki%(link_close)s wopisane."
 
 msgid "Submit Theme"
 msgstr "Drastu zapodać"
@@ -4313,13 +4165,13 @@ msgstr "Wotmołwić"
 msgid "Listing visibility"
 msgstr "Widźomnosć lisćinoweho přidatka"
 
-msgid "{label_open}Visible:{label_close} Visible to everyone on {site_url} and included in search results and listing pages."
-msgstr "{label_open}Widźomny:{label_close} Widźomny za wšěch na {site_url} a zapřijate w pytanskich wuslědkach a na lisćinowych stronach."
+msgid "{label_open}Visible:{label_close} Visible to everyone on {site_url} and included in search results and product pages."
+msgstr "{label_open}Widźomny:{label_close} Widźomny za wšěch na {site_url} a zapřijate w pytanskich wuslědkach a na produktowych stronach."
 
 msgid ""
-"{label_open}Invisible:{label_close} Won't be included in search results, and its listing page will indicate you disabled it. New version submissions for listing won't be accepted in this state."
+"{label_open}Invisible:{label_close} Won't be included in search results, and its product page will indicate you disabled it. New version submissions for product won't be accepted in this state."
 msgstr ""
-"{label_open}Njewidźomny:{label_close} Njezjewi so w pytanskich wuslědkach, a jeho lisćinowa strona pokaza, zo sće jón znjemóžnił. Zapodaća nowych wersijow za lisćinu njebudu so w tutym statusu "
+"{label_open}Njewidźomny:{label_close} Njezjewi so w pytanskich wuslědkach, a jeho produktowa strona pokaza, zo sće jón znjemóžnił. Zapodaća nowych wersijow za produkt njebudu so w tutym statusu "
 "akceptować."
 
 msgid "Listed versions"
@@ -4345,6 +4197,9 @@ msgstr "Wšě wersije"
 
 msgid "Upload a New Version"
 msgstr "Nowu wersiju nahrać"
+
+msgid "Version"
+msgstr "Wersija"
 
 msgid "Delete Version {version}"
 msgstr "Wersiju {version} zhašeć"
@@ -4813,14 +4668,6 @@ msgid "Get the best coupons automatically applied to your shopping cart at check
 msgstr "Wobstarajće sej najlěpše dobropisy, zo byšće je za swój nakupowanski wozyčk při płaćenju wužiwał."
 
 #. editorial content for the discovery pane.
-msgid "Swift translations {start_sub_heading}with {addon_name}{end_sub_heading}"
-msgstr "Spěšne přełožki {start_sub_heading}z {addon_name}{end_sub_heading}"
-
-#. editorial content for the discovery pane.
-msgid "Translate highlighted text or the entire webpage"
-msgstr "Přełožujće wuzběhnjeny tekst abo cyłu webstronu"
-
-#. editorial content for the discovery pane.
 msgid "Improve Reddit {start_sub_heading}with {addon_name}{end_sub_heading}"
 msgstr "Polěpšće Reddit {start_sub_heading}z {addon_name}{end_sub_heading}"
 
@@ -5005,14 +4852,6 @@ msgid "Modify your new tab page to display a beautiful background, set your dail
 msgstr "Změńće swoju stronu noweho rajtarka, zo byšće rjany pozadk zwobraznił, swój fokus za dźeń postajił a wjace."
 
 #. editorial content for the discovery pane.
-msgid "View images {start_sub_heading}with {addon_name}{end_sub_heading}"
-msgstr "Wobhladajće sej wobrazy {start_sub_heading}z {addon_name}{end_sub_heading}"
-
-#. editorial content for the discovery pane.
-msgid "Brings back the \"View image\" button while searching on Google Images."
-msgstr "Přinjese tłóčatko „Wobraz pokazać“ wróćo, hdyž wobrazowe pytanje Google wužiwaće."
-
-#. editorial content for the discovery pane.
 msgid "Increase productivity {start_sub_heading}with {addon_name}{end_sub_heading}"
 msgstr "Powyšće produktiwnosć {start_sub_heading}z {addon_name}{end_sub_heading}"
 
@@ -5101,14 +4940,6 @@ msgid "Grab images from any website and download them."
 msgstr "Wubjerće wobrazy z websydła a sćehńće je."
 
 #. editorial content for the discovery pane.
-msgid "Mask your location {start_sub_heading}with {addon_name}{end_sub_heading}"
-msgstr "Schowajće swoje stejnišćo {start_sub_heading}z {addon_name}{end_sub_heading}"
-
-#. editorial content for the discovery pane.
-msgid "Disguise your location to throw off trackers and protect your privacy."
-msgstr "Schowajće swoje stejnišćo, zo byšće přesćěhowaki zamylił a swoju priwatnosć škitał."
-
-#. editorial content for the discovery pane.
 msgid "Self-censor {start_sub_heading}with {addon_name}{end_sub_heading}"
 msgstr "Wužiwajće sebjecensuru {start_sub_heading}z {addon_name}{end_sub_heading}"
 
@@ -5141,28 +4972,12 @@ msgid "Easily customize the built-in privacy settings in Firefox."
 msgstr "Přiměrće lochko nastajenja priwatnosće, kotrež su integrowane w Firefox."
 
 #. editorial content for the discovery pane.
-msgid "Enhance your experience on VK {start_sub_heading}with {addon_name}{end_sub_heading}"
-msgstr "Polěpšće swoje dožiwjenje na VK {start_sub_heading}z {addon_name}{end_sub_heading}"
-
-#. editorial content for the discovery pane.
-msgid "Remove ads and download audio from VK."
-msgstr "Wotstrońće wabjenje a sćehńće awdio z VK."
-
-#. editorial content for the discovery pane.
 msgid "Get instant translations {start_sub_heading}with {addon_name}{end_sub_heading}"
 msgstr "Wobstarajće sej hnydomne přełožki {start_sub_heading}z {addon_name}{end_sub_heading}"
 
 #. editorial content for the discovery pane.
 msgid "Access immediate translation by highlighting text and clicking the button that pops up."
 msgstr "Wuzběhńće tekst a klikńće na tłóčatko, zo byšće přistup na hnydomny přełožk měł, kotryž so zjewi."
-
-#. editorial content for the discovery pane.
-msgid "Customize new tabs {start_sub_heading}with {addon_name}{end_sub_heading}"
-msgstr "Přiměrće nowe rajtarki {start_sub_heading}z {addon_name}{end_sub_heading}"
-
-#. editorial content for the discovery pane.
-msgid "Get creative and customize your new tab page by displaying your favorite sites and selecting a theme."
-msgstr "Budźće kreatiwny a přiměrće swoju stronu noweho rajtarka ze swojimi najlubšimi sydłami a wubranej drastu."
 
 #. editorial content for the discovery pane.
 msgid "No more redirects {start_sub_heading}with {addon_name}{end_sub_heading}"
@@ -5229,14 +5044,6 @@ msgid "Reverse image search by leveraging the power of multiple search providers
 msgstr "Wobrazowe pytanje dozady pod wužiwanjom wjacorych pytawow."
 
 #. editorial content for the discovery pane.
-msgid "Save it for later {start_sub_heading}with {addon_name}{end_sub_heading}"
-msgstr "Składujće to na pozdźišo {start_sub_heading}z {addon_name}{end_sub_heading}"
-
-#. editorial content for the discovery pane.
-msgid "Store web pages to access across devices."
-msgstr "Składujće webstrony za přistup přez graty."
-
-#. editorial content for the discovery pane.
 msgid "Easily select bookmark locations {start_sub_heading}with {addon_name}{end_sub_heading}"
 msgstr "Wubjerće lochko městna zapołožkow {start_sub_heading}z {addon_name}{end_sub_heading}"
 
@@ -5263,14 +5070,6 @@ msgstr "Ekstrahujće wotkazy {start_sub_heading}z {addon_name}{end_sub_heading}"
 #. editorial content for the discovery pane.
 msgid "Instantly display all links from a webpage in new tabs."
 msgstr "Pokazajće wšě wotkazy z webstrony direktnje w nowych rajtarkach."
-
-#. editorial content for the discovery pane.
-msgid "View documents {start_sub_heading}with {addon_name}{end_sub_heading}"
-msgstr "Wobhladajće sej dokumenty {start_sub_heading}z {addon_name}{end_sub_heading}"
-
-#. editorial content for the discovery pane.
-msgid "Access PDFs using your preferred PDF application."
-msgstr "Mějće přistup na PDF z pomocu swojeho preferowaneho PDF-nałoženja."
 
 #. editorial content for the discovery pane.
 msgid "Skip redirects & trackers {start_sub_heading}with {addon_name}{end_sub_heading}"
@@ -5327,14 +5126,6 @@ msgstr "Zhašejće daty {start_sub_heading}z {addon_name}{end_sub_heading}"
 #. editorial content for the discovery pane.
 msgid "Clear your browser cache with a click or keystroke."
 msgstr "Wuprózdńće pufrowak swojeho wobhladowaka z kliknjenjom abo stłóčenjom tasty."
-
-#. editorial content for the discovery pane.
-msgid "Never forget again {start_sub_heading}with {addon_name}{end_sub_heading}"
-msgstr "Njezabywajće ničo {start_sub_heading}z {addon_name}{end_sub_heading}"
-
-#. editorial content for the discovery pane.
-msgid "Create and manage a to-do list in your browser."
-msgstr "Wutworće a rjadujće lisćinu nadawkow w swojim wobhladowaku."
 
 #. editorial content for the discovery pane.
 msgid "Highlight text {start_sub_heading}with {addon_name}{end_sub_heading}"
@@ -5401,14 +5192,6 @@ msgid "Store passwords securely and sign in to known websites automatically."
 msgstr "Składujće hesła wěsće a přizjewće so awtomatisce pola znatych websydłach."
 
 #. editorial content for the discovery pane.
-msgid "Block ads & tracking {start_sub_heading}with {addon_name}{end_sub_heading}"
-msgstr "Blokujće wabjenje a přesćěhowanje {start_sub_heading}z {addon_name}{end_sub_heading}"
-
-#. editorial content for the discovery pane.
-msgid "Protect your privacy by blocking ads and trackers (plus, you'll speed up page loads)."
-msgstr "Blokujće wabjenje a přesćěhowaki, zo byšće swoju priwatnosć škitał (a zo byšće strony spěšnišo začitał)."
-
-#. editorial content for the discovery pane.
 msgid "Fill forms automatically {start_sub_heading}with {addon_name}{end_sub_heading}"
 msgstr "Wupjelńće formulary awtomatisce {start_sub_heading}z {addon_name}{end_sub_heading}"
 
@@ -5465,14 +5248,6 @@ msgid "When looking at product pages on other online shops, if it's also availab
 msgstr "Hdyž sej produktowe strony w druhich wobchodach online wobhladujeće a jeli je tež na Amazon k dispoziciji, trjebaće jenož na tłóčatko kliknyć, zo byšće zapisk Amazon widźał."
 
 #. editorial content for the discovery pane.
-msgid "Tweet it out {start_sub_heading}with {addon_name}{end_sub_heading}"
-msgstr "Ćikotajće {start_sub_heading}z {addon_name}{end_sub_heading}"
-
-#. editorial content for the discovery pane.
-msgid "Easily broadcast web content to your Twitter following."
-msgstr "Pósćelće webwobsah na slědowarjow Twitter."
-
-#. editorial content for the discovery pane.
 msgid "Ultimate tab control {start_sub_heading}with {addon_name}{end_sub_heading}"
 msgstr "Ultimatiwna rajtarkowa kontrola {start_sub_heading}z {addon_name}{end_sub_heading}"
 
@@ -5523,14 +5298,6 @@ msgstr "Mějće lochki přistup na swoje wočinjene rajtarki, zapołožki a hist
 #. editorial content for the discovery pane.
 msgid "Lots of open tabs? Skip the scrolling and search via keyboard shortcuts."
 msgstr "Wjele wočinjenych rajtarkow? Ignorujće kulenje a pytajće z tastowymi skrótšenkami."
-
-#. editorial content for the discovery pane.
-msgid "Explore what's beneath {start_sub_heading}with {addon_name}{end_sub_heading}"
-msgstr "Wuslědźće, štož je pod powjerchom {start_sub_heading}z {addon_name}{end_sub_heading}"
-
-#. editorial content for the discovery pane.
-msgid "Uncover the software that supports whatever website you're visiting."
-msgstr "Wotkryjće softwaru, kotraž websydło podpěruje, kotrež wopytujeće."
 
 #. editorial content for the discovery pane.
 msgid "Prevent redirects & tracking {start_sub_heading}with {addon_name}{end_sub_heading}"
@@ -5728,6 +5495,38 @@ msgstr "Zamazajće swoje slědy {start_sub_heading}z {addon_name}{end_sub_headin
 msgid "Search with more security with tracker blocking, smarter encryption, private search, and other essentials."
 msgstr "Pytajće z wjace wěstoty přez blokowanje přesćhěwakow, bóle inteligentne zaklučowanje, priwatne pytanje a druhe wažne wěcy."
 
+#. editorial content for the discovery pane.
+msgid "Simplify tabs {start_sub_heading}with {addon_name}{end_sub_heading}"
+msgstr "Zjednorće rajtarki {start_sub_heading}z {addon_name}{end_sub_heading}"
+
+#. editorial content for the discovery pane.
+msgid "Organize your many open tabs in a vertical sidebar."
+msgstr "Rjadujće swoje wjele wočinjenych rajtarkow w padorunej bóčnicy."
+
+#. editorial content for the discovery pane.
+msgid "Advanced cookie management {start_sub_heading}with {addon_name}{end_sub_heading}"
+msgstr "Rozšěrjene rjadowanje plackow {start_sub_heading}z {addon_name}{end_sub_heading}"
+
+#. editorial content for the discovery pane.
+msgid "Automatically delete unwanted cookies. Offers white and blacklist support."
+msgstr "Njewitane placki awtomatisce zhašeć. Skići podpěru za běłe a čorne lisćiny."
+
+#. editorial content for the discovery pane.
+msgid "See the big picture {start_sub_heading}with {addon_name}{end_sub_heading}"
+msgstr "Wobhladajće sej wulki wobraz {start_sub_heading}z {addon_name}{end_sub_heading}"
+
+#. editorial content for the discovery pane.
+msgid "With a mouse click you can watch videos in full screen glory."
+msgstr "Z kliknjenjom myški móžeće sej wideja w połnej pyše na wobrazowce wobhladać."
+
+#. editorial content for the discovery pane.
+msgid "Save memory with {start_sub_heading}with {addon_name}{end_sub_heading}"
+msgstr "Zalutujće skład {start_sub_heading}z {addon_name}{end_sub_heading}"
+
+#. editorial content for the discovery pane.
+msgid "Stop wasting valuable memory space with inactive tabs."
+msgstr "Njepřečinjejće hódnotny skład z inaktiwnymi rajtarkami."
+
 #, python-format
 msgid "File viewer is locked, extraction for %s could be in progress. Please try again in approximately 5 minutes."
 msgstr "Datajowy wobhladowak je zawrjeny, wupakowanje %s snano hižo běži. Prošu spytajće za něšto 5 mjeńšin hisće raz."
@@ -5755,30 +5554,27 @@ msgstr "Tuta dataja je rjadowak."
 msgid "Cannot diff a version against itself"
 msgstr "Wersija njeda so ze sobu přirunać"
 
-msgid "Access your data for {name}"
-msgstr "Mějće přistup na swoje daty za {name}"
-
-msgid "Access your data on the following websites:"
-msgstr "Na waše daty na slědowacych websydłach přistup měć:"
-
-msgid "Access your data for all websites"
-msgstr "Mějće přistup na swoje daty za wšě websydła"
-
 msgid "GUID is required for Firefox 47 and below."
 msgstr "GUID je trěbny za Firefox 47 a starše."
 
 msgid "Lowest supported \"strict_min_version\" is 42.0."
 msgstr "Najniša podpěrana wersija \"strict_min_version\" je 42.0."
 
-msgid "Cannot find min/max version. Maybe \"strict_min_version\" or \"strict_max_version\" contains an unsupported version?"
-msgstr "Wersija min/max njeje so namakała. Wobsahuje „strict_min_version“ abo „strict_max_version“ njepodpěranu wersiju?"
-
 #, python-format
 msgid "Could not parse uploaded file, missing or empty <%s> element"
 msgstr "Nahrata dataja njeda se analyzować, falowacy abo prózdny element <%s>"
 
+msgid "OpenSearch: XML Security error."
+msgstr "OpenSearch: Wěstotny zmylk XML."
+
+msgid "OpenSearch: XML Parse Error."
+msgstr "OpenSearch: Analyzowanski zmylk."
+
 msgid "Could not parse uploaded file."
 msgstr "Nahrata dataja njeda so analyzować."
+
+msgid "Unsupported archive type."
+msgstr "Njepodpěrany archiwowy typ."
 
 #. L10n: {0} is the name of the invalid file.
 msgid "Invalid file name in archive. Please make sure all filenames are utf-8 or latin1 encoded."
@@ -5826,12 +5622,15 @@ msgstr "Njemóžeće žadyn přidatk z GUID zapodać, kotryž so na %s kónči"
 msgid "You cannot submit a Mozilla Signed Extension"
 msgstr "Njemóžeće signowane rozšěrjenje Mozilla zapodać"
 
+msgid "Unsupported file type, please upload an a supported file {extensions}."
+msgstr "Njepodpěrany datajowy typ, prošu nahrajće podpěranu dataju {extensions}."
+
 msgid "Unexpected error."
 msgstr "Njewočakowany zmylk."
 
 #, python-format
-msgid "<em:type> in your install.rdf (%s) does not match the type of your add-on on AMO (%s)"
-msgstr "<em:type> we wašej dataji install.rdf (%s) typej wašeho přidatka na AMO (%s) njewotpowěduje"
+msgid "The type (%s) does not match the type of your add-on on AMO (%s)"
+msgstr "Typ (%s) typej wašeho přidatka na AMO (%s) njewotpowěduje"
 
 msgid "Back to review"
 msgstr "Wróćo k přepruwowanju"
@@ -5912,12 +5711,6 @@ msgstr "Žane dataje w nahratej dataji."
 
 msgid "Fetching file."
 msgstr "Dataja so wobstaruje."
-
-msgid "The API version, {0:.1f}, you are using is not valid. Please upgrade to the current version {1:.1f} API."
-msgstr "API-wersija, {0:.1f}, kotruž wužiwaće, płaćiwa njeje. Prošu aktualizujće na aktualnu wersiju {1:.1f} API."
-
-msgid "Not implemented yet."
-msgstr "Hišće njeimplementowany."
 
 msgid "Shopping Made Easy"
 msgstr "Nakupowanje lochko činjene"
@@ -6002,62 +5795,6 @@ msgstr "Medijowe přidatki, kotrež dyrbiće měć"
 
 msgid "Take better screenshots, improve your online video experience, finally learn how to make a GIF, and other great media tools."
 msgstr "Čińće lěpše fota wobrazowki, polěpšće swoje widejodožiwjenje online, wukńće skónčnje, kak so GIF-wobrazy wutworjeja a dalše wulkotne medijowe nastroje."
-
-msgid "Discover Add-ons"
-msgstr "Přidatki wotkryć"
-
-msgid "What are Add-ons?"
-msgstr "Što su přidatki?"
-
-#, python-format
-msgid "Add-ons are applications that let you personalize %(app)s with extra functionality or style. Try a time-saving sidebar, a weather notifier, or a themed look to make %(app)s your own."
-msgstr ""
-"Přidatki su nałoženja, kotrež wam zmóžnjeja, %(app)s z přidatnej funkcionalnosću abo druhimn stilom personalizować. Wupruwujće čas lutowacu bóčnicu, wjedrowy přidatk abo drastu, kotraž wam zmóžnja, "
-"zwonkowny napohlad programa %(app)s tak wuhotować, kak so wam sposoba."
-
-msgid "Learn More About Add-ons"
-msgstr "Dalše informacije wo přidatkach"
-
-msgid "See all"
-msgstr "Wšě pokazać"
-
-msgid "More ways to customize"
-msgstr "Dalše móžnosće přiměrjenja"
-
-msgid "Browse all add-ons"
-msgstr "Wšě přidatki přepytować"
-
-msgid "See all complete themes"
-msgstr "Wšě dospołne drasty pokazać"
-
-msgid "Close Video"
-msgstr "Widejo začinić"
-
-msgid "While the video plays, the add-ons being mentioned will appear here."
-msgstr "Mjeztym zo so widejo wothrawa, so naspomnjene přidatki tu jewja."
-
-#. {0} is the user's login name.
-msgid "Hi, {0}"
-msgstr "Witajće, {0}"
-
-#, python-format
-msgid "Thanks for using %(app)s and supporting <a href=\"%(url)s\">Mozilla's mission</a>!"
-msgstr "Dźakujemy so, za %(app)s wužiwaće a <a href=\"%(url)s\">misiju Mozilla</a> podpěrujeće!"
-
-msgid "Add-ons downloaded:"
-msgstr "Sćehnjene přidatki:"
-
-msgid "View Privacy Policy"
-msgstr "Prawidła priwatnosće pokazać"
-
-msgid "Active Users"
-msgstr "Aktiwni wužiwarjo"
-
-msgid "Last Updated"
-msgstr "Poslednja aktualizacija"
-
-msgid "Cancel Installation"
-msgstr "Instalaciju přetorhnyć"
 
 msgid "Mozilla&rsquo;s Pick of the Month!"
 msgstr "Wuběr měsaca Mozilla!"
@@ -6167,8 +5904,7 @@ msgstr ""
 "kwalitu a stabilnosću přepruwuja."
 
 #, python-format
-msgid ""
-"Help improve this website. It's open source, and you can file bugs and submit patches. <a href=\"%(url)s\"> GitHub</a> contains all of our current bugs, legacy bugs can still be found in Bugzilla."
+msgid "Help improve this website. It's open source, and you can file bugs and submit patches. <a href=\"%(url)s\"> GitHub</a> contains all of our current bugs, legacy bugs can still be found in Bugzilla."
 msgstr ""
 "Pomhajće tute websydło polěpšeć. Je wotewrjene žórło a móžeće rozprawy wo programowych zmylkach pisać a porjedźenki zapodać. <a href=\"%(url)s\">GitHub</a> wobsahuje wšě aktualne rozprawy wo "
 "programowych zmylkach, zestarjene móžeće hišće w Bugzilla namakać."
@@ -6213,8 +5949,8 @@ msgid "Frequently Asked Questions about Reviews"
 msgstr "Huste prašenja wo pohódnoćenjach"
 
 msgid ""
-"Add-on reviews are a way for you to share your opinions about the add-ons you’ve installed and used. Our review moderation team reserves the right to refuse or remove any review that does not "
-"comply with these guidelines."
+"Add-on reviews are a way for you to share your opinions about the add-ons you’ve installed and used. Our review moderation team reserves the right to refuse or remove any review that does not comply"
+" with these guidelines."
 msgstr ""
 "Pohódnoćenja wo přidatkach su móžnosć za was, waše měnjenja wo přidatkach zdźělić, kotrež sće instalował a wužiwał. Naš moderaciski team za pohódnoćenja sej prawa wuměnja, pohódnoćenja wotpokazać "
 "abo wotstronić, kotrež tutym směrnicam njewotpowěduja."
@@ -6316,97 +6052,11 @@ msgstr ""
 "Powšitkownje nic. Ale jeli pohódnoćenje horjeka mjenowanym pohódnoćenskim směrnicam njewotpowěduje, móžeće na „Tute pohódnoćenje zdźělić“ kliknyć, zo by so moderěrowało. Jeli pohódnoćenje hóršenje "
 "wobsahowaše, kotrež noweje wersije wašeho přidatka dla hižo płaćiwe njeje, zhašamy snano pohódnoćenje."
 
-msgid "Start Now"
-msgstr "Nětko započeć"
+msgid "User"
+msgstr "Wužiwar"
 
-msgid "Mozilla wants to figure out the best way to keep our users safe if they choose to use third-party software such as plugins. Participating in this study will help us find out!"
-msgstr ""
-"Mozilla chce najlěpše wašnje namakać, zo by našich wužiwarjow wěstych dźeržał, jeli rozsudźeja, softwaru třećich poskićowarjow kaž na př. tykače wužiwać. Wobdźělće so na tej studiji, zo byšće při "
-"tym pomhał!"
-
-msgid "What will happen next"
-msgstr "Što so jako přichodne stanje"
-
-msgid "<strong>If you agree</strong> to participate:"
-msgstr "<strong>Jeli so zwólniwy wuprajiće</strong> so wobdźělić:"
-
-msgid "We may add security and plugin control features to Firefox to help with online security and performance."
-msgstr "Móžemy Firefox funkcije wěstotu a za wodźenje tykačow přidać, zo bychmy při wěstoće online a wukonje pomhali."
-
-msgid "Continue using Firefox as you normally would. Depending on how you use the Web, you may not notice any changes."
-msgstr "Wužiwajće Firefox dale kaž přeco. Po tym, kaž web wužiwaće, njepytnjeće žane změny."
-
-msgid "After a few weeks, the study will end on its own. Your Firefox will go back to normal."
-msgstr "Po mało tydźenjach so studija awtomatisce skónči. Waš Firefox so do normalneho stawa wróćo staji."
-
-msgid "We will ask you to fill out a quick optional survey to tell us about your experience. The survey should take less than 5 minutes to complete."
-msgstr "Prosymy was. krótki dobrowólny naprašnik wupjelnić, zo byšće nam wo swojich nazhonjenjach rozprawjał. Měło mjenje hač 5 mjeńšin trać, naprašnik wupjelnić."
-
-msgid "Leaving the study"
-msgstr "Studiju wopušćić"
-
-msgid "The study will expire on its own in a few weeks. You may leave the study early. To do so, follow these steps:"
-msgstr "Studija so za někotre tydźenje awtomatisce skónči. Móžeće tutu studiju do toho wopušćić. Zo byšće to činił, wuwjedźće tele kroki:"
-
-msgid "Type about:addons into the location bar, and press enter."
-msgstr "Zapisajće about:addons do adresoweho pola a tłóčće zapodawansku tastu."
-
-msgid "Find Plugin Safety in the addons list."
-msgstr "Pytajće zapisk Plugin Safety w lisćinje přidatkow."
-
-msgid "Click the remove button."
-msgstr "Klikńće na tłóčatko „Wotstronić”."
-
-msgid "If you opt out of the study early we will ask you to fill out a survey. We’re interested in hearing about your experience, even if you didn’t participate in the entire study."
-msgstr "Jeli studiju do toho wopušćiće, budźemy was prosyć, naprašnik wupjelnić. Bychmy rady waše nazhonjenja zhonili, samo hdyž njejsće so na cyłej studiji wobdźělił."
-
-msgid "Opting out of a study does not prevent you from participating in future studies."
-msgstr "Jeli studiju do toho wopušćiće, to was wot wobdźělenja na přichodnych studijach njewuzamknje."
-
-msgid "Your privacy"
-msgstr "Waša priwatnosć"
-
-msgid "All Shield Studies"
-msgstr "Wšě studije Shield"
-
-msgid "Every Shield Study collects data about important study events, such as install, uninstall, daily usage, and end of study. Studies also include an optional survey."
-msgstr "Kóžda studija Shield daty wo wažnych studijowych podawkach hromadźi, na přikład instalaciju, wotinstalaciju, wšědne wužiwanje a kónc studije. Studije tež opcionalne naprašowanje wobsahuja."
-
-#, python-format
-msgid "This data is associated with <a href=\"%(url)s\">Firefox Telemetry collection</a>."
-msgstr "Tute daty so z <a href=\"%(url)s\">telemetrijowej zběrku Firefox</a> zwjazaja."
-
-msgid "This particular Study"
-msgstr "Tuta specielna studija"
-
-msgid "In addition to the data collected by all Shield Studies, Mozilla will collect information about:"
-msgstr "Nimo datow zhromadźenych wot studijow Shield, Mozilla daty wo tole hromadźi:"
-
-msgid "Websites you visit that try to use plugins, and what content on the site requires the plugin;"
-msgstr "Websydła, kotrež wopytujeće, kotrež tykače wužiwaja a kotry wobsah sydła sej tykač wužaduje;"
-
-msgid "How you interact with plugin content on those sites, including whether and how you choose to allow the plugin to run."
-msgstr "Kak z tykačowym wobsahom na tych sydłach interagujeće, inkluziwnje hač a kak wo tym rozsudźeće, zo tykač smě so wuwjesć."
-
-msgid "Mozilla will keep this information private; any data will only be shared in aggregate or anonymized form."
-msgstr "Mozilla budźe z tutymi datami dowěrliwje wobchadźeć; daty so jenož w zjatej a anonymizowanej formje dale dadźa."
-
-#, python-format
-msgid "You can learn more about the data collection for this study <a href=\"%(url)s\">here</a>."
-msgstr "Wjace wo hromadźenju datow za tutu studiju zhoniće <a href=\"%(url)s\">tu</a>."
-
-msgid "You Help Make Firefox Better"
-msgstr "Pomhaće, Firefox polěpšić"
-
-msgid ""
-"At Mozilla, we pride ourselves on building products for you, the user! That’s why we need your help. By participating in this study, you will help us to make better decisions on your behalf and "
-"directly shape the future of Firefox!"
-msgstr ""
-"Pola Mozilla smy hordźi na to, produkty za was, wužiwarjow, wuwiwać! Tohodla trjebamy wašu pomoc. Hdyž so na tutej studiji wobdźělujeće, budźeće nam pomhać, lěpje za was rozsudźić a wuhotujeće "
-"přichod Firefox sobu!"
-
-msgid "Brought to you by:"
-msgstr "Prezentowany wot:"
+msgid "IP Address"
+msgstr "IP-adresa"
 
 #, python-format
 msgid "Reviews for %s"
@@ -6469,16 +6119,16 @@ msgstr "Pohódnoćenje za {0} přidać"
 msgid ""
 "<h2>Keep these tips in mind:</h2> <ul> <li> Write like you're telling a friend about your experience with the add-on. Give specifics and helpful details, such as what features you liked and/or "
 "disliked, how easy to use it is, and any disadvantages it has. Avoid generic language such as calling it \"Great\" or \"Bad\" unless you can give reasons why you believe this is so. </li> <li> "
-"Please do not post bug reports here. We do not make your email address available to add-on developers, so they can't contact you to resolve your issue. See this add-on's <a href=\"%(support)s"
-"\">support section</a> to find out if assistance is available. You can also try asking the <a href=\"https://discourse.mozilla-community.org/c/add-ons/add-on-support\">add-on community</a> for "
-"help. </li> <li>Please keep reviews clean, avoid the use of improper language and do not post any personal information. </li> </ul> <p>Please read the <a href=\"%(guide)s\">Review Guidelines</a> "
-"for more detail about user add-on reviews.</p>"
+"Please do not post bug reports here. We do not make your email address available to add-on developers, so they can't contact you to resolve your issue. See this add-on's <a "
+"href=\"%(support)s\">support section</a> to find out if assistance is available. You can also try asking the <a href=\"https://discourse.mozilla-community.org/c/add-ons/add-on-support\">add-on "
+"community</a> for help. </li> <li>Please keep reviews clean, avoid the use of improper language and do not post any personal information. </li> </ul> <p>Please read the <a href=\"%(guide)s\">Review "
+"Guidelines</a> for more detail about user add-on reviews.</p>"
 msgstr ""
-"<h2>Spomjatkujće sej tute pokiwy:</h2> <ul> <li> Pisajće tak, kaž byšće přećelej swoje nazhonjenja z přidatkom powědał. Podajće specifiske a wužitne podrobnosće, kaž na přikład kotre funkcije so "
-"wam spodobaja a/abo njespodobaja, kak lochko da so wužiwać a kotre njelěpšiny ma. Njewužiwajće powšitkownu rěč, kaž na přikład „Wulkotne“ abo „Špatne“, chibazo móžeće přičiny podać, čehoždla tomu "
-"tak je. </li> <li> Prošu njesćelće tu rozprawy wo programowych zmylkach. Njestajamy wuwiwarjam přidatkow wašu e-mejlowu adresu k dispoziciji, tohodla njemóža so z wami do zwiska stajić, zo bychu "
-"waš problem rozrisali. Hlejće <a href=\"%(support)s\">wotrězk pomocy</a>, zo byšće hladał, hač podpěra je k dispoziciji. Móžeće tež <a href=\"https://discourse.mozilla-community.org/c/add-ons/add-"
-"on-support\">přidatkowe zhromadźenstwo</a> wo pomoc prosyć. </li> <li>Prošu dźeržće pohódnoćenja čiste, njewužiwajće njepřihódnu rěč a njesćelće wosobinske daty. </li> </ul> <p> Prošu čitajće <a "
+"<h2>Spomjatkujće sej tute pokiwy:</h2> <ul> <li> Pisajće tak, kaž byšće přećelej swoje nazhonjenja z přidatkom powědał. Podajće specifiske a wužitne podrobnosće, kaž na přikład kotre funkcije so wam"
+" spodobaja a/abo njespodobaja, kak lochko da so wužiwać a kotre njelěpšiny ma. Njewužiwajće powšitkownu rěč, kaž na přikład „Wulkotne“ abo „Špatne“, chibazo móžeće přičiny podać, čehoždla tomu tak "
+"je. </li> <li> Prošu njesćelće tu rozprawy wo programowych zmylkach. Njestajamy wuwiwarjam přidatkow wašu e-mejlowu adresu k dispoziciji, tohodla njemóža so z wami do zwiska stajić, zo bychu waš "
+"problem rozrisali. Hlejće <a href=\"%(support)s\">wotrězk pomocy</a>, zo byšće hladał, hač podpěra je k dispoziciji. Móžeće tež <a href=\"https://discourse.mozilla-community.org/c/add-ons/add-on-"
+"support\">přidatkowe zhromadźenstwo</a> wo pomoc prosyć. </li> <li>Prošu dźeržće pohódnoćenja čiste, njewužiwajće njepřihódnu rěč a njesćelće wosobinske daty. </li> </ul> <p> Prošu čitajće <a "
 "href=\"%(guide)s\">Pohódnoćenske směrnicy</a> za dalše podrobnosće wo wužiwarskich pohódnoćenjach přidatkow.</p>"
 
 msgid "Reply to review by {0}"
@@ -6641,6 +6291,9 @@ msgstr "Za mjenom přidatka / e-mejlowej adresu awtora / guid pytać"
 
 msgid "Max. Version"
 msgstr "Maksimalna wersija"
+
+msgid "Select an application first"
+msgstr "Wubjerće najprjedy nałoženje"
 
 msgid "Comments:"
 msgstr "Komentary:"
@@ -6938,6 +6591,12 @@ msgstr "{addon} :: Znjewužiwanske rozprawy"
 msgid "Abuse Reports for {addon} and its developers ({num})"
 msgstr "Znjewužiwanske rozprawy za {addon} a jeho wuwiwarjow ({num})"
 
+msgid "Add-on ID"
+msgstr "ID přidatka"
+
+msgid "Internal AMO ID"
+msgstr "Nutřkowny ID AMO"
+
 #. This refers to this version's compatible applications, such as Firefox 8.0
 msgid "Works with"
 msgstr "Funguje z"
@@ -6953,6 +6612,9 @@ msgstr "Přerězna ličba wšědnych wužiwarjow"
 
 msgid "Abuse Reports"
 msgstr "Rozprawy wo znjewužiwanju"
+
+msgid "View Privacy Policy"
+msgstr "Prawidła priwatnosće pokazać"
 
 msgid "Requires Payment"
 msgstr "Płaćenje trěbne"
@@ -6974,9 +6636,6 @@ msgstr "Wobrazy drasty"
 
 msgid "Rendered Preview"
 msgstr "Narysowany přehlad"
-
-msgid "Background file {0} of {1} - {2}"
-msgstr "Pozadkowa dataja {0} z {1} - {2}"
 
 msgid "More about this add-on"
 msgstr "Wjace wo tutym přidatku"
@@ -7254,8 +6913,8 @@ msgid "No reviews found for this period."
 msgstr "Žane pohódnoćenja za tutón čas namakane."
 
 #, python-format
-msgid "%(user)s [%(ip_address)s] reported %(object)s on %(date)s"
-msgstr "%(user)s [%(ip_address)s] je %(object)s %(date)s zdźělił"
+msgid "%(user)s [%(country_code)s] reported %(object)s on %(date)s"
+msgstr "%(user)s [%(country_code)s] je %(object)s %(date)s zdźělił"
 
 msgid "Dismiss this announcement"
 msgstr "Tute připowědźenje zaćisnyć"
@@ -7383,8 +7042,14 @@ msgstr "Příručka přepruwowarja"
 msgid "Theme Review for {0}"
 msgstr "Drastowe přepruwowanje za {0}"
 
+msgid "Edit Listing"
+msgstr "Zapisk lisćiny wobdźěłać"
+
 msgid "(Probable Duplicate Submission)"
 msgstr "(Najskerje dwójne zapodaće)"
+
+msgid "Submitted"
+msgstr "Wotpósłane"
 
 msgid "Past Review Notes"
 msgstr "Starše wersijowe pokazki"
@@ -7457,6 +7122,27 @@ msgstr "Markěrowany"
 
 msgid "Updates"
 msgstr "Aktualizacije"
+
+#, python-format
+msgid "Invalid \"%s\" parameter."
+msgstr "Njepłaćiwy parameter \"%s\"."
+
+#, python-format
+msgid "Invalid combination of \"%s\" and \"%s\" parameters."
+msgstr "Njepłaćiwa kombinacija parametrow \"%s\" a \"%s\"."
+
+msgid "Return To AMO is currently disabled"
+msgstr "Wróćenje k AMO je tuchwilu znjemóžnjene"
+
+msgid "Invalid Return To AMO guid (not in base64url format?)"
+msgstr "Njepłaćiwe wróćenje k AMO-GUID (nic w URL-formaće base64)"
+
+msgid "Invalid Return To AMO guid (not a curated add-on)"
+msgstr "Njepłaćiwe wróćenje k AMO-GUID (žadyn hladany přidatk)"
+
+#, python-format
+msgid "Invalid combination of \"%s\", \"%s\" and \"%s\" parameters."
+msgstr "Njepłaćiwa kombinacija parametrow \"%s\", \"%s\" a \"%s\"."
 
 msgid "Maximum query length exceeded."
 msgstr "Maksimalna dołhosć naprašowanjow je překročena."
@@ -7547,8 +7233,8 @@ msgstr "Pokazuje so {0} - {1} z {2} wuslědkow za <strong>{3}</strong>"
 msgid "Showing {0} - {1} of {2} results"
 msgstr "Pokazuje so {0} - {1} z {2} wuslědkow"
 
-msgid "Could not find add-on with id \"{}\"."
-msgstr "Přidatk z ID „{}“ njeda so namakać."
+msgid "Could not find add-on with guid \"{}\"."
+msgstr "Přidatk z GUID „{}“ njeda so namakać."
 
 msgid "You do not own this addon."
 msgstr "Tutón přidatk wam njesłuša."
@@ -7563,8 +7249,9 @@ msgstr "Njemóžeće přidatkej wersije přidać, kotry ma status: %s."
 msgid "Version does not match the manifest file."
 msgstr "Wersija manifestowej dataji njewotpowěduje."
 
-msgid "Version already exists."
-msgstr "Wersija hižo eksistuje."
+#, python-format
+msgid "Version already exists. Latest version is: %s."
+msgstr "Wersija hižo eksistuje. Najnowša wersija je: %s."
 
 msgid "Only WebExtensions are allowed to omit the GUID"
 msgstr "Jenož WebExtensions smědźa so GUID wzdać"
@@ -7793,17 +7480,18 @@ msgstr "Wo slědowanju eksternych žórłow..."
 
 #, python-format
 msgid ""
-"<h2>Tracking external sources</h2> <p> If you link to your add-on's details page or directly to its file from an external site, such as your blog or website, you can append a parameter to be "
-"tracked as an additional download source on this page. For example, the following links would appear as sourced by your blog: <dl> <dt>Add-on Details Page</dt> <dd>https://addons.mozilla.org/addon/"
-"%(slug)s?src=<b>external-blog</b></dd> <dt>Direct File Link</dt> <dd>https://addons.mozilla.org/downloads/latest/%(id)s/addon-%(id)s-latest.xpi?src=<b>external-blog</b></dd> </dl> <p> Only src "
-"parameters that begin with \"external-\" will be tracked, up to 61 additional characters. Any text after \"external-\" can be used to describe the source, such as \"external-blog\", \"external-"
-"sidebar\", \"external-campaign225\", etc. The following URL-safe characters are allowed: <code>a-z A-Z - . _ ~ %% +</code>"
+"<h2>Tracking external sources</h2> <p> If you link to your add-on's details page or directly to its file from an external site, such as your blog or website, you can append a parameter to be tracked"
+" as an additional download source on this page. For example, the following links would appear as sourced by your blog: <dl> <dt>Add-on Details Page</dt> "
+"<dd>https://addons.mozilla.org/addon/%(slug)s?src=<b>external-blog</b></dd> <dt>Direct File Link</dt> <dd>https://addons.mozilla.org/downloads/latest/%(id)s/addon-%(id)s-latest.xpi?src=<b>external-"
+"blog</b></dd> </dl> <p> Only src parameters that begin with \"external-\" will be tracked, up to 61 additional characters. Any text after \"external-\" can be used to describe the source, such as "
+"\"external-blog\", \"external-sidebar\", \"external-campaign225\", etc. The following URL-safe characters are allowed: <code>a-z A-Z - . _ ~ %% +</code>"
 msgstr ""
-"<h2>Slědowanje eksternych žórłow</h2> <p> Jeli k stronje podrobnosćow swojeho přidatka wotkazujeće abo direktnje k jeho dataji na eksternym sydle, kaž na přikład k wašemu blogej abo websydłu, "
-"móžeće parameter připowěsnyć, zo by so to jako přidatne sćehnjenske žórło na tutej stronje slědowało. Slědowace wotkazy na přikład bychu w žórłowym kodźe wašeho bloga jewili: <dl> <dt>Strona "
-"podrobnosćow přidatka</dt> <dd>https://addons.mozilla.org/addon/%(slug)s?src=<b>external-blog</b></dd> <dt>Direktny datajowy wotkaz</dt> <dd>https://addons.mozilla.org/downloads/latest/%(id)s/addon-"
-"%(id)s-latest.xpi?src=<b>external-blog</b></dd> </dl> <p>Jenož parametry „src“, kotrež so z „external-“ započinaja, so slěduja, hač k 61 dalšim znamješkam. Tekst za „external-“ da so wužiwać, zo by "
-"žórło wopisował, na přikład „external-blog“, „external-sidebar“, „external-campaign 225“ atd. Slědowace znamješka su znamješka wěste za URL su dowolene: <code>a-z A-Z -._~ %%+</code>"
+"<h2>Slědowanje eksternych žórłow</h2> <p> Jeli k stronje podrobnosćow swojeho přidatka wotkazujeće abo direktnje k jeho dataji na eksternym sydle, kaž na přikład k wašemu blogej abo websydłu, móžeće"
+" parameter připowěsnyć, zo by so to jako přidatne sćehnjenske žórło na tutej stronje slědowało. Slědowace wotkazy na přikład bychu w žórłowym kodźe wašeho bloga jewili: <dl> <dt>Strona podrobnosćow "
+"přidatka</dt> <dd>https://addons.mozilla.org/addon/%(slug)s?src=<b>external-blog</b></dd> <dt>Direktny datajowy wotkaz</dt> "
+"<dd>https://addons.mozilla.org/downloads/latest/%(id)s/addon-%(id)s-latest.xpi?src=<b>external-blog</b></dd> </dl> <p>Jenož parametry „src“, kotrež so z „external-“ započinaja, so slěduja, hač k 61 "
+"dalšim znamješkam. Tekst za „external-“ da so wužiwać, zo by žórło wopisował, na přikład „external-blog“, „external-sidebar“, „external-campaign 225“ atd. Slědowace znamješka su znamješka wěste za "
+"URL su dowolene: <code>a-z A-Z -._~ %%+</code>"
 
 msgid "Add-on Status by Date"
 msgstr "Přidatkowy status po datumje"
@@ -7914,12 +7602,6 @@ msgstr "Wróćo k startowej stronje přidatka {0}"
 msgid "<img alt=\"Firefox\" src=\"{0}\"> Add-ons"
 msgstr "<img alt=\"Firefox\" src=\"{0}\"> Přidatki"
 
-msgid "<img alt=\"Thunderbird\" src=\"{0}\"> Add-ons"
-msgstr "<img alt=\"Thunderbird\" src=\"{0}\"> Přidatki"
-
-msgid "<img alt=\"SeaMonkey\" src=\"{0}\"> Add-ons"
-msgstr "<img alt=\"SeaMonkey\" src=\"{0}\"> Přidatki"
-
 msgid "<img alt=\"\" src=\"{0}\"> Add-ons"
 msgstr "<img alt=\"\" src=\"{0}\"> Přidatki"
 
@@ -8010,9 +7692,6 @@ msgstr "Profilowe foto"
 msgid "Addons"
 msgstr "Přidatki"
 
-msgid "Ratings"
-msgstr "Pohódnoćenja"
-
 msgid "Activity Logs"
 msgstr "Protokole aktiwnosće"
 
@@ -8028,8 +7707,8 @@ msgstr "Městno"
 msgid "Occupation"
 msgstr "Powołanje"
 
-msgid "See this help article for information on how to change your email address."
-msgstr ""
+msgid "You can change your email address on Firefox Accounts."
+msgstr "Móžeće swoju e-mejlowu adresu na Firefox Accounts změnić."
 
 msgid "This URL has an invalid format. Valid URLs look like http://example.com/my_page."
 msgstr "Tutón URL ma njepłaćiwy format. Płaćiwe URL tak wupadaja: http://example.com/moja_strona."
@@ -8040,8 +7719,6 @@ msgstr "Zo byšće anonymizował, zapodajće přičinu za změnu, ale njezměń�
 msgid "No user with that email."
 msgstr "Žadyn wužiwar z tutej e-mejlowej adresu."
 
-#. L10n: {id} will be something like "13ad6a", just a random number
-#. to differentiate this user from other anonymous users.
 msgid "Firefox user {id}"
 msgstr "Wužiwar Firefox {id}"
 
@@ -8057,9 +7734,6 @@ msgstr "nowe přidatki abo funkcije Firefox su k dispoziciji"
 msgid "my add-on's compatibility is upgraded successfully"
 msgstr "kompatibelnosć mojeho přidatka je so wuspěšnje zaktualizowała"
 
-msgid "my sdk-based add-on is upgraded successfully"
-msgstr "mój přidatk, kotryž na SDK bazuje, je so wuspěšnje zaktualizował"
-
 msgid "someone writes a review of my add-on"
 msgstr "něchtó pohódnoćenje mojeho přidatka pisa"
 
@@ -8068,9 +7742,6 @@ msgstr "wostańće aktualny z powěsćemi a podawkami, kotrež su relewantne za 
 
 msgid "my add-on's compatibility cannot be upgraded"
 msgstr "kompatibelnosć mojeho přidatka njeda so aktualizować"
-
-msgid "my sdk-based add-on cannot be upgraded"
-msgstr "mój přidatk, kotryž na SDK bazuje, njeda so aktualizować"
 
 msgid "my add-on is reviewed by a reviewer"
 msgstr "mój přidatk je so wot přepruwowarja přepruwował"
@@ -8156,17 +7827,14 @@ msgstr "Prošu nastajće swoje pokazowane mjeno"
 msgid "Please set your display name or username to complete the registration process."
 msgstr "Prošu nastajće swoje pokazowane mjeno abo wužiwarske mjeno, zo byšće registrowanski proces dokónčił."
 
-msgid "Manage basic account information."
-msgstr "Zrjadujće zakładne kontowe informacije, na přikład swoje wužiwarske mjeno a nastajenja Accounts."
-
-msgid "Username"
-msgstr "Wužiwarske mjeno"
+msgid "Manage basic account information, such as your username and Firefox Accounts settings."
+msgstr "Zrjadujće zakładne kontowe informacije, na přikład swoje wužiwarske mjeno a nastajenja Firefox Accounts."
 
 msgid "Email Address"
 msgstr "E-mejlowa adresa"
 
-msgid "Manage other account details..."
-msgstr "Konto rjadować..."
+msgid "Manage Firefox Account..."
+msgstr "Konto Firefox rjadować..."
 
 msgid "Profile"
 msgstr "Profil"
@@ -8220,11 +7888,8 @@ msgstr "žane"
 msgid "all"
 msgstr "wšě"
 
-msgid "User Login"
-msgstr "Wužiwarske přizjewjenje"
-
-msgid "Log in"
-msgstr "Z account přizjewić"
+msgid "Mozilla Add-ons has transitioned to Firefox Accounts for login. Continue to complete the simple login process."
+msgstr "Přidatki Mozilla nětko Firefox Accounts za přizjewjenja wužiwaja. Pokročujće, zo byšće jednory aktualizowanski proces dokónčił."
 
 msgid "Password Reset"
 msgstr "Hesło wróćo stajić"
@@ -8255,6 +7920,9 @@ msgstr "Tróšku podrobniše..."
 
 msgid "Add-ons I've created"
 msgstr "Přidatki, kotrež sym wutworił"
+
+msgid "View all"
+msgstr "Wšě pokazać"
 
 msgid "My Most Popular Themes"
 msgstr "Moje najbóle woblubowane drasty"
@@ -8392,8 +8060,64 @@ msgstr "Tute wersije so za referencne a testowanske zaměry pokazuja. Wužiwajć
 msgid "Deleted versions can`t be changed."
 msgstr "Zhašane wersije njedadźa so změnić."
 
-msgid "Binary"
-msgstr "Binarne"
+#: src/olympia/constants/categories.py
+msgid "Appearance and Customization"
+msgstr "Napohlad a přiměrjenje"
 
-msgid "Non-binary"
-msgstr "Njebinarne"
+#: src/olympia/constants/categories.py
+msgid "Calendar and Date/Time"
+msgstr "Protyka a datum/čas"
+
+#: src/olympia/constants/categories.py
+msgid "Chat and IM"
+msgstr "Chat a hnydomne powěsće"
+
+#: src/olympia/constants/categories.py
+msgid "Message Composition"
+msgstr "Powěsće pisać"
+
+#: src/olympia/constants/categories.py
+msgid "Contacts"
+msgstr "Kontakty"
+
+#: src/olympia/constants/categories.py
+msgid "Folders and Filters"
+msgstr "Rjadowaki a filtry"
+
+#: src/olympia/constants/categories.py
+msgid "Message and News Reading"
+msgstr "E-mejlki a powěsće čitać"
+
+#: src/olympia/constants/categories.py
+msgid "Privacy and Security"
+msgstr "Priwatnosć a wěstota"
+
+#: src/olympia/constants/categories.py
+msgctxt "Thunderbird theme category"
+msgid "Abstract"
+msgstr "Abstraktne"
+
+#: src/olympia/constants/categories.py
+msgctxt "Thunderbird theme category"
+msgid "Causes"
+msgstr "Přiležnosće"
+
+#: src/olympia/constants/categories.py
+msgctxt "Thunderbird theme category"
+msgid "Film and TV"
+msgstr "Film a telewizija"
+
+#: src/olympia/constants/categories.py
+msgctxt "Thunderbird theme category"
+msgid "Holiday"
+msgstr "Dowol"
+
+#: src/olympia/constants/categories.py
+msgctxt "Thunderbird theme category"
+msgid "Seasonal"
+msgstr "Počasy"
+
+#: src/olympia/constants/categories.py
+msgctxt "Thunderbird theme category"
+msgid "Solid"
+msgstr "Solidne"

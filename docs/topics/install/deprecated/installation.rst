@@ -17,7 +17,7 @@ steps at your own peril. Here we go!
 Requirements
 ------------
 To get started, you'll need:
- * Python 2.7 (2.7 -> 2.7.10)
+ * Python 3.7
  * Node 0.10.x or higher
  * MySQL
  * ElasticSearch
@@ -139,12 +139,12 @@ To get back into the olympia environment later, type::
 
     workon olympia  # requires virtualenvwrapper
 
-.. note:: Olympia requires Python 2.7.
+.. note:: The supported Docker setup is documented in :ref:`install-with-docker`.
 
 .. note:: If you want to use a different Python binary, pass the name (if it is
           on your path) or the full path to mkvirtualenv with ``--python``::
 
-            mkvirtualenv --python=/usr/local/bin/python2.7 olympia
+            mkvirtualenv --python=/usr/local/bin/python3.7 olympia
 
 
 Finish the install

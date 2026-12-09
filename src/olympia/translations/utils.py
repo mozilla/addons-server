@@ -3,6 +3,7 @@ from django.utils.encoding import force_text
 
 import html5lib
 import jinja2
+import six
 
 
 def truncate_text(text, limit, killwords=False, end='...'):
@@ -48,7 +49,7 @@ def trim(tree, limit, killwords, end):
 def text_length(tree):
     """Find the length of the text content, excluding markup."""
     total = 0
-    for node in tree.getiterator():  # Traverse all the tree nodes.
+    for node in tree.iter():  # Traverse all the tree nodes.
         # In etree, a node has a text and tail attribute.
         # Eg: "<b>inner text</b> tail text <em>inner text</em>".
         if node.text:
@@ -76,8 +77,8 @@ def truncate(html, length, killwords=False, end='...'):
         # Serialize the parsed tree back to html.
         walker = html5lib.treewalkers.getTreeWalker('etree')
         stream = walker(short)
-        serializer = html5lib.serializer.htmlserializer.HTMLSerializer(
-            quote_attr_values=True, omit_optional_tags=False)
+        serializer = html5lib.serializer.HTMLSerializer(
+            quote_attr_values='always', omit_optional_tags=False)
         return jinja2.Markup(force_text(serializer.render(stream)))
 
 
@@ -94,8 +95,8 @@ def transfield_changed(field, initial, data):
                                                          'en-us': 'x',
                                                          'en-br': 'y'}
     """
-    initial = [(k, v.localized_string) for k, v in initial.iteritems()
+    initial = [(k, v.localized_string) for k, v in six.iteritems(initial)
                if '%s_' % field in k and v is not None]
-    data = [('%s_%s' % (field, k), v) for k, v in data[field].iteritems()
+    data = [('%s_%s' % (field, k), v) for k, v in six.iteritems(data[field])
             if k != 'init']
     return set(initial) != set(data)

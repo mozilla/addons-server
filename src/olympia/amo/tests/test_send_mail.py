@@ -5,14 +5,14 @@ from django.conf import settings
 from django.core import mail
 from django.core.files.storage import default_storage as storage
 from django.core.mail import EmailMessage
+from django.test import override_settings
 from django.utils import translation
 
 import mock
-
-from celery.exceptions import Retry
+import six
 
 from olympia.amo.models import FakeEmail
-from olympia.amo.tests import BaseTestCase
+from olympia.amo.tests import TestCase
 from olympia.amo.utils import send_html_mail_jinja, send_mail
 from olympia.users import notifications
 from olympia.users.models import UserNotification, UserProfile
@@ -22,7 +22,7 @@ TESTS_DIR = os.path.dirname(os.path.abspath(__file__))
 ATTACHMENTS_DIR = os.path.join(TESTS_DIR, 'attachments')
 
 
-class TestSendMail(BaseTestCase):
+class TestSendMail(TestCase):
     fixtures = ['base/users']
 
     def setUp(self):
@@ -212,14 +212,14 @@ class TestSendMail(BaseTestCase):
         assert '<a href' not in message1, 'text-only email contained HTML!'
         assert '<a href' in message2, 'HTML email did not contain HTML!'
 
-        unsubscribe_msg = unicode(notifications.individual_contact.label)
+        unsubscribe_msg = six.text_type(notifications.individual_contact.label)
         assert unsubscribe_msg in message1
         assert unsubscribe_msg in message2
 
     def test_send_attachment(self):
         path = os.path.join(ATTACHMENTS_DIR, 'bacon.txt')
         attachments = [(
-            os.path.basename(path), storage.open(path).read(),
+            os.path.basename(path), storage.open(path, 'r').read(),
             mimetypes.guess_type(path)[0])]
         send_mail('test subject', 'test body', from_email='a@example.com',
                   recipient_list=['b@example.com'], attachments=attachments)
@@ -267,28 +267,31 @@ class TestSendMail(BaseTestCase):
             return backend
         return make_backend
 
+    # Celery 4.4 follows eager retries only when the tracer handles Retry.
+    @override_settings(CELERY_TASK_EAGER_PROPAGATES=False)
     @mock.patch('olympia.amo.tasks.EmailMessage')
     def test_async_will_retry_default(self, backend):
         backend.side_effect = self.make_backend_class([True, True, False])
-        with self.assertRaises(Retry):
-            send_mail('test subject',
-                      'test body',
-                      recipient_list=['somebody@mozilla.org'])
+        result = send_mail('test subject', 'test body',
+                           recipient_list=['somebody@mozilla.org'])
+        assert result.get() is True
+        assert backend.call_count == 3
 
+    @override_settings(CELERY_TASK_EAGER_PROPAGATES=False)
     @mock.patch('olympia.amo.tasks.EmailMessage')
     def test_async_will_retry(self, backend):
         backend.side_effect = self.make_backend_class([True, True, False])
-        with self.assertRaises(Retry):
-            send_mail('test subject',
-                      'test body',
-                      max_retries=2,
-                      recipient_list=['somebody@mozilla.org'])
+        result = send_mail('test subject', 'test body', max_retries=2,
+                           recipient_list=['somebody@mozilla.org'])
+        assert result.get() is True
+        assert backend.call_count == 3
 
+    @override_settings(CELERY_TASK_EAGER_PROPAGATES=False)
     @mock.patch('olympia.amo.tasks.EmailMessage')
     def test_async_will_stop_retrying(self, backend):
         backend.side_effect = self.make_backend_class([True, True])
+        result = send_mail('test subject', 'test body', max_retries=1,
+                           recipient_list=['somebody@mozilla.org'])
         with self.assertRaises(RuntimeError):
-            send_mail('test subject',
-                      'test body',
-                      max_retries=1,
-                      recipient_list=['somebody@mozilla.org'])
+            result.get()
+        assert backend.call_count == 2

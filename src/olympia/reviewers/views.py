@@ -11,33 +11,34 @@ from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
 from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect
-from django.utils.translation import ugettext
+from django.utils.translation import gettext
 from django.views.decorators.cache import never_cache
+
+import six
 
 from rest_framework import status
 from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework.viewsets import GenericViewSet
+from rest_framework.mixins import ListModelMixin, RetrieveModelMixin
 
 import olympia.core.logger
 
 from olympia import amo
 from olympia.abuse.models import AbuseReport
 from olympia.access import acl
-from olympia.activity.models import ActivityLog, AddonLog, CommentLog
 from olympia.accounts.views import API_TOKEN_COOKIE
-
-from olympia.activity.models import (
-    ActivityLog, CommentLog)
-from olympia.addons.decorators import (
-    addon_view, addon_view_factory)
+from olympia.activity.models import ActivityLog, AddonLog, CommentLog
+from olympia.addons.decorators import addon_view, addon_view_factory
 from olympia.addons.models import (
-    Addon, AddonApprovalsCounter, AddonReviewerFlags, Persona)
+    Addon, AddonApprovalsCounter, AddonReviewerFlags)
 from olympia.amo.decorators import (
     json_view, login_required, permission_required, post_required)
 from olympia.amo.urlresolvers import reverse
 from olympia.amo.utils import paginate, render
-from olympia.api.permissions import AllowAnyKindOfReviewer, GroupPermission
+from olympia.api.permissions import (
+    AllowAnyKindOfReviewer, GroupPermission,
+    AllowAddonAuthor, AllowReviewer, AllowReviewerUnlisted, AnyOf)
 from olympia.constants.reviewers import REVIEWS_PER_PAGE, REVIEWS_PER_PAGE_MAX
 from olympia.devhub import tasks as devhub_tasks
 from olympia.ratings.models import Rating, RatingFlag
@@ -46,12 +47,13 @@ from olympia.reviewers.forms import (
     RatingFlagFormSet, RatingModerationLogForm, ReviewForm, ReviewLogForm,
     WhiteboardForm)
 from olympia.reviewers.models import (
-    AutoApprovalSummary, PerformanceGraph,
-    RereviewQueueTheme, ReviewerScore, ReviewerSubscription,
-    ViewFullReviewQueue, ViewPendingQueue, Whiteboard,
+    AutoApprovalSummary, PerformanceGraph, ReviewerScore,
+    ReviewerSubscription, ViewFullReviewQueue, ViewPendingQueue, Whiteboard,
     clear_reviewing_cache, get_flags, get_reviewing_cache,
     get_reviewing_cache_key, set_reviewing_cache)
-from olympia.reviewers.serializers import AddonReviewerFlagsSerializer
+from olympia.reviewers.serializers import (
+    AddonReviewerFlagsSerializer, AddonBrowseVersionSerializer,
+    DiffableVersionSerializer)
 from olympia.reviewers.utils import (
     AutoApprovedTable, ContentReviewTable, ExpiredInfoRequestsTable,
     ReviewHelper, ViewFullReviewQueueTable, ViewPendingQueueTable,
@@ -166,112 +168,86 @@ def dashboard(request):
                 pending_queue, extension_reviewer, theme_reviewer)
 
         header = (
-            ugettext('Static Themes and Legacy Add-ons')
+            gettext('Static Themes and Legacy Add-ons')
             if extension_reviewer and theme_reviewer
-            else ugettext('Static Themes') if theme_reviewer
-            else ugettext('Legacy Add-ons'))
+            else gettext('Static Themes') if theme_reviewer
+            else gettext('Legacy Add-ons'))
         sections[header] = [(
-            ugettext('New ({0})').format(full_review_queue.count()),
+            gettext('New ({0})').format(full_review_queue.count()),
             reverse('reviewers.queue_nominated')
         ), (
-            ugettext('Updates ({0})').format(pending_queue.count()),
+            gettext('Updates ({0})').format(pending_queue.count()),
             reverse('reviewers.queue_pending')
         ), (
-            ugettext('Performance'),
+            gettext('Performance'),
             reverse('reviewers.performance')
         ), (
-            ugettext('Review Log'),
+            gettext('Review Log'),
             reverse('reviewers.reviewlog')
         )]
         if view_all or extension_reviewer:
             sections[header].append(
-                (ugettext('Add-on Review Guide'),
+                (gettext('Add-on Review Guide'),
                  'https://wiki.mozilla.org/Add-ons/Reviewers/Guide'))
         if view_all or theme_reviewer:
             sections[header].append(
-                (ugettext('Theme Review Guide'),
+                (gettext('Theme Review Guide'),
                  'https://wiki.mozilla.org/Add-ons/Reviewers/Themes/'
                  'Guidelines'))
     if view_all or acl.action_allowed(
             request, amo.permissions.ADDONS_POST_REVIEW):
-        sections[ugettext('Auto-Approved Add-ons')] = [(
-            ugettext('Auto Approved Add-ons ({0})').format(
+        sections[gettext('Auto-Approved Add-ons')] = [(
+            gettext('Auto Approved Add-ons ({0})').format(
                 AutoApprovalSummary.get_auto_approved_queue(
                     admin_reviewer=admin_reviewer).count()),
             reverse('reviewers.queue_auto_approved')
         ), (
-            ugettext('Performance'),
+            gettext('Performance'),
             reverse('reviewers.performance')
         ), (
-            ugettext('Add-on Review Log'),
+            gettext('Add-on Review Log'),
             reverse('reviewers.reviewlog')
         ), (
-            ugettext('Review Guide'),
+            gettext('Review Guide'),
             'https://wiki.mozilla.org/Add-ons/Reviewers/Guide'
         )]
     if view_all or acl.action_allowed(
             request, amo.permissions.ADDONS_CONTENT_REVIEW):
-        sections[ugettext('Content Review')] = [(
-            ugettext('Content Review ({0})').format(
+        sections[gettext('Content Review')] = [(
+            gettext('Content Review ({0})').format(
                 AutoApprovalSummary.get_content_review_queue(
                     admin_reviewer=admin_reviewer).count()),
             reverse('reviewers.queue_content_review')
         ), (
-            ugettext('Performance'),
+            gettext('Performance'),
             reverse('reviewers.performance')
         )]
     if view_all or acl.action_allowed(
-            request, amo.permissions.THEMES_REVIEW):
-        sections[ugettext('Lightweight Themes')] = [(
-            ugettext('New Themes ({0})').format(
-                Persona.objects.filter(
-                    addon__status=amo.STATUS_PENDING).count()),
-            reverse('reviewers.themes.list')
-        ), (
-            ugettext('Themes Updates ({0})').format(
-                RereviewQueueTheme.objects.count()),
-            reverse('reviewers.themes.list_rereview')
-        ), (
-            ugettext('Flagged Themes ({0})').format(
-                Persona.objects.filter(
-                    addon__status=amo.STATUS_REVIEW_PENDING).count()),
-            reverse('reviewers.themes.list_flagged')
-        ), (
-            ugettext('Lightweight Themes Review Log'),
-            reverse('reviewers.themes.logs')
-        ), (
-            ugettext('Deleted Themes Log'),
-            reverse('reviewers.themes.deleted')
-        ), (
-            ugettext('Review Guide'),
-            'https://wiki.mozilla.org/Add-ons/Reviewers/Themes/Guidelines'
-        )]
-    if view_all or acl.action_allowed(
             request, amo.permissions.RATINGS_MODERATE):
-        sections[ugettext('User Ratings Moderation')] = [(
-            ugettext('Ratings Awaiting Moderation ({0})').format(
+        sections[gettext('User Ratings Moderation')] = [(
+            gettext('Ratings Awaiting Moderation ({0})').format(
                 Rating.objects.all().to_moderate().count()),
             reverse('reviewers.queue_moderated')
         ), (
-            ugettext('Moderated Review Log'),
+            gettext('Moderated Review Log'),
             reverse('reviewers.ratings_moderation_log')
         ), (
-            ugettext('Moderation Guide'),
+            gettext('Moderation Guide'),
             'https://wiki.mozilla.org/Add-ons/Reviewers/Guide/Moderation'
         )]
     if view_all or acl.action_allowed(
             request, amo.permissions.ADDONS_REVIEW_UNLISTED):
-        sections[ugettext('Unlisted Add-ons')] = [(
-            ugettext('All Unlisted Add-ons'),
+        sections[gettext('Unlisted Add-ons')] = [(
+            gettext('All Unlisted Add-ons'),
             reverse('reviewers.unlisted_queue_all')
         ), (
-            ugettext('Review Guide'),
+            gettext('Review Guide'),
             'https://wiki.mozilla.org/Add-ons/Reviewers/Guide'
         )]
     if view_all or acl.action_allowed(
             request, amo.permissions.ADDON_REVIEWER_MOTD_EDIT):
-        sections[ugettext('Announcement')] = [(
-            ugettext('Update message of the day'),
+        sections[gettext('Announcement')] = [(
+            gettext('Update message of the day'),
             reverse('reviewers.motd')
         )]
     if view_all or acl.action_allowed(
@@ -283,8 +259,8 @@ def dashboard(request):
                 disabled_by_user=False)
             .order_by('addonreviewerflags__pending_info_request'))
 
-        sections[ugettext('Admin Tools')] = [(
-            ugettext('Expired Information Requests ({0})'.format(
+        sections[gettext('Admin Tools')] = [(
+            gettext('Expired Information Requests ({0})'.format(
                 expired.count())),
             reverse('reviewers.queue_expired_info_requests')
         )]
@@ -565,7 +541,7 @@ def queue_counts(admin_reviewer, extension_reviews, theme_reviews):
                 admin_reviewer=admin_reviewer).count),
         'expired_info_requests': expired.count,
     }
-    return {queue: count() for (queue, count) in counts.iteritems()}
+    return {queue: count() for (queue, count) in six.iteritems(counts)}
 
 
 @legacy_addons_or_themes_reviewer_required
@@ -601,7 +577,7 @@ def queue_moderated(request):
             amo.messages.error(
                 request,
                 ' '.join(
-                    e.as_text() or ugettext('An unknown error occurred')
+                    e.as_text() or gettext('An unknown error occurred')
                     for e in reviews_formset.errors))
         return redirect(reverse('reviewers.queue_moderated'))
 
@@ -679,9 +655,9 @@ def _get_comments_for_hard_deleted_versions(addon):
             self.all_activity = []
 
         all_files = ()
-        approvalnotes = None
+        approval_notes = None
         compatible_apps_ordered = ()
-        releasenotes = None
+        release_notes = None
         status = 'Deleted'
         deleted = True
         channel = amo.RELEASE_CHANNEL_LISTED
@@ -707,7 +683,7 @@ def _get_comments_for_hard_deleted_versions(addon):
     for c in comments:
         c.version = c.activity_log.details.get('version', c.created)
         comment_versions[c.version].all_activity.append(c)
-    return comment_versions.values()
+    return list(comment_versions.values())
 
 
 def perform_review_permission_checks(
@@ -807,7 +783,7 @@ def review(request, addon, channel=None):
 
     if not settings.ALLOW_SELF_REVIEWS and addon.has_author(request.user):
         amo.messages.warning(
-            request, ugettext('Self-reviews are not allowed.'))
+            request, gettext('Self-reviews are not allowed.'))
         return redirect(reverse('reviewers.queue'))
 
     # Get the current info request state to set as the default.
@@ -853,7 +829,7 @@ def review(request, addon, channel=None):
     if request.method == 'POST' and form.is_valid():
         form.helper.process()
         amo.messages.success(
-            request, ugettext('Review successfully processed.'))
+            request, gettext('Review successfully processed.'))
         clear_reviewing_cache(addon.id)
         return redirect(redirect_url)
 
@@ -942,8 +918,6 @@ def review(request, addon, channel=None):
     wb_form_cls = PublicWhiteboardForm if is_static_theme else WhiteboardForm
     whiteboard_form = wb_form_cls(instance=whiteboard, prefix='whiteboard')
 
-    backgrounds = version.get_background_image_urls() if version else []
-
     user_changes_actions = [
         amo.LOG.ADD_USER_WITH_ROLE.id,
         amo.LOG.CHANGE_USER_WITH_ROLE.id,
@@ -955,7 +929,7 @@ def review(request, addon, channel=None):
         actions_full=actions_full, addon=addon,
         api_token=request.COOKIES.get(API_TOKEN_COOKIE, None),
         approvals_info=approvals_info, auto_approval_info=auto_approval_info,
-        backgrounds=backgrounds, content_review_only=content_review_only,
+        content_review_only=content_review_only,
         count=count, eula_url=eula_url, flags=flags, form=form,
         is_admin=is_admin, num_pages=num_pages, pager=pager, reports=reports,
         privacy_url=privacy_url, show_diff=show_diff,
@@ -981,7 +955,7 @@ def review_viewing(request):
     current_name = ''
     is_user = 0
     key = get_reviewing_cache_key(addon_id)
-    user_key = '%s:review_viewing_user:%s' % (settings.CACHE_PREFIX, user_id)
+    user_key = 'review_viewing_user:{user_id}'.format(user_id=user_id)
     interval = amo.REVIEWER_VIEWING_INTERVAL
 
     # Check who is viewing.
@@ -1004,7 +978,7 @@ def review_viewing(request):
             is_user = 1
         else:
             currently_viewing = settings.TASK_USER_ID
-            current_name = ugettext('Review lock limit reached')
+            current_name = gettext('Review lock limit reached')
             is_user = 2
     else:
         current_name = UserProfile.objects.get(pk=currently_viewing).name
@@ -1028,9 +1002,8 @@ def queue_viewing(request):
         key = get_reviewing_cache_key(addon_id)
         currently_viewing = cache.get(key)
         if currently_viewing and currently_viewing != user_id:
-            viewing[addon_id] = (UserProfile.objects
-                                            .get(id=currently_viewing)
-                                            .display_name)
+            viewing[addon_id] = UserProfile.objects.get(
+                id=currently_viewing).name
 
     return viewing
 
@@ -1040,8 +1013,8 @@ def queue_viewing(request):
 def queue_version_notes(request, addon_id):
     addon = get_object_or_404(Addon.objects, pk=addon_id)
     version = addon.latest_version
-    return {'releasenotes': unicode(version.releasenotes),
-            'approvalnotes': version.approvalnotes}
+    return {'release_notes': six.text_type(version.release_notes),
+            'approval_notes': version.approval_notes}
 
 
 @json_view
@@ -1169,16 +1142,24 @@ def policy_viewer(request, addon, eula_or_privacy, page_title, long_title):
 @addon_view_factory(qs=Addon.unfiltered.all)
 def eula(request, addon):
     return policy_viewer(request, addon, addon.eula,
-                         page_title=ugettext('{addon} :: EULA'),
-                         long_title=ugettext('End-User License Agreement'))
+                         page_title=gettext('{addon} :: EULA'),
+                         long_title=gettext('End-User License Agreement'))
 
 
 @login_required
 @addon_view_factory(qs=Addon.unfiltered.all)
 def privacy(request, addon):
     return policy_viewer(request, addon, addon.privacy_policy,
-                         page_title=ugettext('{addon} :: Privacy Policy'),
-                         long_title=ugettext('Privacy Policy'))
+                         page_title=gettext('{addon} :: Privacy Policy'),
+                         long_title=gettext('Privacy Policy'))
+
+
+@any_reviewer_required
+@json_view
+def theme_background_images(request, version_id):
+    """similar to devhub.views.theme_background_image but returns all images"""
+    version = get_object_or_404(Version, id=int(version_id))
+    return version.get_background_images_encoded(header_only=False)
 
 
 class AddonReviewerViewSet(GenericViewSet):
@@ -1234,4 +1215,89 @@ class AddonReviewerViewSet(GenericViewSet):
         if 'pending_info_request' in serializer.initial_data:
             ActivityLog.create(amo.LOG.ADMIN_ALTER_INFO_REQUEST, addon)
         serializer.save()
+        return Response(serializer.data)
+
+
+class ReviewAddonVersionViewSet(ListModelMixin, RetrieveModelMixin,
+                                GenericViewSet):
+    permission_classes = [AnyOf(
+        AllowReviewer, AllowReviewerUnlisted, AllowAddonAuthor,
+    )]
+    lookup_url_kwarg = 'version_pk'
+
+    def get_queryset(self):
+        # Permission classes disallow access to non-public/unlisted add-ons
+        # unless logged in as a reviewer/addon owner/admin, so we don't have to
+        # filter the base queryset here.
+        return (
+            Version.unfiltered
+            .get_queryset()
+            .only_translations()
+            .filter(addon=self.get_addon_object())
+            .order_by('-created'))
+
+    def get_addon_object(self):
+        return get_object_or_404(
+            Addon.objects.get_queryset().only_translations(),
+            pk=self.kwargs.get('addon_pk'))
+
+    def get_object(self):
+        qset = self.filter_queryset(self.get_queryset())
+
+        filter_kwargs = {self.lookup_field: self.kwargs[self.lookup_url_kwarg]}
+
+        obj = get_object_or_404(qset, **filter_kwargs)
+
+        # If the instance is marked as deleted and the client is not allowed to
+        # see deleted instances, we want to return a 404, behaving as if it
+        # does not exist.
+        if obj.deleted and not (
+                GroupPermission(amo.permissions.ADDONS_VIEW_DELETED).
+                has_object_permission(self.request, self, obj.addon)):
+            raise http.Http404
+
+        # Now we can checking permissions
+        self.check_object_permissions(self.request, obj)
+
+        return obj
+
+    def check_permissions(self, request):
+        if self.action == u'list':
+            # When listing DRF doesn't explicitly check for object permissions
+            # but here we need to do that against the parent add-on.
+            # So we're calling check_object_permission() ourselves,
+            # which will pass down the addon object directly.
+            return (
+                super(ReviewAddonVersionViewSet, self)
+                .check_object_permissions(request, self.get_addon_object()))
+
+        super(ReviewAddonVersionViewSet, self).check_permissions(request)
+
+    def check_object_permissions(self, request, obj):
+        """Check permissions against the parent add-on object."""
+        return super(ReviewAddonVersionViewSet, self).check_object_permissions(
+            request, obj.addon)
+
+    def list(self, request, *args, **kwargs):
+        """Return all (re)viewable versions for this add-on.
+
+        Full list, no pagination."""
+        qset = self.filter_queryset(self.get_queryset())
+
+        if not acl.check_unlisted_addons_reviewer(self.request):
+            qset = qset.filter(channel=amo.RELEASE_CHANNEL_LISTED)
+
+        # Smaller performance optimization, only list fields we actually
+        # need.
+        qset = qset.no_transforms().only(
+            *DiffableVersionSerializer.Meta.fields)
+
+        serializer = DiffableVersionSerializer(qset, many=True)
+
+        return Response(serializer.data)
+
+    def retrieve(self, request, *args, **kwargs):
+        serializer = AddonBrowseVersionSerializer(
+            instance=self.get_object(),
+            context={'file': self.request.GET.get('file', None)})
         return Response(serializer.data)

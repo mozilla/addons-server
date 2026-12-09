@@ -1,0 +1,36 @@
+# Export the release assets to a local directory:
+# docker buildx build --output type=local,dest=dist - < docker/Dockerfile.django-wheel
+FROM python:3.9-slim-bullseye@sha256:b9e06687fbfc57f6fe563e94e4c8751e39513dde89afc120dc6f56afe5ffc761 AS builder
+WORKDIR /build
+RUN sed -i 's|deb.debian.org/debian-security|archive.debian.org/debian-security|' /etc/apt/sources.list \
+    && apt-get update && apt-get install --no-install-recommends -y dpkg-dev
+
+# Freexian archive key AB597C4F6F3380BD4B2BEBC2A07310D369055D5A.
+# APT verifies the source index with this key before downloading the archives.
+RUN python -c "from urllib.request import urlretrieve; urlretrieve('https://deb.freexian.com/extended-lts/archive-key.gpg', '/usr/share/keyrings/freexian.gpg')" \
+    && echo 'a0b22152fdf1942f49cc1559ec4598bae8d8954da9ed38662d15b97a60909db8  /usr/share/keyrings/freexian.gpg' | sha256sum -c - \
+    && echo 'deb-src [signed-by=/usr/share/keyrings/freexian.gpg] https://deb.freexian.com/extended-lts buster main' > /etc/apt/sources.list.d/freexian.list \
+    && apt-get update \
+    && apt-get source --download-only 'python-django=1:1.11.29-1+deb10u23'
+
+# APT verified the .dsc through the archive signature. Its uploader's
+# personal keyring is therefore unnecessary when extracting the source.
+RUN printf '%s\n' \
+        '22c24a50837b739f7275b332783a2ffae491df235e6d5d6ed709b7fd56b981c1  python-django_1.11.29-1+deb10u23.dsc' \
+        '4200aefb6678019a0acf0005cd14cfce3a5e6b9b90d06145fcdd2e474ad4329c  python-django_1.11.29.orig.tar.gz' \
+        '7f039fa968e4f7ab304621de21e5ef3212776e596ece9894d70c3110c37dd10d  python-django_1.11.29-1+deb10u23.debian.tar.xz' | sha256sum -c - \
+    && dpkg-source --no-check -x python-django_1.11.29-1+deb10u23.dsc django
+
+WORKDIR /build/django
+# Label only the wheel metadata. Existing ATN code reads Django's upstream
+# version at runtime and the Debian patches preserve that version.
+RUN sed -i "s/^    version=version,$/    version=version + '+deb10u23',/" setup.py \
+    && SOURCE_DATE_EPOCH="$(dpkg-parsechangelog -S Timestamp)" python setup.py bdist_wheel --dist-dir /dist
+
+WORKDIR /dist
+RUN python -m pip install --no-index --no-deps ./*.whl \
+    && python -c "import django; from importlib.metadata import version; assert version('Django') == '1.11.29+deb10u23'; assert django.get_version() == '1.11.29'" \
+    && sha256sum *.whl > SHA256SUMS
+
+FROM scratch
+COPY --from=builder /dist/ /

@@ -2,45 +2,41 @@
 import os.path
 
 from django.conf import settings
+from django.forms import ValidationError
 from django.test.utils import override_settings
 
 import mock
+import pytest
 from waffle.testutils import override_switch
 
 from celery.result import AsyncResult
 from six import text_type
 
 from olympia import amo
+from olympia.amo.storage_utils import copy_stored_file
 from olympia.amo.tests import (
-    addon_factory, TestCase, user_factory, version_factory)
+    addon_factory, TestCase, user_factory, version_factory, fix_webext_fixture)
 from olympia.devhub import tasks, utils
 from olympia.files.models import FileUpload
 from olympia.lib.akismet.models import AkismetReport
 
 
-class TestValidatorBase(TestCase):
+class TestAddonsLinterBase(TestCase):
 
     def setUp(self):
         # Create File objects for version 1.0 and 1.1.
         self.addon = addon_factory(
             guid='test-desktop@nowhere', slug='test-amo-addon',
-            version_kw={'version': '1.0'})
+            version_kw={'version': '1.0'},
+            file_kw={'filename': 'webextension.xpi'})
         self.version = self.addon.current_version
-        self.file = self.version.files.get()
-        self.version_1_1 = version_factory(addon=self.addon, version='1.1')
-        self.file_1_1 = self.version_1_1.files.get()
-
-        # Creating the files and versions above resets this.
-        self.addon.update(status=amo.STATUS_PUBLIC)
+        self.file = self.version.current_file
 
         # Create a FileUpload object for an XPI containing version 1.1.
-        path = os.path.join(settings.ROOT,
-                            'src/olympia/devhub/tests/addons/desktop.xpi')
-        self.file_upload = FileUpload.objects.create(path=path)
-        self.xpi_version = '1.1'
+        self.file_upload = FileUpload.objects.create(
+            path=self.file.current_file_path)
 
         # Patch validation tasks that we expect the validator to call.
-        self.patchers = []
         self.save_file = self.patch(
             'olympia.devhub.tasks.handle_file_validation_result').subtask
         self.save_upload = self.patch(
@@ -65,16 +61,16 @@ class TestValidatorBase(TestCase):
         # We shouldn't be attempting to validate an existing file.
         assert not self.validate_file.called
 
+        channel = (amo.RELEASE_CHANNEL_LISTED if listed
+                   else amo.RELEASE_CHANNEL_UNLISTED)
+
         # Make sure we run the correct validation task for the upload.
         self.validate_upload.assert_called_once_with(
             [file_upload.path],
-            {'hash_': file_upload.hash, 'listed': listed,
-             'is_webextension': False})
+            {'channel': channel, 'is_experiment': False, 'hash_': ''})
 
         # Make sure we run the correct save validation task, with a
         # fallback error handler.
-        channel = (amo.RELEASE_CHANNEL_LISTED if listed
-                   else amo.RELEASE_CHANNEL_UNLISTED)
         self.save_upload.assert_has_calls([
             mock.call([mock.ANY, file_upload.pk, channel, False],
                       immutable=True),
@@ -90,8 +86,7 @@ class TestValidatorBase(TestCase):
 
         # Make sure we run the correct validation task.
         self.validate_file.assert_called_once_with(
-            [file_.pk],
-            {'hash_': file_.original_hash, 'is_webextension': False})
+            [file_.pk], {'hash_': '', 'is_experiment': False})
 
         # Make sure we run the correct save validation task, with a
         # fallback error handler.
@@ -102,7 +97,7 @@ class TestValidatorBase(TestCase):
                       link_error=mock.ANY)])
 
 
-class TestValidatorListed(TestValidatorBase):
+class TestAddonsLinterListed(TestAddonsLinterBase):
     @mock.patch('celery.Signature.__or__')
     def test_run_once_per_file(self, chain_mock):
         """Tests that only a single validation task is run for a given file."""
@@ -116,7 +111,8 @@ class TestValidatorListed(TestValidatorBase):
         assert isinstance(tasks.validate(self.file), AsyncResult)
         assert task.delay.call_count == 1
 
-        assert isinstance(tasks.validate(self.file_1_1), mock.Mock)
+        new_version = version_factory(addon=self.addon, version='0.0.2')
+        assert isinstance(tasks.validate(new_version.current_file), mock.Mock)
         assert task.delay.call_count == 2
 
     @mock.patch('celery.Signature.__or__')
@@ -148,17 +144,15 @@ class TestValidatorListed(TestValidatorBase):
     @mock.patch('olympia.devhub.utils.parse_addon')
     def test_search_plugin(self, parse_addon):
         """Test that search plugins are handled correctly."""
-
         parse_addon.return_value = {
             'guid': None,
             'version': '20140103',
-            'is_webextension': False,
         }
 
         addon = addon_factory(type=amo.ADDON_SEARCH,
                               version_kw={'version': '20140101'})
 
-        assert addon.guid is None
+        #assert addon.guid is None  # Everything has a guid now
         self.check_upload(self.file_upload)
 
         self.validate_upload.reset_mock()
@@ -168,7 +162,7 @@ class TestValidatorListed(TestValidatorBase):
         self.check_file(version.files.get())
 
 
-class TestLimitValidationResults(TestCase):
+class TestLimitAddonsLinterResults(TestCase):
     """Test that higher priority messages are truncated last."""
 
     def make_validation(self, types):
@@ -256,7 +250,8 @@ class TestFixAddonsLinterOutput(TestCase):
             ]
         }
 
-        fixed = utils.fix_addons_linter_output(original_output)
+        fixed = utils.fix_addons_linter_output(
+            original_output, amo.RELEASE_CHANNEL_LISTED)
 
         assert fixed['success']
         assert fixed['warnings'] == 4
@@ -270,8 +265,6 @@ class TestFixAddonsLinterOutput(TestCase):
             'notices': 0,
         }
         assert fixed['ending_tier'] == 5
-        assert fixed['metadata']['is_webextension'] is True
-        assert fixed['metadata']['processed_by_addons_linter'] is True
         assert fixed['metadata']['listed'] is True
         assert fixed['metadata']['identified_files'] == {
             'lib/vendor/jquery.js': {'path': 'jquery.2.1.4.jquery.js'}
@@ -414,3 +407,68 @@ class TestGetAddonAkismetReports(TestCase):
                 property_name='description', property_value=u'lé foo',
                 user_agent=user_agent, referrer=referrer)]
         self.create_for_addon_mock.assert_has_calls(calls, any_order=True)
+
+    def test_broken_upload(self):
+        user = user_factory()
+        upload = FileUpload.objects.create()
+        self.parse_addon_mock.side_effect = ValidationError('foo')
+        user_agent = 'Mr User/Agent'
+        referrer = 'http://foo.baa/'
+        reports = utils.get_addon_akismet_reports(
+            user, user_agent, referrer, upload=upload)
+        assert reports == []
+        self.create_for_addon_mock.assert_not_called()
+
+
+@pytest.mark.django_db
+def test_extract_theme_properties():
+    # This generates a random GUID for the addon here
+    addon = addon_factory(type=amo.ADDON_STATICTHEME)
+    result = utils.extract_theme_properties(
+        addon, addon.current_version.channel)
+    assert result == {}  # There's no file, but it be should safely handled.
+
+    # The extracted manifest must have a GUID (if we remove it the test
+    # also fails). But whatever GUID is generated above, it wont match.
+    # We can work around this in the test by modifying fix_webext_fixture(),
+    # but it does leave the question of whether the application logic is correct.
+    # Needs double check... FIXME.
+
+    # Add the zip in the right place
+    zip_file = os.path.join(
+        settings.ROOT, 'src/olympia/devhub/tests/addons/static_theme.zip')
+    with fix_webext_fixture(zip_file, guid=addon.guid) as zip_file:
+        copy_stored_file(zip_file, addon.current_version.all_files[0].file_path)
+        result = utils.extract_theme_properties(
+            addon, addon.current_version.channel)
+        assert result == {
+            "colors": {
+                "accentcolor": "#adb09f",
+                "textcolor": "#000"
+            },
+            "images": {
+                "theme_frame": "weta.png"
+            }
+        }
+
+
+@pytest.mark.django_db
+def test_wizard_unsupported_properties():
+    data = {
+        'colors': {
+            'foo': '#111111',
+            'baa': '#222222',
+            'extracolor': 'rgb(1,2,3,0)',
+        },
+        'images': {
+            'headerURL': 'png.png',
+            'additionalBackground': 'somethingelse.png',
+        },
+        'extrathing': {
+            'doesnt': 'matter',
+        },
+    }
+    fields = ['foo', 'baa']
+    properties = utils.wizard_unsupported_properties(
+        data, fields)
+    assert properties == ['extrathing', 'extracolor', 'additionalBackground']

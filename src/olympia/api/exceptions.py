@@ -7,6 +7,8 @@ from rest_framework import status
 from rest_framework.response import Response
 from rest_framework.views import exception_handler
 
+from olympia.core.db import is_read_only_database_error
+
 
 def custom_exception_handler(exc, context=None):
     """
@@ -20,6 +22,10 @@ def custom_exception_handler(exc, context=None):
     # If propagate is true, bail early.
     if settings.DEBUG_PROPAGATE_EXCEPTIONS:
         raise
+
+    if settings.READ_ONLY and is_read_only_database_error(exc):
+        # Let ReadOnlyMiddleware return the standard maintenance response.
+        raise exc
 
     # Call REST framework's default exception handler first,
     # to get the standard error response.

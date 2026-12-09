@@ -3,7 +3,7 @@ from collections import defaultdict
 from django import forms
 from django.forms import widgets
 from django.forms.utils import flatatt
-from django.utils.translation import ugettext
+from django.utils.translation import gettext
 from django.utils.html import format_html
 from django.utils.safestring import mark_safe
 
@@ -38,8 +38,8 @@ class FileSelectWidget(widgets.Select):
         def option(files, label=None, deleted=False, channel=None):
             # Make sure that if there's a non-disabled version,
             # that's the one we use for the ID.
-            files.sort(lambda a, b: ((a.status == amo.STATUS_DISABLED) -
-                                     (b.status == amo.STATUS_DISABLED)))
+            files = sorted(
+                files, key=lambda a: a.status == amo.STATUS_DISABLED)
 
             if label is None:
                 label = u', '.join(f.get_platform_display() for f in files)
@@ -85,7 +85,7 @@ class FileSelectWidget(widgets.Select):
                 hashes[f.hash].append(f)
 
             label = '{0} ({1})'.format(ver.version, ver.nomination)
-            distinct_files = hashes.values()
+            distinct_files = list(hashes.values())
             channel = ver.channel if self.should_show_channel else None
             if len(distinct_files) == 1:
                 output.extend(
@@ -133,5 +133,5 @@ class FileCompareForm(forms.Form):
         if (not self.errors and
                 self.cleaned_data.get('right') == self.cleaned_data['left']):
             raise forms.ValidationError(
-                ugettext('Cannot diff a version against itself'))
+                gettext('Cannot diff a version against itself'))
         return self.cleaned_data

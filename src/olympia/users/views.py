@@ -3,11 +3,9 @@ import functools
 from operator import attrgetter
 
 from django import http
-from django.conf import settings
 from django.db.transaction import non_atomic_requests
 from django.shortcuts import get_list_or_404, get_object_or_404, redirect
-from django.utils.http import is_safe_url
-from django.utils.translation import ugettext
+from django.utils.translation import gettext
 from django.views.decorators.cache import never_cache
 
 import olympia.core.logger
@@ -22,7 +20,7 @@ from olympia.amo import messages
 from olympia.amo.decorators import (
     json_view, login_required, permission_required, use_primary_db)
 from olympia.amo.forms import AbuseForm
-from olympia.amo.urlresolvers import get_url_prefix, reverse
+from olympia.amo.urlresolvers import reverse
 from olympia.amo.utils import escape_all, render
 from olympia.bandwagon.models import Collection
 from olympia.browse.views import PersonasFilter
@@ -31,7 +29,6 @@ from olympia.users.models import UserNotification
 
 from . import forms, tasks
 from .models import UserProfile
-from .signals import logged_out
 from .utils import UnsubscribeCode
 
 
@@ -73,12 +70,12 @@ def ajax(request):
     email = request.GET.get('q', '').strip()
 
     if not email:
-        data.update(message=ugettext('An email address is required.'))
+        data.update(message=gettext('An email address is required.'))
         return data
 
     user = UserProfile.objects.filter(email=email)
 
-    msg = ugettext('A user with that email address does not exist.')
+    msg = gettext('A user with that email address does not exist.')
 
     if user:
         data.update(status=1, id=user[0].id, name=user[0].name)
@@ -94,7 +91,7 @@ def delete(request):
     if request.method == 'POST':
         form = forms.UserDeleteForm(request.POST, request=request)
         if form.is_valid():
-            messages.success(request, ugettext('Profile Deleted'))
+            messages.success(request, gettext('Profile Deleted'))
             amouser.delete()
             response = http.HttpResponseRedirect(reverse('home'))
             logout_user(request, response)
@@ -120,7 +117,7 @@ def delete_photo(request, user_id):
         user.save()
         log.debug(u'User (%s) deleted photo' % user)
         tasks.delete_photo.delay(user.picture_path)
-        messages.success(request, ugettext('Photo Deleted'))
+        messages.success(request, gettext('Photo Deleted'))
         redirect = (
             reverse('users.admin_edit', kwargs={'user_id': user.id})
             if not_mine else reverse('users.edit')
@@ -141,14 +138,14 @@ def edit(request):
         form = forms.UserEditForm(request.POST, request.FILES, request=request,
                                   instance=amouser)
         if form.is_valid():
-            messages.success(request, ugettext('Profile Updated'))
+            messages.success(request, gettext('Profile Updated'))
             form.save()
             return redirect('users.edit')
         else:
             messages.error(
                 request,
-                ugettext('Errors Found'),
-                ugettext('There were errors in the changes you made. '
+                gettext('Errors Found'),
+                gettext('There were errors in the changes you made. '
                          'Please correct them and resubmit.'))
     else:
         form = forms.UserEditForm(instance=amouser, request=request)
@@ -166,63 +163,11 @@ def admin_edit(request, user):
                                        request=request, instance=user)
         if form.is_valid():
             form.save()
-            messages.success(request, ugettext('Profile Updated'))
+            messages.success(request, gettext('Profile Updated'))
             return http.HttpResponseRedirect(reverse('zadmin.index'))
     else:
         form = forms.AdminUserEditForm(instance=user, request=request)
     return render(request, 'users/edit.html', {'form': form, 'amouser': user})
-
-
-def _clean_next_url(request):
-    gets = request.GET.copy()
-    url = gets.get('to', settings.LOGIN_REDIRECT_URL)
-
-    if not is_safe_url(url):
-        log.info(u'Unsafe redirect to %s' % url)
-        url = settings.LOGIN_REDIRECT_URL
-
-    domain = gets.get('domain', None)
-    if domain in settings.VALID_LOGIN_REDIRECTS.keys():
-        url = settings.VALID_LOGIN_REDIRECTS[domain] + url
-
-    gets['to'] = url
-    request.GET = gets
-    return request
-
-
-def login(request):
-    from olympia.accounts import utils
-
-    if request.user.is_authenticated:
-        request = _clean_next_url(request)
-        return http.HttpResponseRedirect(request.GET['to'])
-    else:
-        # Just redirect to the accounts login screen
-        return redirect(utils.default_fxa_login_url(request))
-
-
-def logout(request):
-    user = request.user
-    if not user.is_anonymous:
-        log.debug(u"User (%s) logged out" % user)
-
-    if 'to' in request.GET:
-        request = _clean_next_url(request)
-
-    next_url = request.GET.get('to')
-    if not next_url:
-        next_url = settings.LOGOUT_REDIRECT_URL
-        prefixer = get_url_prefix()
-        if prefixer:
-            next_url = prefixer.fix(next_url)
-
-    response = http.HttpResponseRedirect(next_url)
-
-    logout_user(request, response)
-
-    # Fire logged out signal.
-    logged_out.send(None, request=request, response=response)
-    return response
 
 
 @user_view
@@ -312,7 +257,7 @@ def report_abuse(request, user):
     form = AbuseForm(request.POST or None, request=request)
     if request.method == 'POST' and form.is_valid():
         send_abuse_report(request, user, form.cleaned_data['text'])
-        messages.success(request, ugettext('User reported.'))
+        messages.success(request, gettext('User reported.'))
     else:
         return render(request, 'users/report_abuse_full.html',
                       {'profile': user, 'abuse_form': form})

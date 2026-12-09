@@ -30,8 +30,10 @@
   <div class="item recent-activity">
     <h3>
       {{ _('Recent Activity') }}
-      <a href="{{ rss }}" class="subscribe-feed" title="{{ _('Subscribe to this feed') }}">
-        {{ _('Subscribe to this feed') }}</a>
+      {% if rss %}
+        <a href="{{ rss }}" class="subscribe-feed" title="{{ _('Subscribe to this feed') }}">
+          {{ _('Subscribe to this feed') }}</a>
+      {% endif %}
     </h3>
     {% if addon_items %}
       <ul>

@@ -1,19 +1,22 @@
 from django.utils import translation
-from django.utils.translation import ugettext
+from django.utils.encoding import force_text
+from django.utils.http import urlsafe_base64_decode
+from django.utils.translation import gettext
 
-import waffle
-
+import colorgram
 from elasticsearch_dsl import Q, query
 from rest_framework import serializers
 from rest_framework.filters import BaseFilterBackend
+from waffle import switch_is_active
 
 from olympia import amo
-from olympia.addons.indexers import WEBEXTENSIONS_WEIGHT
 from olympia.constants.categories import CATEGORIES, CATEGORIES_BY_ID
+from olympia.discovery.models import DiscoveryItem
 from olympia.versions.compare import version_int
 
 
 def get_locale_analyzer(lang):
+    """Return analyzer to use for the specified language code, or None."""
     analyzer = amo.SEARCH_LANGUAGE_TO_ANALYZER.get(lang)
     return analyzer
 
@@ -39,7 +42,9 @@ class AddonQueryParam(object):
             value = self.get_value_from_reverse_dict()
         if self.is_valid(value):
             return value
-        raise ValueError('Invalid "%s" parameter.' % self.query_param)
+        raise ValueError(
+            gettext('Invalid "%s" parameter.' % self.query_param)
+        )
 
     def is_valid(self, value):
         return value in self.valid_values
@@ -52,7 +57,9 @@ class AddonQueryParam(object):
         value = self.request.GET.get(self.query_param, '')
         value = self.reverse_dict.get(value.lower())
         if value is None:
-            raise ValueError('Invalid "%s" parameter.' % self.query_param)
+            raise ValueError(
+                gettext('Invalid "%s" parameter.' % self.query_param)
+            )
         return value
 
     def get_value_from_object_from_reverse_dict(self):
@@ -88,12 +95,14 @@ class AddonAppVersionQueryParam(AddonQueryParam):
             low = version_int(appversion)
             high = version_int(appversion + 'a')
             if low < version_int('10.0'):
-                raise ValueError('Invalid "%s" parameter.' % self.query_param)
+                raise ValueError(
+                    gettext('Invalid "%s" parameter.' % self.query_param)
+                )
             return app, low, high
-        raise ValueError(
+        raise ValueError(gettext(
             'Invalid combination of "%s" and "%s" parameters.' % (
                 AddonAppQueryParam.query_param,
-                self.query_param))
+                self.query_param)))
 
     def get_es_query(self):
         app_id, low, high = self.get_values()
@@ -136,7 +145,48 @@ class AddonGuidQueryParam(AddonQueryParam):
     es_field = 'guid'
 
     def get_value(self):
-        value = self.request.GET.get(self.query_param)
+        value = self.request.GET.get(self.query_param, '')
+
+        # Hack for Firefox 'return to AMO' feature (which, sadly, does not use
+        # a specific API but rather encodes the guid and adds a prefix to it,
+        # only in the search API): if the guid param matches this format, and
+        # the feature is enabled through a setting, then we decode it and
+        # check it against DiscoItems, which contains the list of add-ons
+        # susceptible to appear in disco pane, acting as a list of "safe"
+        # add-ons we can enable that feature for.
+        # We raise ValueError if anything goes wrong, they are eventually
+        # turned into 400 responses and this acts as a kill-switch for the
+        # feature in Firefox.
+        if value.startswith('rta:') and '@' not in value:
+            if not switch_is_active('return-to-amo'):
+                raise ValueError(
+                    gettext('Return To AMO is currently disabled')
+                )
+            try:
+                # We need to keep force_text on the input because
+                # urlsafe_base64_decode requires str from Django 2.2 onwards.
+                value = force_text(
+                    urlsafe_base64_decode(force_text(value[4:])))
+                if not amo.ADDON_GUID_PATTERN.match(value):
+                    raise ValueError()
+            except (TypeError, ValueError):
+                raise ValueError(
+                    gettext(
+                        'Invalid Return To AMO guid (not in base64url format?)'
+                    )
+                )
+
+            # Unfortunately we have to check against the database here. We only
+            # need to check that a DiscoveryItem exists, if somehow the add-on
+            # is not public, it will get filtered out later by
+            # ReviewedContentFilter.
+            if not DiscoveryItem.objects.filter(addon__guid=value).exists():
+                raise ValueError(
+                    gettext(
+                        'Invalid Return To AMO guid (not a curated add-on)'
+                    )
+                )
+
         return value.split(',') if value else []
 
 
@@ -208,11 +258,11 @@ class AddonCategoryQueryParam(AddonQueryParam):
             types = AddonTypeQueryParam(self.request).get_value()
             self.reverse_dict = [CATEGORIES[app][type_] for type_ in types]
         except KeyError:
-            raise ValueError(
+            raise ValueError(gettext(
                 'Invalid combination of "%s", "%s" and "%s" parameters.' % (
                     AddonAppQueryParam.query_param,
                     AddonTypeQueryParam.query_param,
-                    self.query_param))
+                    self.query_param)))
 
     def get_value(self):
         value = super(AddonCategoryQueryParam, self).get_value()
@@ -228,7 +278,9 @@ class AddonCategoryQueryParam(AddonQueryParam):
         for reverse_dict in self.reverse_dict:
             value = reverse_dict.get(query_value)
             if value is None:
-                raise ValueError('Invalid "%s" parameter.' % self.query_param)
+                raise ValueError(
+                    gettext('Invalid "%s" parameter.' % self.query_param)
+                )
             values.append(value)
         return values
 
@@ -268,9 +320,9 @@ class AddonExcludeAddonsQueryParam(AddonQueryParam):
         ids = [value for value in values if value.isdigit()]
         slugs = [value for value in values if not value.isdigit()]
         if ids:
-            filters.append(Q('ids', values=ids))
+            filters.append(~Q('ids', values=ids))
         if slugs:
-            filters.append(Q('terms', slug=slugs))
+            filters.append(~Q('terms', slug=slugs))
         return filters
 
 
@@ -287,18 +339,116 @@ class AddonFeaturedQueryParam(AddonQueryParam):
         locale = self.request.GET.get('lang')
         if not app and not locale:
             # If neither app nor locale is specified fall back on is_featured.
+            # It's a simple term clause.
             return [Q('term', is_featured=True)]
-        queries = []
+        # If either app or locale are specified then we need to do a nested
+        # query to look for the right featured_for fields.
+        clauses = []
         if app:
             # Search for featured collections targeting `app`.
-            queries.append(
+            clauses.append(
                 Q('term', **{'featured_for.application': app}))
         if locale:
             # Search for featured collections targeting `locale` or all locales
-            queries.append(
+            # ('ALL' is the null_value for featured_for.locales).
+            clauses.append(
                 Q('terms', **{'featured_for.locales': [locale, 'ALL']}))
-        return [Q('nested', path='featured_for',
-                  query=query.Bool(must=queries))]
+        return [Q('nested', path='featured_for', query=query.Bool(
+            filter=clauses))]
+
+
+class AddonColorQueryParam(AddonQueryParam):
+    query_param = 'color'
+
+    def convert_to_hsl(self, hexvalue):
+        # The API is receiving color as a hex string. We store colors in HSL
+        # as colorgram generates it (which is on a 0 to 255 scale for each
+        # component), so some conversion is necessary.
+        if len(hexvalue) == 3:
+            hexvalue = ''.join(2 * c for c in hexvalue)
+        try:
+            rgb = tuple(bytearray.fromhex(hexvalue))
+        except ValueError:
+            rgb = (0, 0, 0)
+        return colorgram.colorgram.hsl(*rgb)
+
+    def get_value(self):
+        color = self.request.GET.get(self.query_param, '')
+        return self.convert_to_hsl(color.upper().lstrip('#'))
+
+    def get_es_query(self):
+        # Thresholds for saturation & luminosity that dictate which query to
+        # use to determine matching colors.
+        LOW_SATURATION = 255 * 2.5 / 100.
+        LOW_LUMINOSITY = 255 * 5 / 100.
+        HIGH_LUMINOSITY = 255 * 98 / 100.
+
+        hsl = self.get_value()
+        if hsl[1] <= LOW_SATURATION:
+            # If we're given a color with a very low saturation, the user is
+            # searching for a black/white/grey and we need to take saturation
+            # and lightness into consideration, but ignore hue.
+            clauses = [
+                Q('range', **{'colors.s': {
+                    'lte': LOW_SATURATION,
+                }}),
+                Q('range', **{'colors.l': {
+                    'gte': max(min(hsl[2] - 64, 255), 0),
+                    'lte': max(min(hsl[2] + 64, 255), 0),
+                }})
+            ]
+        elif hsl[2] <= LOW_LUMINOSITY:
+            # If we're given a color with a very low luminosity, we're
+            # essentially looking for pure black. We can ignore hue and
+            # saturation, they don't have enough impact to matter here.
+            clauses = [
+                Q('range', **{'colors.l': {'lte': LOW_LUMINOSITY}})
+            ]
+        elif hsl[2] >= HIGH_LUMINOSITY:
+            # Same deal for very high luminosity, this is essentially white.
+            clauses = [
+                Q('range', **{'colors.l': {'gte': HIGH_LUMINOSITY}})
+            ]
+        else:
+            # Otherwise, we want to do the opposite and just try to match the
+            # hue with +/- 10%. The idea is to keep the UI simple, presenting
+            # the user with a limited set of colors that still allows them to
+            # find all themes.
+            # Start by excluding low saturation and low/high luminosity that
+            # are handled above.
+            clauses = [
+                Q('range', **{'colors.s': {'gt': LOW_SATURATION}}),
+                Q('range', **{'colors.l': {
+                    'gt': LOW_LUMINOSITY,
+                    'lt': HIGH_LUMINOSITY
+                }}),
+            ]
+            if hsl[0] - 26 < 0 or hsl[0] + 26 > 255:
+                # If the hue minus 10% is below 0 or above 255, we need to wrap
+                # the value to match the other end of the spectrum (since hue
+                # is an angular dimension on a cylinder). However we can't do a
+                # single range query with both lte & gte with a modulo, we'd
+                # end up with a range that's impossible to match. Instead we
+                # need to split into 2 queries and match either with a |.
+                clauses.append(
+                    Q('range', **{'colors.h': {'gte': (hsl[0] - 26) % 255}}) |
+                    Q('range', **{'colors.h': {'lte': (hsl[0] + 26) % 255}})
+                )
+            else:
+                # If we don't have to wrap around then it's simpler, just need
+                # a single range query between 2 values.
+                clauses.append(
+                    Q('range', **{'colors.h': {
+                        'gte': hsl[0] - 26,
+                        'lte': hsl[0] + 26,
+                    }}),
+                )
+
+        # In any case, the color we're looking for needs to be present in at
+        # least 25% of the image.
+        clauses.append(Q('range', **{'colors.ratio': {'gte': 0.25}}))
+
+        return [Q('nested', path='colors', query=query.Bool(filter=clauses))]
 
 
 class SearchQueryFilter(BaseFilterBackend):
@@ -309,116 +459,254 @@ class SearchQueryFilter(BaseFilterBackend):
     MAX_QUERY_LENGTH = 100
     MAX_QUERY_LENGTH_FOR_FUZZY_SEARCH = 20
 
+    def generate_exact_name_match_query(self, search_query, analyzer):
+        """
+        Return the query used for exact name matching.
+
+        If the name of the add-on is an exact match for the search query, it's
+        likely to be what the user wanted to find. To support that, we need to
+        do a term query against a non-analyzed field and boost it super high.
+        Since we need to support translations, this function has 2 modes:
+        - In the first one, used when we are dealing with a language for which
+          we know we didn't store a translation in ES (because we don't have an
+          analyzer for it), it only executes a term query against `name.raw`.
+        - In the second one, we did store a translation in that language...
+          potentially. We don't know in advance if there is a translation for
+          each add-on! We need to do a query against both `name.raw` and
+          `name_l10n_<analyzer>.raw`, applying the boost only once if both
+          match. This is where the DisMax comes in, it's what MultiMatch
+          would do, except that it works with Term queries.
+        """
+        if analyzer is None:
+            clause = query.Term(**{
+                'name.raw': {
+                    '_name': 'Term(name.raw)',
+                    'value': search_query, 'boost': 100.0
+                }
+            })
+        else:
+            query_name = 'DisMax(Term(name.raw), Term(name_l10n_%s.raw))' % (
+                analyzer)
+            clause = query.DisMax(
+                # We only care if one of these matches, so we leave tie_breaker
+                # to the default value of 0.0.
+                _name=query_name,
+                boost=100.0,
+                queries=[
+                    {'term': {'name.raw': search_query}},
+                    {'term': {'name_l10n_%s.raw' % analyzer: search_query}},
+                ]
+            )
+        return clause
+
     def primary_should_rules(self, search_query, analyzer):
         """Return "primary" should rules for the query.
 
-        These are the ones using the strongest boosts, so they are only applied
-        to a specific set of fields like the name, the slug and authors.
+        These are the ones using the strongest boosts and are only applied to
+        the add-on name.
 
         Applied rules:
 
-        * Prefer phrase matches that allows swapped terms (boost=4)
-        * Then text matches, using the standard text analyzer (boost=3)
-        * Then text matches, using a language specific analyzer (boost=2.5)
-        * Then look for the query as a prefix of a name (boost=1.5)
+        * Exact match on the name, using the right translation if possible
+          (boost=100.0)
+        * Then text matches, using a language specific analyzer if possible
+          (boost=5.0)
+        * Phrase matches that allows swapped terms (boost=8.0)
+        * Then text matches, using the standard text analyzer (boost=6.0)
+        * Then look for the query as a prefix of a name (boost=3.0)
         """
         should = [
-            # Exact matches need to be queried against a non-analyzed field.
-            # Let's do a term query on `name.raw` for an exact match against
-            # the add-on name and boost it since this is likely what the user
-            # wants.
-            # Use a super-high boost to avoid `description` or `summary`
-            # getting in our way.
-            # Put the raw query first to give it a higher priority during
-            # Scoring, `boost` alone doesn't necessarily put it first.
-            query.Term(**{
-                'name.raw': {
-                    'value': search_query, 'boost': 100
-                }
-            })
+            self.generate_exact_name_match_query(search_query, analyzer)
         ]
 
-        rules = [
-            (query.MatchPhrase, {
-                'query': search_query, 'boost': 4, 'slop': 1}),
-            (query.Match, {
-                'query': search_query, 'boost': 3,
-                'analyzer': 'standard', 'operator': 'and'}),
-            (query.Prefix, {
-                'value': search_query, 'boost': 1.5}),
-        ]
-
-        # Add a rule for fuzzy matches ("fire bug" => firebug) (boost=2) for
-        # short query strings only (long strings, depending on what characters
-        # they contain and how many words are present, can be too costly).
-        if len(search_query) < self.MAX_QUERY_LENGTH_FOR_FUZZY_SEARCH:
-            rules.append((query.Match, {
-                'query': search_query, 'boost': 2,
-                'prefix_length': 4, 'fuzziness': 'AUTO'}))
-
-        # Apply rules to search on few base fields. Some might not be present
-        # in every document type / indexes.
-        for query_cls, opts in rules:
-            for field in ('name', 'listed_authors.name'):
-                should.append(query_cls(**{field: opts}))
-
-        # For name, also search in translated field with the right language
-        # and analyzer.
+        # If we are searching with a language that we support, we also try to
+        # do a match against the translated field. If not, we'll do a match
+        # against the name in default locale below.
         if analyzer:
             should.append(
                 query.Match(**{
                     'name_l10n_%s' % analyzer: {
+                        '_name': 'Match(name_l10n_%s)' % analyzer,
                         'query': search_query,
-                        'boost': 2.5,
+                        'boost': 5.0,
                         'analyzer': analyzer,
                         'operator': 'and'
                     }
                 })
             )
 
+        # The rest of the rules are applied to 'name', the field containing the
+        # default locale translation only. That field has word delimiter rules
+        # to help find matches, lowercase filter, etc, at the expense of any
+        # language-specific features.
+        should.extend([
+            query.MatchPhrase(**{
+                'name': {
+                    '_name': 'MatchPhrase(name)',
+                    'query': search_query, 'boost': 8.0, 'slop': 1,
+                },
+            }),
+            query.Match(**{
+                'name': {
+                    '_name': 'Match(name)',
+                    'analyzer': 'standard',
+                    'query': search_query, 'boost': 6.0, 'operator': 'and',
+                },
+            }),
+            query.Prefix(**{
+                'name': {
+                    '_name': 'Prefix(name)',
+                    'value': search_query, 'boost': 3.0
+                },
+            }),
+        ])
+
+        # Add two queries inside a single DisMax rule (avoiding overboosting
+        # when an add-on name matches both queries) to support partial & fuzzy
+        # matches (both allowing some words in the query to be absent).
+        # For short query strings only (long strings, depending on what
+        # characters they contain and how many words are present, can be too
+        # costly).
+        # Again applied to 'name' in the default locale, without the
+        # language-specific analysis.
+        if len(search_query) < self.MAX_QUERY_LENGTH_FOR_FUZZY_SEARCH:
+            should.append(query.DisMax(
+                # We only care if one of these matches, so we leave tie_breaker
+                # to the default value of 0.0.
+                _name='DisMax(FuzzyMatch(name), Match(name.trigrams))',
+                boost=4.0,
+                queries=[
+                    # For the fuzzy query, only slight mispellings should be
+                    # corrected, but we allow some of the words to be absent
+                    # as well:
+                    # 1 or 2 terms: should all be present
+                    # 3 terms: 2 should be present
+                    # 4 terms or more: 25% can be absent
+                    {
+                        'match': {
+                            'name': {
+                                'query': search_query,
+                                'prefix_length': 2,
+                                'fuzziness': 'AUTO',
+                                'minimum_should_match': '2<2 3<-25%'
+                            }
+                        }
+                    },
+                    # For the trigrams query, we require at least 66% of the
+                    # trigrams to be present.
+                    {
+                        'match': {
+                            'name.trigrams': {
+                                'query': search_query,
+                                'minimum_should_match': '66%'
+                            }
+                        }
+                    },
+                ]
+            ))
+
         return should
 
-    def secondary_should_rules(self, search_query, analyzer):
+    def secondary_should_rules(
+            self, search_query, analyzer, rescore_mode=False):
         """Return "secondary" should rules for the query.
 
         These are the ones using the weakest boosts, they are applied to fields
-        containing more text like description, summary and tags.
+        containing more text: description & summary.
 
         Applied rules:
 
-        * Look for phrase matches inside the summary (boost=0.8)
-        * Look for phrase matches inside the summary using language specific
-          analyzer (boost=0.6)
-        * Look for phrase matches inside the description (boost=0.3).
-        * Look for phrase matches inside the description using language
-          specific analyzer (boost=0.1).
-        * Look for matches inside tags (boost=0.1).
+        * Look for matches inside the summary (boost=3.0)
+        * Look for matches inside the description (boost=2.0).
+
+        If we're using a supported language, both rules are done through a
+        multi_match that considers both the default locale translation
+        (using snowball analyzer) and the translation in the current language
+        (using language-specific analyzer). If we're not using a supported
+        language then only the first part is applied.
+
+        If rescore_mode is True, the match applied are match_phrase queries
+        with a slop of 5 instead of a regular match. As those are more
+        expensive they are only done in the 'rescore' part of the query.
         """
-        should = [
-            query.MatchPhrase(summary={'query': search_query, 'boost': 0.8}),
-            query.MatchPhrase(description={
-                'query': search_query, 'boost': 0.3}),
-        ]
+        if rescore_mode is False:
+            query_class = query.Match
+            query_kwargs = {
+                'operator': 'and',
+            }
+            query_class_name = 'Match'
+            multi_match_kwargs = {
+                'operator': 'and',
+            }
+        else:
+            query_class = query.MatchPhrase
+            query_kwargs = {
+                'slop': 10,
+            }
+            query_class_name = 'MatchPhrase'
+            multi_match_kwargs = {
+                'slop': 10,
+                'type': 'phrase',
+            }
 
-        # Append a separate 'match' query for every word to boost tag matches
-        for tag in search_query.split():
-            should.append(query.Match(tags={'query': tag, 'boost': 0.1}))
-
-        # For description and summary, also search in translated field with the
-        # right language and analyzer.
         if analyzer:
-            should.extend([
-                query.MatchPhrase(**{'summary_l10n_%s' % analyzer: {
-                    'query': search_query, 'boost': 0.6,
-                    'analyzer': analyzer}}),
-                query.MatchPhrase(**{'description_l10n_%s' % analyzer: {
-                    'query': search_query, 'boost': 0.6,
-                    'analyzer': analyzer}})
-            ])
+            summary_query_name = (
+                'MultiMatch(%s(summary),%s(summary_l10n_%s))' % (
+                    query_class_name, query_class_name, analyzer))
+            description_query_name = (
+                'MultiMatch(%s(description),%s(description_l10n_%s))' % (
+                    query_class_name, query_class_name, analyzer))
+            should = [
+                # When *not* doing a rescore, we do regular non-phrase matches
+                # with 'operator': 'and' (see query_class/multi_match_kwargs
+                # above). This may seem wrong, the ES docs warn against this,
+                # but this is exactly what we want here: we want all terms
+                # to be present in either of the fields individually, not some
+                # in one and some in another.
+                query.MultiMatch(
+                    _name=summary_query_name,
+                    query=search_query,
+                    fields=['summary', 'summary_l10n_%s' % analyzer],
+                    boost=3.0,
+                    **multi_match_kwargs
+                ),
+                query.MultiMatch(
+                    _name=description_query_name,
+                    query=search_query,
+                    fields=['description', 'description_l10n_%s' % analyzer],
+                    boost=2.0,
+                    **multi_match_kwargs
+                ),
+            ]
+        else:
+            should = [
+                query_class(
+                    summary=dict(
+                        _name='%s(summary)' % query_class_name,
+                        query=search_query,
+                        boost=3.0,
+                        **query_kwargs)),
+                query_class(
+                    summary=dict(
+                        _name='%s(description)' % query_class_name,
+                        query=search_query,
+                        boost=2.0,
+                        **query_kwargs)),
+            ]
 
         return should
 
-    def apply_search_query(self, search_query, qs):
+    def rescore_rules(self, search_query, analyzer):
+        """
+        Rules for the rescore part of the query. Currently just more expensive
+        version of secondary_search_rules(), doing match_phrase with a slop
+        against summary & description, including translated variants if
+        possible.
+        """
+        return self.secondary_should_rules(
+            search_query, analyzer, rescore_mode=True)
+
+    def apply_search_query(self, search_query, qs, sort=None):
         lang = translation.get_language()
         analyzer = get_locale_analyzer(lang)
 
@@ -427,43 +715,53 @@ class SearchQueryFilter(BaseFilterBackend):
         primary_should = self.primary_should_rules(search_query, analyzer)
         secondary_should = self.secondary_should_rules(search_query, analyzer)
 
-        # We alter scoring depending on the "boost" field which is defined in
-        # the mapping (used to boost public addons higher than the rest) and,
-        # if the waffle switch is on, whether or an addon is a webextension.
+        # We alter scoring depending on add-on popularity and whether the
+        # add-on is reviewed & public & non-experimental.
         functions = [
-            query.SF('field_value_factor', field='boost'),
+            query.SF(
+                'field_value_factor',
+                field='average_daily_users',
+                modifier='log2p'),
+            query.SF({
+                'weight': 4.0,
+                'filter': (
+                    Q('term', is_experimental=False) &
+                    Q('terms', status=amo.REVIEWED_STATUSES) &
+                    Q('exists', field='current_version') &
+                    Q('term', is_disabled=False)
+                )
+            }),
         ]
-        if waffle.switch_is_active('boost-webextensions-in-search'):
-            webext_boost_filter = (
-                Q('term', **{'current_version.files.is_webextension': True}) |
-                Q('term', **{
-                    'current_version.files.is_mozilla_signed_extension': True})
-            )
 
-            functions.append(
-                query.SF({
-                    'weight': WEBEXTENSIONS_WEIGHT,
-                    'filter': webext_boost_filter
-                })
-            )
-
-        # Assemble everything together and return the search "queryset".
-        return qs.query(
+        # Assemble everything together
+        qs = qs.query(
             'function_score',
             query=query.Bool(should=primary_should + secondary_should),
             functions=functions)
 
+        if sort is None or sort == 'relevance':
+            # If we are searching by relevancy, rescore the top 10
+            # (window_size below) results per shard with more expensive rules
+            # using match_phrase + slop.
+            rescore_query = self.rescore_rules(search_query, analyzer)
+            qs = qs.extra(rescore={'window_size': 10, 'query': {
+                'rescore_query': query.Bool(should=rescore_query).to_dict()}})
+
+        return qs
+
     def filter_queryset(self, request, qs, view):
         search_query = request.GET.get('q', '').lower()
+        sort_param = request.GET.get('sort')
 
         if not search_query:
             return qs
 
         if len(search_query) > self.MAX_QUERY_LENGTH:
             raise serializers.ValidationError(
-                ugettext('Maximum query length exceeded.'))
+                gettext('Maximum query length exceeded.')
+            )
 
-        return self.apply_search_query(search_query, qs)
+        return self.apply_search_query(search_query, qs, sort_param)
 
 
 class SearchParameterFilter(BaseFilterBackend):
@@ -472,17 +770,23 @@ class SearchParameterFilter(BaseFilterBackend):
     matching a specific set of params in request.GET: app, appversion,
     author, category, exclude_addons, platform, tag and type.
     """
-    available_filters = [AddonAppQueryParam, AddonAppVersionQueryParam,
-                         AddonAuthorQueryParam, AddonCategoryQueryParam,
-                         AddonGuidQueryParam, AddonFeaturedQueryParam,
-                         AddonPlatformQueryParam, AddonTagQueryParam,
-                         AddonTypeQueryParam]
+    available_clauses = [
+        AddonAppQueryParam,
+        AddonAppVersionQueryParam,
+        AddonAuthorQueryParam,
+        AddonCategoryQueryParam,
+        AddonExcludeAddonsQueryParam,
+        AddonFeaturedQueryParam,
+        AddonGuidQueryParam,
+        AddonPlatformQueryParam,
+        AddonTagQueryParam,
+        AddonTypeQueryParam,
+        AddonColorQueryParam,
+    ]
 
-    available_excludes = [AddonExcludeAddonsQueryParam]
-
-    def get_applicable_clauses(self, request, params_to_try):
+    def get_applicable_clauses(self, request):
         clauses = []
-        for param_class in params_to_try:
+        for param_class in self.available_clauses:
             try:
                 # Initialize the param class if its query parameter is
                 # present in the request, otherwise don't, to avoid raising
@@ -494,20 +798,9 @@ class SearchParameterFilter(BaseFilterBackend):
         return clauses
 
     def filter_queryset(self, request, qs, view):
-        bool_kwargs = {}
-
-        must = self.get_applicable_clauses(
-            request, self.available_filters)
-        must_not = self.get_applicable_clauses(
-            request, self.available_excludes)
-
-        if must:
-            bool_kwargs['must'] = must
-
-        if must_not:
-            bool_kwargs['must_not'] = must_not
-
-        return qs.query(query.Bool(**bool_kwargs)) if bool_kwargs else qs
+        filters = self.get_applicable_clauses(request)
+        qs = qs.query(query.Bool(filter=filters)) if filters else qs
+        return qs
 
 
 class ReviewedContentFilter(BaseFilterBackend):
@@ -517,12 +810,11 @@ class ReviewedContentFilter(BaseFilterBackend):
     disabled.
     """
     def filter_queryset(self, request, qs, view):
-        return qs.query(
-            query.Bool(
-                must=[Q('terms', status=amo.REVIEWED_STATUSES),
-                      Q('exists', field='current_version')],
-                must_not=[Q('term', is_deleted=True),
-                          Q('term', is_disabled=True)]))
+        return qs.query(query.Bool(filter=[
+            Q('terms', status=amo.REVIEWED_STATUSES),
+            Q('exists', field='current_version'),
+            Q('term', is_disabled=False),
+        ]))
 
 
 class SortingFilter(BaseFilterBackend):

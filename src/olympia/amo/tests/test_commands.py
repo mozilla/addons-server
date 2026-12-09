@@ -1,6 +1,5 @@
 # -*- coding: utf-8 -*-
 import os
-import io
 from importlib import import_module
 
 from django.conf import settings
@@ -10,6 +9,7 @@ from django.test.utils import override_settings
 
 import mock
 import pytest
+import six
 
 
 def sample_cron_job(*args):
@@ -42,7 +42,7 @@ def test_cron_command_invalid_job():
 
 
 def test_cron_jobs_setting():
-    for name, path in settings.CRON_JOBS.iteritems():
+    for name, path in six.iteritems(settings.CRON_JOBS):
         module = import_module(path)
         getattr(module, name)
 
@@ -54,7 +54,7 @@ def test_compress_assets_command_without_git():
 
     # Capture output to avoid it being logged and allow us to validate it
     # later if needed
-    out = io.BytesIO()
+    out = six.StringIO()
     call_command('compress_assets', stdout=out)
 
     build_id_file = os.path.realpath(os.path.join(settings.ROOT, 'build.py'))
@@ -86,7 +86,7 @@ def test_compress_assets_correctly_fetches_static_images(settings, tmpdir):
 
     # Capture output to avoid it being logged and allow us to validate it
     # later if needed
-    out = io.BytesIO()
+    out = six.StringIO()
 
     # Now run compress and collectstatic
     call_command('compress_assets', force=True, stdout=out)
@@ -98,13 +98,32 @@ def test_compress_assets_correctly_fetches_static_images(settings, tmpdir):
     css_min = os.path.join(
         settings.STATIC_ROOT, 'css', 'zamboni', 'css-min.css')
 
-    with open(css_all, 'rb') as fobj:
+    with open(css_all, 'r') as fobj:
         expected = 'background-image: url(../../img/icons/stars.png'
         assert expected in fobj.read()
 
     # Compressed doesn't have any whitespace between `background-image:` and
     # the url and the path is slightly different
-    with open(css_min, 'rb') as fobj:
+    with open(css_min, 'r') as fobj:
         data = fobj.read()
         assert 'background-image:url(' in data
         assert 'img/icons/stars.png' in data
+
+
+@pytest.mark.needs_locales_compilation
+def test_generate_jsi18n_files():
+    dirname = os.path.join(settings.STATICFILES_DIRS[0], 'js', 'i18n')
+    assert os.path.exists(dirname)
+    filename = os.path.join(dirname, 'fr.js')
+    call_command('generate_jsi18n_files')
+    # Regardless of whether or not the file existed before, it needs to exist
+    # now.
+    assert os.path.exists(filename), filename
+
+    # Spot-check: Look for a string we know should be in the french file
+    # (Translation for "Error").
+    filename = os.path.join(
+        settings.STATICFILES_DIRS[0], 'js', 'i18n', 'fr.js')
+    with open(filename) as f:
+        content = f.read()
+        assert 'Choisir une date' in content

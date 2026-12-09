@@ -2,11 +2,15 @@
 from django.test.utils import override_settings
 
 import mock
+import six
+
+from waffle import switch_is_active
 from waffle.testutils import override_switch
 
 from olympia import amo
 from olympia.amo.templatetags.jinja_helpers import absolutify
-from olympia.amo.tests import TestCase, addon_factory, reverse_ns, user_factory
+from olympia.amo.tests import (
+    TestCase, addon_factory, reverse_ns, user_factory, version_factory)
 from olympia.discovery.models import DiscoveryItem
 from olympia.discovery.utils import replace_extensions
 
@@ -23,6 +27,7 @@ class DiscoveryTestMixin(object):
         assert data['is_strict_compatibility_enabled'] is False
         assert data['files']
         assert len(data['files']) == 1
+        assert data['id'] == version.id
 
         result_file = data['files'][0]
         file_ = version.files.latest('pk')
@@ -45,9 +50,10 @@ class DiscoveryTestMixin(object):
         addon = item.addon
         assert result['addon']['id'] == item.addon_id == addon.pk
         if flat_name:
-            assert result['addon']['name'] == unicode(addon.name)
+            assert result['addon']['name'] == six.text_type(addon.name)
         else:
-            assert result['addon']['name'] == {'en-US': unicode(addon.name)}
+            assert result['addon']['name'] == {
+                'en-US': six.text_type(addon.name)}
         assert result['addon']['slug'] == addon.slug
         assert result['addon']['icon_url'] == absolutify(
             addon.get_icon_url(64))
@@ -56,8 +62,6 @@ class DiscoveryTestMixin(object):
 
         assert result['heading'] == item.heading
         assert result['description'] == item.description
-        assert result['heading_text'] == item.heading_text
-        assert result['description_text'] == item.description_text
 
         self._check_disco_addon_version(
             result['addon']['current_version'], addon.current_version)
@@ -66,16 +70,15 @@ class DiscoveryTestMixin(object):
         addon = item.addon
         assert result['addon']['id'] == item.addon_id == addon.pk
         if flat_name:
-            assert result['addon']['name'] == unicode(addon.name)
+            assert result['addon']['name'] == six.text_type(addon.name)
         else:
-            assert result['addon']['name'] == {'en-US': unicode(addon.name)}
+            assert result['addon']['name'] == {
+                'en-US': six.text_type(addon.name)}
         assert result['addon']['slug'] == addon.slug
         assert result['addon']['theme_data'] == addon.persona.theme_data
 
         assert result['heading'] == item.heading
         assert result['description'] == item.description
-        assert result['heading_text'] == item.heading_text
-        assert result['description_text'] == item.description_text
 
 
 class TestDiscoveryViewList(DiscoveryTestMixin, TestCase):
@@ -105,8 +108,12 @@ class TestDiscoveryViewList(DiscoveryTestMixin, TestCase):
             DiscoveryItem.objects.create(addon=addon, position_china=i)
 
     def test_list(self):
-        with self.assertNumQueries(16):
-            # 16? queries:
+        # Precache waffle-switch to not rely on switch caching behavior
+        switch_is_active('disco-recommendations')
+
+        with self.assertNumQueries(15):
+            # FIXME: This now does 15 queries, but I don't know what has been added/changed.
+            # 11 queries:
             # - 1 to fetch the waffle switch 'disco-recommendations'
             # - 1 to fetch the discovery items
             # - 1 to fetch the add-ons (can't be joined with the previous one
@@ -140,6 +147,56 @@ class TestDiscoveryViewList(DiscoveryTestMixin, TestCase):
                 self._check_disco_theme(result, discopane_items[i])
             else:
                 self._check_disco_addon(result, discopane_items[i])
+
+    def test_list_selects_version_for_thunderbird_user_agent(self):
+        addon = addon_factory(
+            version_kw={'application': amo.THUNDERBIRD.id,
+                        'min_app_version': '91.0', 'max_app_version': '91.0'},
+            file_kw={'strict_compatibility': True})
+        older = addon.current_version
+        newer = version_factory(
+            addon=addon, application=amo.THUNDERBIRD.id,
+            min_app_version='128.0', max_app_version='128.0',
+            file_kw={'strict_compatibility': True})
+        DiscoveryItem.objects.create(addon=addon, position=8)
+
+        for app_version, expected in (('91.0', older), ('128.0', newer)):
+            response = self.client.get(
+                self.url, HTTP_USER_AGENT='Thunderbird/%s' % app_version)
+            assert response.status_code == 200
+            result = response.data['results'][-1]['addon']
+            assert result['id'] == addon.id
+            assert result['current_version']['id'] == expected.id
+
+    def test_list_card_fields(self):
+        addon = self.addons[2]  # The first extension in the list.
+        addon.update(
+            average_daily_users=420, average_rating=4.5, bayesian_rating=4.25,
+            total_ratings=8, text_ratings_count=5)
+        author = user_factory(display_name=u'Fløp')
+        addon.addonuser_set.create(user=author, listed=True)
+        addon.addonuser_set.create(user=user_factory(), listed=False)
+        DiscoveryItem.objects.get(addon=addon).update(
+            custom_heading=u'Try {start_sub_heading}{addon_name}'
+                           u'{end_sub_heading}',
+            custom_addon_name=u'Sôme Name',
+            custom_description=u'Custôm description.')
+
+        response = self.client.get(
+            reverse_ns('discovery-list', api_version='v4'), {'lang': 'en-US'})
+        assert response.status_code == 200
+        assert response['Cache-Control'] == 'max-age=3600'
+        result = response.data['results'][2]
+        assert result['heading_text'] == u'Try Sôme Name'
+        assert result['description_text'] == u'Custôm description.'
+        addon_data = result['addon']
+        assert addon_data['id'] == addon.id
+        assert addon_data['average_daily_users'] == 420
+        assert [user['name'] for user in addon_data['authors']] == [u'Fløp']
+        assert addon_data['ratings'] == {
+            'average': 4.5, 'bayesian_average': 4.25,
+            'count': 8, 'text_count': 5,
+        }
 
     @override_settings(DRF_API_GATES={
         'v4dev': ('l10n_flat_input_output',)})

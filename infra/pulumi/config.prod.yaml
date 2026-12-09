@@ -1,0 +1,449 @@
+# Production Fargate deployment alongside the existing EC2 services.
+# The web ALB serves the DNS-only reviewer hostname. Services start paused.
+deployment:
+  servicesEnabled: true
+  writable: true
+  workersEnabled: true
+  schedulesEnabled: true
+  # The CloudFront prefix list has a weight of 55 and uses its own SG.
+  cloudFrontOriginPrefixList: pl-82a045eb
+resources:
+  production:
+    vpc_id: vpc-441e5e22
+    public_subnet_ids:
+    - subnet-3931a65f
+    - subnet-35f0477d
+    - subnet-11d28e4a
+    private_subnets:
+      us-west-2a: 172.31.64.0/24
+      us-west-2b: 172.31.65.0/24
+      us-west-2c: 172.31.66.0/24
+    filesystem_id: fs-55e85afc
+    storage_path: /addons.mozilla.org
+    search_domain: amo-tb
+    stats_bucket: versioncheck-athena-results
+    celery_broker_secret_arn: arn:aws:secretsmanager:us-west-2:768512802988:secret:atn/prod/fargate/celery_broker-DhNuwg
+    backend_ingress:
+      mysql:
+        security_groups:
+        - sg-d5539ea9
+        port: 3306
+        services:
+        - web
+        - worker
+        - versioncheck
+      elasticsearch:
+        security_groups:
+        - sg-d5539ea9
+        port: 443
+        services:
+        - web
+        - worker
+        - versioncheck
+      efs:
+        security_groups:
+        - sg-5133b52c
+        port: 2049
+        services:
+        - web
+        - worker
+  aws:ecr:Repository:
+    addons-server:
+      name: atn-prod-addons-server
+      image_tag_mutability: IMMUTABLE
+      force_delete: false
+      scan_on_push: true
+      encryption_type: AES256
+  tb:fargate:FargateClusterWithLogging:
+    web:
+      desired_count: 4
+      assign_public_ip: false
+      internal: false
+      enable_container_insights: true
+      health_check_grace_period_seconds: 120
+      services:
+        web:
+          name: atn-prod-web
+          container_name: caddy
+          container_port: 8000
+          listener_port: 443
+          listener_proto: HTTPS
+          listener_cert_arn: arn:aws:acm:us-west-2:768512802988:certificate/2cff184f-31a3-4e9e-b478-eff82076f06f
+          health_check:
+            path: /services/monitor.json
+            interval: 30
+            timeout: 10
+            healthy_threshold: 2
+            unhealthy_threshold: 3
+            matcher: '200'
+      task_definition:
+        cpu: '1024'
+        memory: '2048'
+        network_mode: awsvpc
+        requires_compatibilities:
+        - FARGATE
+        volumes:
+        - name: addons-efs
+          efs_volume_configuration:
+            root_directory: /
+            transit_encryption: ENABLED
+        container_definitions:
+          web:
+            essential: true
+            command:
+            - web
+            mountPoints:
+            - sourceVolume: addons-efs
+              containerPath: /var/addons
+              readOnly: false
+            environment:
+            - name: DJANGO_SETTINGS_MODULE
+              value: settings_local_prod
+    worker:
+      assign_public_ip: false
+      internal: true
+      build_load_balancer: false
+      enable_container_insights: true
+      task_definition:
+        cpu: '2048'
+        memory: '8192'
+        network_mode: awsvpc
+        requires_compatibilities:
+        - FARGATE
+        volumes:
+        - name: addons-efs
+          efs_volume_configuration:
+            root_directory: /
+            transit_encryption: ENABLED
+        container_definitions:
+          worker:
+            essential: true
+            command:
+            - worker
+            mountPoints:
+            - sourceVolume: addons-efs
+              containerPath: /var/addons
+              readOnly: false
+            environment:
+            - name: DJANGO_SETTINGS_MODULE
+              value: settings_local_prod
+            - name: CELERY_CONCURRENCY
+              value: '4'
+            - name: CELERY_QUEUES
+              value: default,devhub,images,limited,priority,reviews,celery,api,files,search,tags,cron,ratings,reviewers,zadmin,stats,crypto,amo,addons,bandwagon,users
+            - name: CELERY_LOGLEVEL
+              value: info
+      desired_count: 2
+    versioncheck:
+      desired_count: 2
+      assign_public_ip: false
+      internal: false
+      enable_container_insights: true
+      health_check_grace_period_seconds: 60
+      services:
+        versioncheck:
+          name: atn-prod-vc
+          container_name: caddy
+          container_port: 8000
+          listener_port: 443
+          listener_proto: HTTPS
+          listener_cert_arn: arn:aws:acm:us-west-2:768512802988:certificate/2cff184f-31a3-4e9e-b478-eff82076f06f
+          health_check:
+            path: /services/monitor.json
+            interval: 30
+            timeout: 5
+            healthy_threshold: 2
+            unhealthy_threshold: 3
+            matcher: '200'
+      task_definition:
+        cpu: '512'
+        memory: '1024'
+        network_mode: awsvpc
+        requires_compatibilities:
+        - FARGATE
+        container_definitions:
+          versioncheck:
+            essential: true
+            command:
+            - versioncheck
+            environment:
+            - name: DJANGO_SETTINGS_MODULE
+              value: settings_local_prod
+  aws:ecs:Service:
+    search:
+      target_group: atn-prod-search
+      paths:
+        unprefixed:
+        - /search/*
+        - /tag/*
+        thunderbird:
+        - /thunderbird/search/*
+        - /thunderbird/tag/*
+        thunderbird-localized:
+        - /*/thunderbird/search/*
+        - /*/thunderbird/tag/*
+        seamonkey:
+        - /seamonkey/search/*
+        - /seamonkey/tag/*
+        seamonkey-localized:
+        - /*/seamonkey/search/*
+        - /*/seamonkey/tag/*
+        api-v3:
+        - /api/v3/addons/search/
+        - /api/v3/addons/autocomplete/
+        - /api/v3/addons/recommendations/
+        api-v4:
+        - /api/v4/addons/search/
+        - /api/v4/addons/autocomplete/
+        - /api/v4/addons/recommendations/
+        api-v4dev:
+        - /api/v4dev/addons/search/
+        - /api/v4dev/addons/autocomplete/
+        - /api/v4dev/addons/recommendations/
+      desired_count: 2
+  tb:elasticache:ElastiCacheReplicationGroup:
+    redis:
+      description: ATN production Celery results
+      engine: redis
+      engine_version: '7.1'
+      node_type: cache.m7g.large
+      port: 6379
+      num_cache_clusters: 2
+      automatic_failover_enabled: true
+      multi_az_enabled: true
+      at_rest_encryption_enabled: true
+      transit_encryption_enabled: true
+  tb:autoscale:EcsServiceAutoscaler:
+    web:
+      cpu_threshold: 70
+      ram_threshold: 70
+      min_capacity: 4
+      max_capacity: 16
+      cooldown: 300
+    worker:
+      cpu_threshold: 70
+      ram_threshold: 80
+      min_capacity: 2
+      max_capacity: 12
+      cooldown: 300
+    versioncheck:
+      cpu_threshold: 70
+      ram_threshold: 70
+      min_capacity: 2
+      max_capacity: 8
+      cooldown: 300
+  aws:mq:RabbitMQBroker:
+    broker_name: atn-prod-rabbitmq
+    engine_version: '3.13'
+    host_instance_type: mq.m7g.large
+    deployment_mode: CLUSTER_MULTI_AZ
+    publicly_accessible: false
+    auto_minor_version_upgrade: true
+    maintenance_day: SUNDAY
+    maintenance_hour: 06:00
+    ingress_from_services:
+    - web
+    - worker
+  aws:elasticache:Cluster:
+    memcached:
+      engine: memcached
+      engine_version: 1.6.22
+      parameter_group_name: default.memcached1.6
+      node_type: cache.t4g.small
+      num_cache_nodes: 2
+      port: 11211
+      az_mode: cross-az
+  tb:network:SecurityGroupWithRules:
+    load_balancers:
+      web:
+        description: ALB security group for web service
+        rules:
+          ingress:
+          - description: HTTPS for the website and direct reviewer traffic
+            from_port: 443
+            to_port: 443
+            protocol: tcp
+            cidr_blocks:
+            - 0.0.0.0/0
+          - description: HTTP redirect to the website
+            from_port: 80
+            to_port: 80
+            protocol: tcp
+            cidr_blocks:
+            - 0.0.0.0/0
+          egress:
+          - description: Allow all outbound
+            from_port: 0
+            to_port: 0
+            protocol: '-1'
+            cidr_blocks:
+            - 0.0.0.0/0
+      versioncheck:
+        description: ALB security group for versioncheck service
+        rules:
+          ingress:
+          - description: HTTPS from approved production origins
+            from_port: 443
+            to_port: 443
+            protocol: tcp
+            cidr_blocks:
+            - 172.31.62.207/32
+          egress:
+          - description: Allow all outbound
+            from_port: 0
+            to_port: 0
+            protocol: '-1'
+            cidr_blocks:
+            - 0.0.0.0/0
+      worker: null
+    containers:
+      web:
+        description: Container security group for web Fargate tasks
+        rules:
+          ingress:
+          - description: From ALB to container port
+            from_port: 8000
+            to_port: 8000
+            protocol: tcp
+          egress:
+          - description: Allow all outbound
+            from_port: 0
+            to_port: 0
+            protocol: '-1'
+            cidr_blocks:
+            - 0.0.0.0/0
+      versioncheck:
+        description: Container security group for versioncheck Fargate tasks
+        rules:
+          ingress:
+          - description: From ALB to container port
+            from_port: 8000
+            to_port: 8000
+            protocol: tcp
+          egress:
+          - description: Allow all outbound
+            from_port: 0
+            to_port: 0
+            protocol: '-1'
+            cidr_blocks:
+            - 0.0.0.0/0
+      worker:
+        description: Container security group for worker Fargate tasks
+        rules:
+          ingress: []
+          egress:
+          - description: Allow all outbound
+            from_port: 0
+            to_port: 0
+            protocol: '-1'
+            cidr_blocks:
+            - 0.0.0.0/0
+  aws:scheduler:ScheduledTasks:
+    auto-approve:
+      schedule_expression: rate(5 minutes)
+      command:
+      - manage
+      - auto_approve
+      description: Auto-approve add-ons that meet criteria
+    info-request-warning:
+      schedule_expression: cron(15 * * * ? *)
+      command:
+      - manage
+      - send_info_request_last_warning_notifications
+      description: Send info request last warning notifications
+    addon-last-updated:
+      schedule_expression: cron(20 * * * ? *)
+      command:
+      - manage
+      - cron
+      - addon_last_updated
+      description: Update addon last_updated timestamps
+    update-addon-appsupport:
+      schedule_expression: cron(45 * * * ? *)
+      command:
+      - manage
+      - cron
+      - update_addon_appsupport
+      description: Update addon application support info
+    cleanup-extracted-file:
+      schedule_expression: cron(50 * * * ? *)
+      command:
+      - manage
+      - cron
+      - cleanup_extracted_file
+      description: Clean up extracted files
+    unhide-disabled-files:
+      schedule_expression: cron(55 * * * ? *)
+      command:
+      - manage
+      - cron
+      - unhide_disabled_files
+      description: Unhide disabled files
+    hide-disabled-files:
+      schedule_expression: cron(25 5,17 * * ? *)
+      command:
+      - manage
+      - cron
+      - hide_disabled_files
+      description: Hide disabled files
+    cleanup-image-files:
+      schedule_expression: cron(25 6,18 * * ? *)
+      command:
+      - manage
+      - cron
+      - cleanup_image_files
+      description: Clean up orphaned image files
+    update-user-ratings:
+      schedule_expression: cron(0 1 * * ? *)
+      command:
+      - manage
+      - cron
+      - update_user_ratings
+      description: Update user ratings aggregations
+    category-totals:
+      schedule_expression: cron(30 14 * * ? *)
+      command:
+      - manage
+      - cron
+      - category_totals
+      description: Update category totals
+    gc:
+      schedule_expression: cron(0 22 * * ? *)
+      command:
+      - manage
+      - cron
+      - gc
+      description: Garbage collection
+    dump-apps:
+      schedule_expression: cron(30 1 * * ? *)
+      command:
+      - manage
+      - dump_apps
+      description: Dump application data
+    update-product-details:
+      schedule_expression: cron(45 1 * * ? *)
+      command:
+      - manage
+      - update_product_details
+      description: Update product details from remote
+    add-latest-appversion:
+      schedule_expression: cron(0 2 * * ? *)
+      command:
+      - manage
+      - cron
+      - add_latest_appversion
+      description: Add latest application versions
+    update-global-totals:
+      schedule_expression: cron(40 0 * * ? *)
+      command:
+      - manage
+      - cron
+      - update_global_totals
+      description: Update global statistics totals
+    update-addon-daily-users:
+      schedule_expression: cron(20 0 * * ? *)
+      command:
+      - manage
+      - cron
+      - update_addon_average_daily_users
+      description: Update addon average daily users

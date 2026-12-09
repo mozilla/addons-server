@@ -1,9 +1,10 @@
 from django import http
 from django.db.models import Q
 from django.db.transaction import non_atomic_requests
-from django.utils.encoding import force_bytes
-from django.utils.translation import ugettext
+from django.utils.translation import gettext
 from django.views.decorators.vary import vary_on_headers
+
+import six
 
 import olympia.core.logger
 
@@ -132,7 +133,7 @@ class BaseAjaxSearch(object):
 
     def _build_fields(self, item, fields):
         data = {}
-        for key, prop in fields.iteritems():
+        for key, prop in six.iteritems(fields):
             if isinstance(prop, dict):
                 data[key] = self._build_fields(item, prop)
             else:
@@ -143,7 +144,7 @@ class BaseAjaxSearch(object):
                     val = getattr(item, prop, '')
                     if callable(val):
                         val = val()
-                data[key] = unicode(val)
+                data[key] = six.text_type(val)
         return data
 
     def build_list(self):
@@ -214,12 +215,12 @@ def _build_suggestions(request, cat, suggester):
         if cat != 'apps':
             # Applications.
             for a in amo.APP_USAGE:
-                name_ = unicode(a.pretty).lower()
+                name_ = six.text_type(a.pretty).lower()
                 word_matches = [w for w in q_.split() if name_ in w]
                 if q_ in name_ or word_matches:
                     results.append({
                         'id': a.id,
-                        'name': ugettext(u'{0} Add-ons').format(a.pretty),
+                        'name': gettext('{0} Add-ons').format(a.pretty),
                         'url': locale_url(a.short),
                         'cls': 'app ' + a.short
                     })
@@ -236,12 +237,12 @@ def _build_suggestions(request, cat, suggester):
         for c in cats:
             if not c.name:
                 continue
-            name_ = unicode(c.name).lower()
+            name_ = six.text_type(c.name).lower()
             word_matches = [w for w in q_.split() if name_ in w]
             if q_ in name_ or word_matches:
                 results.append({
                     'id': c.id,
-                    'name': unicode(c.name),
+                    'name': six.text_type(c.name),
                     'url': c.get_url_path(),
                     'cls': 'cat'
                 })
@@ -434,7 +435,7 @@ def category_sidebar(request, form_data, aggregations):
 
     rv = []
     cat_params = {'cat': None}
-    all_label = ugettext(u'All Add-ons')
+    all_label = gettext('All Add-ons')
 
     rv = [FacetLink(all_label, {'atype': None, 'cat': None}, not qatype)]
 
@@ -460,12 +461,12 @@ def version_sidebar(request, form_data, aggregations):
     if 'appver' in request.GET or form_data.get('appver'):
         appver = form_data.get('appver')
 
-    app = unicode(request.APP.pretty)
+    app = six.text_type(request.APP.pretty)
     exclude_versions = getattr(request.APP, 'exclude_versions', [])
     # L10n: {0} is an application, such as Firefox. This means "any version of
     # Firefox."
     rv = [FacetLink(
-        ugettext(u'Any {0}').format(app), {'appver': 'any'}, not appver)]
+        gettext('Any {0}').format(app), {'appver': 'any'}, not appver)]
     vs = [dict_from_int(f['key']) for f in aggregations['appversions']]
 
     # Insert the filtered app version even if it's not a facet.
@@ -489,7 +490,7 @@ def version_sidebar(request, form_data, aggregations):
 
 def platform_sidebar(request, form_data):
     qplatform = form_data.get('platform')
-    app_platforms = request.APP.platforms.values()
+    app_platforms = list(request.APP.platforms.values())
     ALL = app_platforms.pop(0)
 
     # The default is to show "All Systems."
@@ -500,7 +501,7 @@ def platform_sidebar(request, form_data):
         app_platforms.append(selected)
 
     # L10n: "All Systems" means show everything regardless of platform.
-    rv = [FacetLink(ugettext(u'All Systems'), {'platform': ALL.shortname},
+    rv = [FacetLink(gettext('All Systems'), {'platform': ALL.shortname},
                     selected == ALL)]
     for platform in app_platforms:
         rv.append(FacetLink(platform.name, {'platform': platform.shortname},
@@ -511,7 +512,7 @@ def platform_sidebar(request, form_data):
 def tag_sidebar(request, form_data, aggregations):
     qtag = form_data.get('tag')
     tags = [facet['key'] for facet in aggregations['tags']]
-    rv = [FacetLink(ugettext(u'All Tags'), {'tag': None}, not qtag)]
+    rv = [FacetLink(gettext('All Tags'), {'tag': None}, not qtag)]
     rv += [FacetLink(tag, {'tag': tag}, tag == qtag) for tag in tags]
 
     if qtag and qtag not in tags:
@@ -520,7 +521,7 @@ def tag_sidebar(request, form_data, aggregations):
 
 
 def fix_search_query(query, extra_params=None):
-    rv = {force_bytes(k): v for k, v in query.items()}
+    rv = query.dict()
     changed = False
     # Change old keys to new names.
     keys = {
@@ -543,10 +544,12 @@ def fix_search_query(query, extra_params=None):
             'sortby': 'sort',
         },
         'platform': {
-            str(p.id): p.shortname
+            six.text_type(p.id): p.shortname
             for p in amo.PLATFORMS.values()
         },
-        'atype': {k: str(v) for k, v in amo.ADDON_SEARCH_SLUGS.items()},
+        'atype': {
+            k: six.text_type(v) for k, v in amo.ADDON_SEARCH_SLUGS.items()
+        },
     }
     if extra_params:
         params.update(extra_params)

@@ -9,8 +9,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: REMORA 0.1\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2018-10-08 05:07+0000\n"
-"PO-Revision-Date: 2018-10-03 05:24+0000\n"
+"POT-Creation-Date: 2019-02-26 05:26+0000\n"
+"PO-Revision-Date: 2019-02-14 19:53+0000\n"
 "Last-Translator: Victor Bychek <a@bychek.ru>\n"
 "Language-Team: Russian <ru@li.org>\n"
 "Language: ru\n"
@@ -27,17 +27,8 @@ msgstr "Ссылки не разрешены."
 msgid "This display name cannot be used."
 msgstr "Это отображаемое имя не может быть использовано."
 
-msgid "Usernames cannot contain only digits."
-msgstr "Имена пользователей не могут содержать только цифры."
-
-msgid "Enter a valid username consisting of letters, numbers, underscores or hyphens."
-msgstr "Введите корректное имя пользователя, состоящее из букв, цифр, подчеркиваний или дефисов."
-
-msgid "This username cannot be used."
-msgstr "Это имя пользователя не может быть использовано."
-
-msgid "This username is already in use."
-msgstr "Это имя пользователя уже используется."
+msgid "The homepage field can only be used to link to external websites."
+msgstr "Поле «домашняя страница» можно использовать только для ссылок на внешние веб-сайты."
 
 msgid "Images must be either PNG or JPG."
 msgstr "Изображения могут быть либо в PNG либо в JPG."
@@ -55,8 +46,8 @@ msgstr "Вы уже вошли."
 msgid "Your login attempt could not be parsed. Please try again."
 msgstr "Ваша попытка входа не может быть обработана. Пожалуйста, попробуйте снова."
 
-msgid "Your account could not be found. Please try again."
-msgstr "Ваш аккаунт не найден. Пожалуйста, попробуйте снова."
+msgid "Your Firefox Account could not be found. Please try again."
+msgstr "Ваш Firefox аккаунт не найден. Пожалуйста, попробуйте снова."
 
 msgid "You could not be logged in. Please try again."
 msgstr "Не удалось войти. Пожалуйста, попробуйте снова."
@@ -78,6 +69,9 @@ msgstr "Замечание проверяющего"
 
 msgid "Only latest versions of addons can have notes added."
 msgstr "Примечания можно добавлять только для последних версий дополнений."
+
+msgid "Ratings"
+msgstr "Рейтинги"
 
 msgid "Status"
 msgstr "Состояние"
@@ -145,10 +139,6 @@ msgstr[2] "Длина любой метки должна быть не мене�
 msgid "The text entered has been flagged as spam."
 msgstr "Введённый текст был отмечен как спам."
 
-#, python-format
-msgid "URL domain must be one of [%s], or a subdomain."
-msgstr "Домен в URL должен быть одним из [%s], или поддоменом."
-
 msgid "Categories cannot be changed while your add-on is featured for this application."
 msgstr "Категории не могут быть изменены, пока ваше дополнение избрано для этого приложения."
 
@@ -163,20 +153,15 @@ msgid "The miscellaneous category cannot be combined with additional categories.
 msgstr "Категория Разное не может быть скомбинирована с дополнительными категориями."
 
 #, python-format
+msgid "URL domain must be one of [%s], or a subdomain."
+msgstr "Домен в URL должен быть одним из [%s], или поддоменом."
+
+#, python-format
 msgid "Before changing your default locale you must have a name, summary, and description in that locale. You are missing %s."
 msgstr "Перед изменением вашей локали по умолчанию, вы должны иметь имя, сводку и описание на этой локали. Вам недостаёт %s."
 
 msgid "A license must be selected."
 msgstr "Должен быть выбрана лицензия."
-
-msgid "Give Your Theme a Name."
-msgstr "Дайте вашей теме имя."
-
-msgid "Describe your Theme."
-msgstr "Опишите вашу тему."
-
-msgid "Enter a new author's email address"
-msgstr "Введите новый адрес эл. почты автора"
 
 # Column name in a table.
 msgid "Listed"
@@ -214,7 +199,6 @@ msgid "This add-on has been marked as experimental by its developers."
 msgstr "Это дополнение было отмечено разработчиками как экспериментальное."
 
 #. {0} is the name of the add-on.
-#. {0} is the name of the add-on
 msgid "End-User License Agreement for {0}"
 msgstr "Лицензионное соглашение с конечным пользователем для {0}"
 
@@ -485,9 +469,6 @@ msgstr "Разрешения"
 msgid "This add-on has been marked as experimental by its developers"
 msgstr "Это дополнение было отмечено разработчиками как экспериментальное"
 
-msgid "This add-on requires the following add-ons to work properly:"
-msgstr "Для корректной работы этого дополнения необходимы следующие дополнения:"
-
 msgid "Average"
 msgstr "Среднее"
 
@@ -585,18 +566,18 @@ msgid "Some add-ons ask for permission to perform certain functions (example: a 
 msgstr "Некоторые дополнения запрашивают разрешение на выполнение некоторых функций (например, дополнение управления вкладками может запросить доступ к системе вкладок вашего браузера)."
 
 msgid ""
-"Since you’re in control of your Thunderbird, the choice to grant or deny these requests is yours. Accepting permissions does not inherently compromise your browser’s performance or security, but in "
+"Since you’re in control of your Firefox, the choice to grant or deny these requests is yours. Accepting permissions does not inherently compromise your browser’s performance or security, but in "
 "some rare cases risk may be involved."
 msgstr ""
-"В связи с тем, что вы контролируете Thunderbird, выбор предоставления или запрета разрешения всецело принадлежит вам. Предоставление разрешений как правило не влияет на быстродействие и безопасность "
+"В связи с тем, что вы контролируете Firefox, выбор предоставления или запрета разрешения всецело принадлежит вам. Предоставление разрешений как правило не влияет на быстродействие и безопасность "
 "браузера, но в отдельных редких случаях есть определенный риск."
 
 #. This is a header of a list of things the add-on can do.
 msgid "This add-on can:"
 msgstr "Это дополнение может:"
 
-msgid "Some add-ons ask for permission to perform certain functions. Since you’re in control of your Thunderbird, the choice to grant or deny these requests is yours."
-msgstr "Некоторые дополнения запрашивают разрешение на выполнение некоторых функций. Так как именно вы контролируете свой Thunderbird, выбор предоставления или отклонения этих запросов остаётся за вами."
+msgid "Some add-ons ask for permission to perform certain functions. Since you’re in control of your Firefox, the choice to grant or deny these requests is yours."
+msgstr "Некоторые дополнения запрашивают разрешение на выполнение некоторых функций. Так как именно вы контролируете свой Firefox, выбор предоставления или отклонения этих запросов остаётся за вами."
 
 msgid "Please note this add-on uses legacy technology, which gives it access to all browser functions and data without requesting your permission."
 msgstr "Обратите внимание, что это дополнение использует устаревшую технологию, которая дает ему доступ ко всем функциям и данным браузера без запроса у вас разрешения."
@@ -725,6 +706,10 @@ msgstr "Инструменты админа"
 msgid "Positive integer"
 msgstr "Положительное целое число"
 
+#, python-format
+msgid "This field can only be used to link to external websites. URLs on %(domain)s are not allowed."
+msgstr "Это поле можно использовать только для ссылок на внешние веб-сайты. URL на %(domain)s не разрешены."
+
 msgid "Incorrect, please try again."
 msgstr "Некорректно, пожалуйста, попробуйте снова."
 
@@ -736,6 +721,12 @@ msgstr "Это должен быть действительный шестнад
 
 msgid "Some features are temporarily disabled while we perform website maintenance. We'll be back to full capacity shortly."
 msgstr "Некоторые функции временно отключены, пока мы проводим техническое обслуживание сайта. Мы вернемся на полную мощность в ближайшее время."
+
+msgid "Must contain at least one printable character."
+msgstr "Должно содержать хотя бы один печатный символ."
+
+msgid "Ensure this field contains at least one letter or number character."
+msgstr "Убедитесь, что это поле содержит хотя бы одну букву или цифру."
 
 msgid "Not allowed"
 msgstr "Не разрешено"
@@ -783,9 +774,9 @@ msgid "Add-ons Home Page"
 msgstr "Домашняя страница дополнений"
 
 #, python-format
-msgid "If you followed a link from somewhere, please %(open_bug_link)sfile an issue%(close_bug_link)s. Tell us where you came from and what you were looking for, and we'll do our best to fix it."
+msgid "If you followed a link from somewhere, please %(open_bug_link)sfile an issue %(close_bug_link)s. Tell us where you came from and what you were looking for, and we'll do our best to fix it."
 msgstr ""
-"Если вы перешли по ссылке с другого места, пожалуйста, %(open_bug_link)sсообщите об ошибке%(close_bug_link)s. Расскажите нам откуда вы перешли и что пытались найти, и мы попробуем исправить это."
+"Если вы перешли по ссылке с другого места, пожалуйста, %(open_bug_link)sсообщите об ошибке %(close_bug_link)s. Расскажите нам откуда вы перешли и что пытались найти, и мы попробуем исправить это."
 
 msgid "Not Found"
 msgstr "Не найдено"
@@ -793,17 +784,17 @@ msgstr "Не найдено"
 #, python-format
 msgid ""
 "<h1>We're sorry, but we can't find what you're looking for.</h1> <p> The page or file you requested wasn't found on our site. It's possible that you clicked a link that's out of date, or typed in "
-"the address incorrectly. </p> <ul> <li>If you typed in the address, please double check the spelling.</li> <li> If you followed a link from somewhere, please <a href=\"https://github.com/mozilla/"
-"addons-server/issues/new/\">file an issue</a>. Tell us where you came from and what you were looking for, and we'll do our best to fix it. </li> </ul> <p>Or you can just jump over to some of the "
-"popular pages on our website.</p> <ul> <li>Are you interested in a <a href=\"%(rec)s\">list of featured add-ons</a>?</li> <li> Do you want to <a href=\"%(search)s\">search for add-ons</a>? You may "
-"go to the <a href=\"%(search)s\">search page</a> or just use the search field above. </li> <li> If you prefer to start over, just go to the <a href=\"%(home)s\">add-ons front page</a>. </li> </ul>"
+"the address incorrectly. </p> <ul> <li>If you typed in the address, please double check the spelling.</li> <li> If you followed a link from somewhere, please %(open_bug_link)sfile an issue"
+"%(close_bug_link)s. Tell us where you came from and what you were looking for, and we'll do our best to fix it. </li> </ul> <p>Or you can just jump over to some of the popular pages on our website."
+"</p> <ul> <li>Are you interested in a <a href=\"%(rec)s\">list of featured add-ons</a>?</li> <li> Do you want to <a href=\"%(search)s\">search for add-ons</a>? You may go to the <a href=\"%(search)s"
+"\">search page</a> or just use the search field above. </li> <li> If you prefer to start over, just go to the <a href=\"%(home)s\">add-ons front page</a>. </li> </ul>"
 msgstr ""
 "<h1>Извините, но мы не можем найти то, что вы ищете.</h1> <p>Страница или файл, который вы запросили, не найдены на нашем сайте. Вполне возможно, что вы щёлкнули по ссылке, которая устарела, или "
-"неправильно набрали адрес.</p><ul><li> Если вы набрали адрес, пожалуйста, проверьте правильность его написания.</li> <li> Если вы откуда-либо проследовали по ссылке, пожалуйста, <a href=\"https://"
-"github.com/mozilla/addons-server/issues/new/\">сообщите о проблеме</a>. Сообщите нам, откуда вы пришли и что вы ищете, и мы сделаем все возможное, чтобы это исправить.</li></ul> <p> Или же вы "
-"можете просто перейти на некоторые из популярных страниц нашего сайта.</p> <ul> <li> Возможно вы заинтересованы в <a href=\"%(rec)s\">списке избранных дополнений</a>?</li> <li> Или вы хотите <a "
-"href=\"%(search)s\">найти дополнение</a>? Вы можете перейти к <a href=\"%(search)s\">странице поиска</a> или просто использовать поле поиска, расположенное выше.</li> <li> Если вы хотите начать "
-"сначала, просто перейдите на <a href=\"%(home)s\">главную страницу дополнений</a>.</li> </ul>"
+"неправильно набрали адрес.</p><ul><li> Если вы набрали адрес, пожалуйста, проверьте правильность его написания.</li> <li> Если вы откуда-либо проследовали по ссылке, пожалуйста, "
+"%(open_bug_link)sсообщите об ошибке%(close_bug_link)s. Сообщите нам, откуда вы пришли и что вы ищете, и мы сделаем все возможное, чтобы это исправить.</li></ul> <p> Или же вы можете просто перейти "
+"на некоторые из популярных страниц нашего сайта.</p> <ul> <li> Возможно вы заинтересованы в <a href=\"%(rec)s\">списке избранных дополнений</a>?</li> <li> Или вы хотите <a href=\"%(search)s\">найти "
+"дополнение</a>? Вы можете перейти к <a href=\"%(search)s\">странице поиска</a> или просто использовать поле поиска, расположенное выше.</li> <li> Если вы хотите начать сначала, просто перейдите на "
+"<a href=\"%(home)s\">главную страницу дополнений</a>.</li> </ul>"
 
 msgid "Oops"
 msgstr "Ой"
@@ -876,9 +867,6 @@ msgstr "Подборки"
 
 msgid "Collections I've Made"
 msgstr "Созданные мной подборки"
-
-msgid "My Favorite Add-ons"
-msgstr "Мои любимые дополнения"
 
 msgid "More&hellip;"
 msgstr "Ещё&hellip;"
@@ -1012,9 +1000,6 @@ msgstr "Опишите вашу подборку (ссылки не допуск
 msgid "Privacy:"
 msgstr "Приватность:"
 
-msgid "Icon"
-msgstr "Значок"
-
 msgid "Please don't fill out this field, it's used to catch bots"
 msgstr "Пожалуйста, не заполняйте это поле, оно используется, чтобы ловить ботов"
 
@@ -1023,12 +1008,6 @@ msgstr "Это имя не может быть использовано."
 
 msgid "This url is already in use by another collection"
 msgstr "Эта ссылка уже используется другой подборкой"
-
-msgid "Icons must be either PNG or JPG."
-msgstr "Значки могут быть либо в PNG либо в JPG."
-
-msgid "Icons cannot be animated."
-msgstr "Иконки не могут быть анимированы."
 
 msgid "This custom URL is already in use by another one of your collections."
 msgstr "Этот пользовательский URL уже используется в одной из ваших подборок."
@@ -1067,9 +1046,6 @@ msgstr "Подборка обновлена!"
 #, python-format
 msgid "<a href=\"%(url)s\">View your collection</a> to see the changes."
 msgstr "<a href=\"%(url)s\">Просмотреть вашу подборку</a>, чтобы посмотреть изменения."
-
-msgid "Icon Deleted"
-msgstr "Значок удалён"
 
 msgid "Create a New Collection"
 msgstr "Создать новую коллекцию"
@@ -1152,9 +1128,6 @@ msgstr "Подборки представляют собой группы свя
 msgid "Explore Collections"
 msgstr "Просмотреть подборки"
 
-msgid "Common Tags"
-msgstr "Типичные метки"
-
 msgid ""
 "Add-ons that you mark as favorites using the <b>Add to Favorites</b> feature appear below. This collection is currently <b>public</b>, which means everyone can see it. If you would like to hide it "
 "from public view, click the button below to make it private."
@@ -1214,7 +1187,7 @@ msgstr "Удалить из избранного"
 msgid "Add to favorites"
 msgstr "Добавить в избранное"
 
-#. {0} is a username.
+#. {0} is a the user's name.
 msgid "Collections by {0}"
 msgstr "Подборки от {0}"
 
@@ -1231,20 +1204,14 @@ msgstr ""
 msgid "by %(author_link)s"
 msgstr "от %(author_link)s"
 
+msgid "My Favorite Add-ons"
+msgstr "Мои любимые дополнения"
+
 msgid "Create a Collection"
 msgstr "Создать подборку"
 
 msgid "Collections make it easy to keep track of favorite add-ons and share your perfectly customized browser with others."
 msgstr "Подборки позволяют легко отслеживать любимые дополнения и поделиться с другими вашим прекрасно настроенным браузером."
-
-msgid "Collection Icon"
-msgstr "Значок подборки"
-
-msgid "Reset"
-msgstr "Сбросить"
-
-msgid "PNG and JPG supported.  Image will be resized to 32x32."
-msgstr "Поддерживаются PNG и JPG.  Изображения должны быть размером 32x32."
 
 msgid "There are errors in this form.  Please correct them below."
 msgstr "В этой форме есть ошибки.  Пожалуйста, исправьте их."
@@ -1356,12 +1323,6 @@ msgstr "Установить словарь"
 
 msgid "Install Language Pack"
 msgstr "Установить локализацию"
-
-msgid "Download Dictionary"
-msgstr "Загрузить словарь"
-
-msgid "Download Language Pack"
-msgstr "Загрузить локализацию"
 
 #, python-format
 msgid ""
@@ -1533,80 +1494,6 @@ msgstr "Просмотреть все набирающие популярнос�
 
 msgid "No themes found"
 msgstr "Темы не найдены."
-
-msgid "All"
-msgstr "Все"
-
-msgid "Add-on Compatibility Reports"
-msgstr "Отчёты совместимости дополнения"
-
-#, python-format
-msgid ""
-"<p> Reports submitted to us through the <a href=\"%(url_)s\">Add-on Compatibility Reporter</a> are collected here for developers to view. These reports help us determine which add-ons will need "
-"help supporting an upcoming Firefox version. </p>"
-msgstr ""
-"<p> Отчёты, отправляемые нам через <a href=\"%(url_)s\">Add-on Compatibility Reporter</a>, собираются здесь для просмотра их разработчиками. Эти отчёты помогают нам определить, каким дополнениям "
-"потребуется помощь в поддержке будущей версии Firefox. </p>"
-
-msgid "Reports for your Add-ons"
-msgstr "Отчёты для ваших дополнений"
-
-msgid "Enter the GUID of an add-on below to view any reports we've received."
-msgstr "Введите ниже GUID дополнения, чтобы просмотреть все отчёты, которые мы получили."
-
-msgid "{addon} Compatibility Reports"
-msgstr "Отчёты совместимости для {addon}"
-
-msgid "{0} success report"
-msgid_plural "{0} success reports"
-msgstr[0] "{0} сообщение о успехе"
-msgstr[1] "{0} сообщения о успехе"
-msgstr[2] "{0} сообщений о успехе"
-
-msgid "{0} problem report"
-msgid_plural "{0} problem reports"
-msgstr[0] "{0} сообщение о проблеме"
-msgstr[1] "{0} сообщения о проблеме"
-msgstr[2] "{0} сообщений о проблеме"
-
-msgid "View all"
-msgstr "Просмотреть все"
-
-msgid "Filter by Application"
-msgstr "Фильтр по приложению"
-
-msgid "Report Type"
-msgstr "Тип отчёта"
-
-msgid "Version"
-msgstr "Версия"
-
-msgid "Application Version"
-msgstr "Версия приложения"
-
-msgid "Application Build"
-msgstr "Сборка приложения"
-
-msgid "Platform"
-msgstr "Платформа"
-
-msgid "e10s Enabled"
-msgstr "e10s Включено"
-
-msgid "e10s Compatible"
-msgstr "e10s Совместимо"
-
-msgid "Submitted"
-msgstr "Отправлено"
-
-msgid "Success"
-msgstr "Успех"
-
-msgid "Problem"
-msgstr "Проблема"
-
-msgid "No reports found."
-msgstr "Отчёты не найдены."
 
 msgid "{addon} was created."
 msgstr "Был создан {addon}."
@@ -2009,63 +1896,152 @@ msgstr "Плагины"
 msgid "Themes (Static)"
 msgstr "Темы (статические)"
 
-#. Review points sources other than add-ons and themes.
-msgid "Other"
-msgstr "Другое"
-
-msgid "Exception"
-msgstr "Исключение"
-
-msgid "Release"
-msgstr "Выпуск"
-
-msgid "Change"
-msgstr "Изменить"
-
-msgid "Compatible"
-msgstr "Совместимое"
-
-msgid "Incompatible"
-msgstr "Несовместимое"
-
 msgid "Alerts & Updates"
 msgstr "Оповещения и обновления"
+
+msgid "Download Firefox extensions that help you stay up-to-date, track tasks, improve efficiency. Find extensions that reload tabs, manage productivity, and more."
+msgstr ""
+"Установите расширения Firefox, которые помогут вам быть в курсе всего нового, отслеживать задачи, повышать производительность. Найдите расширения, которые перезагружают вкладки, управляют "
+"продуктивностью и многое другое."
 
 msgid "Appearance"
 msgstr "Внешний вид"
 
+msgid "Download extensions that modify the appearance of websites and the browser Firefox. This category includes extensions for dark themes, tab management, and more."
+msgstr "Загрузите расширения, которые изменят внешний вид веб-сайтов и браузера Firefox. В эту категорию входят расширения для включения тёмных тем, управления вкладками и многого другого."
+
 msgid "Bookmarks"
 msgstr "Закладки"
+
+msgid "Download extensions that enhance bookmarks by password-protecting them, searching for duplicates, finding broken bookmarks, and more."
+msgstr "Загрузите расширения, которые улучшат ваши закладки путем защиты их паролем, поиском дубликатов и «битых» ссылок и многим другим."
 
 msgid "Download Management"
 msgstr "Управление загрузкой файлов"
 
+msgid "Download Firefox extensions that can help download web, music and video content. You can also find extensions to manage downloads, share files, and more."
+msgstr "Загрузите расширения Firefox, которые могут помочь загружать статьи, музыку и видео. Вы также можете найти расширения для управления загрузками, обмена файлами и многого другого."
+
 msgid "Feeds, News & Blogging"
 msgstr "Ленты новостей и блоги"
+
+msgid "Download Firefox extensions that remove clutter so you can stay up-to-date on social media, catch up on blogs, RSS feeds, reduce eye strain, and more."
+msgstr "Загрузите расширения Firefox, которые устранят беспорядок, чтобы вы могли быть в курсе событий в социальных сетях, следить за блогами, RSS-каналами, снижать нагрузку на глаза и многое другое."
 
 msgid "Games & Entertainment"
 msgstr "Игры и развлечения"
 
+msgid "Download Firefox extensions to boost your entertainment experience. This category includes extensions that can enhance gaming, control video playback, and more."
+msgstr ""
+"Загрузите расширения Firefox, чтобы повысить качество ваших развлечений. В эту категорию входят расширения, которые могут улучшить игровые возможности, управлять воспроизведением видео и многое "
+"другое."
+
 msgid "Language Support"
 msgstr "Языковые инструменты"
+
+msgid "Download Firefox extensions that offer language support like grammar check, look-up words, translate text, provide text-to-speech, and more."
+msgstr "Загрузите расширения Firefox, которые предлагают языковую поддержку, такую как проверка орфографии, поиск слов, перевод и озвучивание текста и многое другое."
 
 msgid "Photos, Music & Videos"
 msgstr "Фотографии, музыка и видео"
 
+msgid "Download Firefox extensions that enhance photo, music and video experiences. Extensions in this category modify audio and video, reverse image search, and more."
+msgstr "Загрузите расширения Firefox, которые улучшат вашу работу с фотографиями, музыкой и видео. Расширения в этой категории изменяют аудио и видео, выполняют поиск по изображениям и многое другое."
+
 msgid "Privacy & Security"
 msgstr "Приватность и защита"
+
+msgid "Download Firefox extensions to browse privately and securely. This category includes extensions to block annoying ads, prevent tracking, manage redirects, and more."
+msgstr ""
+"Загрузите расширения Firefox для приватного и безопасного просмотра страниц. В эту категорию входят расширения для блокировки назойливой рекламы, предотвращения отслеживания, управления "
+"перенаправлениями и многого другого."
+
+msgid "Download Firefox extensions for search and look-up. This category includes extensions that highlight and search text, lookup IP addresses/domains, and more."
+msgstr "Загрузите расширения Firefox для быстрого поиска. Эта категория включает в себя расширения, которые выделяют и ищут текст, IP-адреса/домены и многое другое."
 
 msgid "Shopping"
 msgstr "Шоппинг"
 
+msgid "Download Firefox extensions that can enhance your online shopping experience with coupon finders, deal finders, review analyzers, more."
+msgstr "Загрузите расширения Firefox, которые улучшат онлайн-шоппинг с помощью поиска купонов и сделок, анализа отзывов и многого другого."
+
 msgid "Social & Communication"
 msgstr "Общение и коммуникация"
+
+msgid "Download Firefox extensions to enhance social media and instant messaging. This category includes improved tab notifications, video downloaders, and more."
+msgstr "Загрузите расширения Firefox для улучшения социальных сетей и обмена мгновенными сообщениями. В эту категорию входят улучшенные уведомления на вкладках, загрузчики видео и многое другое."
 
 msgid "Tabs"
 msgstr "Вкладки"
 
+msgid "Download Firefox extension to customize tabs and the new tab page. Discover extensions that can control tabs, change the way you interact with them, and more."
+msgstr ""
+"Загрузите расширения Firefox для настройки вкладок и страницы новой вкладки. Откройте для себя расширения, которые могут управлять вкладками, изменять то, как вы с ними взаимодействуете и многое "
+"другое."
+
 msgid "Web Development"
 msgstr "Веб-разработка"
+
+msgid "Download Firefox extensions that feature web development tools. This category includes extensions for GitHub, user agent switching, cookie management, and more."
+msgstr "Загрузите расширения Firefox для веб-разработки. В эту категорию входят расширения для GitHub, изменения user agent, управления куками и многого другого."
+
+#. Review points sources other than add-ons and themes.
+msgid "Other"
+msgstr "Другое"
+
+msgid "Download Firefox extensions that can be unpredictable and creative, yet useful for those odd tasks."
+msgstr "Загрузите расширения Firefox, которые могут быть непредсказуемыми и креативными, но полезными для необычных задач."
+
+msgid "Device Features & Location"
+msgstr "Возможности устройства и местоположение"
+
+msgid "Download extensions to enhance Firefox for Android. Perform quick searches, free up system resources, take notes, and more."
+msgstr "Загрузите расширения для улучшения Firefox для Android. Выполняйте быстрый поиск, освобождайте системные ресурсы, делайте заметки и многое другое."
+
+msgid "Experimental"
+msgstr "Экспериментальные"
+
+msgid "Download Firefox extensions that are regularly updated and ready for public testing. Your feedback informs developers on changes to make in upcoming versions."
+msgstr "Загрузите расширения Firefox, которые регулярно обновляются и готовы к публичному тестированию. Ваши отзывы сообщат разработчикам, какие изменения необходимо внести в следующие версии."
+
+msgid "Performance"
+msgstr "Производительность"
+
+msgid "Download extensions that give Firefox a performance boost. Find extensions that help you be more productive and efficient by blocking annoying ads and more."
+msgstr "Загрузите расширения, которые повысят производительность Firefox. Найдите расширения, которые помогут вам быть более продуктивным и эффективным, блокируя надоедливую рекламу и многое другое."
+
+msgid "Photos & Media"
+msgstr "Фото и медиа"
+
+msgid "Download Firefox extensions to enhance photos and media. This category includes extensions to reverse search images, capture full page screenshots, and more."
+msgstr ""
+"Загрузите расширения Firefox для улучшения работы с фотографиями и мультимедиа. Эта категория включает в себя расширения для поиска по картинке, создания скриншотов всей страницы и многого другого."
+
+msgid "Security & Privacy"
+msgstr "Безопасность и приватность"
+
+msgid "Download Firefox extensions to surf safely and privately. Discover extensions that can stop sneaky ad trackers in their tracks, easily clear browsing history, and more."
+msgstr ""
+"Загрузите расширения Firefox для приватного и безопасного веб-сёрфинга. Откройте для себя расширения, которые смогут остановить хитрые трекеры рекламы, легко очищать историю просмотров и многое "
+"другое."
+
+msgid "Social Networking"
+msgstr "Социальные сети"
+
+msgid "Download Firefox extensions to enhance your experience on popular social networking websites such as YouTube, GitHub, Reddit, and more."
+msgstr "Загрузите расширения для Firefox, чтобы расширить свои возможности на популярных сайтах социальных сетей, таких как YouTube, GitHub, Reddit и многих других."
+
+msgid "Sports & Games"
+msgstr "Спорт и игры"
+
+msgid "Download Firefox extensions to give your entertainment experience a boost with live stream enhancers, sports updates, and more."
+msgstr "Загрузите расширения Firefox, чтобы улучшить вашу развлекательную атмосферу с помощью живых трансляций, спортивных обновлений и многого другого."
+
+msgid "User Interface"
+msgstr "Интерфейс пользователя"
+
+msgid "Download user interface Firefox extensions to alter web pages for easier reading, searching, browsing, and more."
+msgstr "Загрузите расширения пользовательского интерфейса Firefox для изменения веб-страниц, упрощения чтения, поиска, просмотра и многого другого."
 
 msgid "Animals"
 msgstr "Животные"
@@ -2097,35 +2073,80 @@ msgstr "Спортивные"
 msgid "Abstract"
 msgstr "Абстрактные"
 
+msgid "Download Firefox artistic and conceptual themes. This category includes colorful palettes and shapes, fantasy landscapes, playful cats, psychedelic flowers."
+msgstr "Загрузите художественные и концептуальные темы для Firefox. В эту категорию входят красочные палитры и формы, фантастические пейзажи, игривые кошки, психоделические цветы."
+
 msgid "Causes"
 msgstr "Активистские"
+
+msgid "Download Firefox themes for niche interests and topics. This category includes sports themes, holidays, philanthropic causes, nationalities, and much more."
+msgstr "Загрузите темы Firefox для нишевых интересов и увлечений. Эта категория включает в себя спортивные, праздничные, благотворительные, национальные и другие темы."
 
 msgid "Fashion"
 msgstr "Мода"
 
+msgid "Download Firefox themes that celebrate style of all forms—patterns, florals, textures, models, and more."
+msgstr "Загрузите темы Firefox, которые предоставляют любые стили: узоры, цветы, текстуры, модели и многое другое."
+
 msgid "Film and TV"
 msgstr "Кино и телевидение"
+
+msgid "Download Firefox themes with movies and television. This category includes anime like Uchiha Madara, movies like The Matrix, shows (Game of Thrones), and more."
+msgstr "Загрузите темы Firefox, связанные с фильмами и телевидением. В эту категорию входят такие аниме, как «Учиха Мадара», такие фильмы, как «Матрица», шоу (Игра престолов) и многое другое."
+
+msgid "Download Firefox themes with the Firefox browser theme. This category includes colorful, diverse depictions of the Firefox logo, including more general fox themes."
+msgstr "Загрузите темы с символикой Firefox. Эта категория включает в себя красочные, разнообразные изображения логотипа Firefox, темы с лисицами."
 
 msgid "Foxkeh"
 msgstr "Foxkeh"
 
+msgid "Download Firefox themes with the Japanese Firefox. This category includes themes that depict the cute Foxkeh mascot in various poses on diverse landscapes."
+msgstr "Загрузите японские темы для Firefox. Эта категория включает в себя темы, которые изображают милый талисман Foxkeh в различных позах на разных пейзажах."
+
 msgid "Holiday"
 msgstr "Праздники"
+
+msgid "Download Firefox themes with holidays. This category includes Christmas, Halloween, Thanksgiving, St. Patrick’s Day, Easter, Fourth of July, and more."
+msgstr "Загрузите праздничные темы для Firefox. Эта категория включает Рождество, Хэллоуин, День Благодарения, День Святого Патрика, Пасху, Четвёртое июля и многое другое."
 
 msgid "Music"
 msgstr "Музыка"
 
+msgid "Download Firefox themes for musical interests and artists. This category includes popular bands like Nirvana and BTS, instruments, music videos, and much more."
+msgstr "Загрузите музыкальные темы для Firefox. В эту категорию входят популярные группы, такие как Nirvana и BTS, инструменты, музыкальные клипы и многое другое."
+
+msgid "Download Firefox themes with animals and natural landscapes. This category includes flowers, sunsets, foxes, seasons, planets, kittens, birds, and more."
+msgstr "Загрузите темы Firefox с животными и природными ландшафтами. В эту категорию входят цветы, закаты, лисы, времена года, планеты, котята, птицы и многое другое."
+
+msgid "Download Firefox themes that are interesting, creative, and unique."
+msgstr "Загрузите интересные, креативные и уникальные темы для Firefox."
+
 msgid "Scenery"
 msgstr "Пейзажи"
+
+msgid "Download Firefox themes that feature the environment and the natural world. This category includes sunsets, beaches, illustrations, city skylines, and more."
+msgstr "Загрузите темы Firefox, отображающие окружающую среду и мир природы. В эту категорию входят закаты, пляжи, иллюстрации, городские горизонты и многое другое."
 
 msgid "Seasonal"
 msgstr "Времена года"
 
+msgid "Download Firefox themes for all four seasons—fall, winter, spring, and summer. Autumn leaves, snowy mountain peaks, sunny summer days, and spring flowers."
+msgstr "Загрузите темы Firefox для всех времён года - осени, зимы, весны и лета. Осенние листья, снежные горные вершины, солнечные летние дни и весенние цветы."
+
 msgid "Solid"
 msgstr "Заливка"
 
+msgid "Download Firefox themes with solid and gradient colors to personalize your browser. This category includes bold reds, pastels, soft greys, and much more."
+msgstr "Загрузите темы Firefox со сплошными и градиентными цветами, чтобы персонализировать свой браузер. В эту категорию входят смелые красные, пастельные, мягкие оттенки серого и многие другие."
+
+msgid "Download Firefox themes that feature a variety of sports. This category includes country flags, sports teams, soccer, hockey, and more."
+msgstr "Загрузите спортивные темы для Firefox. В эту категорию входят флаги стран, спортивные команды, футбол, хоккей и многое другое."
+
 msgid "Websites"
 msgstr "Веб-сайты"
+
+msgid "Download Firefox themes that capture the essence of the web—captivating, unusual, and distinctive."
+msgstr "Загрузите темы Firefox, которые отражают суть Интернета — увлекательные, необычные и отличительные."
 
 msgid "General"
 msgstr "Общее"
@@ -2159,81 +2180,6 @@ msgstr "Путешествия"
 
 msgid "Video"
 msgstr "Видео"
-
-msgid "Device Features & Location"
-msgstr "Возможности устройства и местоположение"
-
-msgid "Experimental"
-msgstr "Экспериментальные"
-
-msgid "Feeds, News, & Blogging"
-msgstr "Новости и блоги"
-
-msgid "Performance"
-msgstr "Производительность"
-
-msgid "Photos & Media"
-msgstr "Фото и медиа"
-
-msgid "Security & Privacy"
-msgstr "Безопасность и приватность"
-
-msgid "Social Networking"
-msgstr "Социальные сети"
-
-msgid "Sports & Games"
-msgstr "Спорт и игры"
-
-msgid "User Interface"
-msgstr "Интерфейс пользователя"
-
-msgid "Appearance and Customization"
-msgstr "Внешний вид и настройка"
-
-msgid "Calendar and Date/Time"
-msgstr "Календари и дата/Время"
-
-msgid "Chat and IM"
-msgstr "Чаты и IM"
-
-msgid "Message Composition"
-msgstr "Составление сообщений"
-
-msgid "Contacts"
-msgstr "Контакты"
-
-msgid "Folders and Filters"
-msgstr "Папки и фильтры"
-
-msgid "Import/Export"
-msgstr "Импорт/Экспорт"
-
-msgid "Message and News Reading"
-msgstr "Чтение почты и новостей"
-
-msgid "Privacy and Security"
-msgstr "Приватность и Защита"
-
-msgid "Downloading and File Management"
-msgstr "Загрузка и управление файлами"
-
-msgid "Interface Customizations"
-msgstr "Настройка интерфейса"
-
-msgid "Language Support and Translation"
-msgstr "Языковая поддержка и перевод"
-
-msgid "Photos and Media"
-msgstr "Фотографии и мультимедиа"
-
-msgid "RSS, News and Blogging"
-msgstr "RSS, новости и блоги"
-
-msgid "Site-specific"
-msgstr "Для определённых сайтов"
-
-msgid "Web and Developer Tools"
-msgstr "Инструменты разработчика"
 
 msgid "All Rights Reserved"
 msgstr "Все права защищены"
@@ -2452,6 +2398,19 @@ msgstr "Недавние изменения для %s"
 msgid "Recent Changes for My Add-ons"
 msgstr "Недавние изменения для моих дополнений"
 
+msgid "Legacy extensions are no longer supported in Firefox."
+msgstr "Устаревшие расширения более не поддерживаются в Firefox."
+
+msgid "Add-ons for Thunderbird and SeaMonkey are now listed and maintained on addons.thunderbird.net. You can use the same account to update your add-ons on the new site."
+msgstr "Дополнения для Thunderbird и SeaMonkey теперь размещены на сайте addons.thunderbird.net. Для обновления своих дополнений на новом сайте вы можете использовать эту же учетную запись."
+
+msgid "We allow and encourage an upgrade but you cannot reverse this process. Once your users have the WebExtension installed, they will not be able to install a legacy add-on."
+msgstr ""
+"Мы позволяем и поощряем обновления, но вы не сможете обратить этот процесс вспять. После того, как ваши пользователи установят WebExtension, они больше не смогут установить устаревшее дополнение."
+
+msgid "[{field}] The text in the \"{field}\" field has been flagged as spam."
+msgstr "[{field}] Текст, введённый в «{field}», был отмечен как спам."
+
 msgid "Must have at least one owner."
 msgstr "Должно иметь по меньшей мере одного владельца."
 
@@ -2491,6 +2450,9 @@ msgstr "Пожалуйста, укажите политику приватнос
 msgid "Unsupported file type, please upload an archive file {extensions}."
 msgstr "Неподдерживаемый тип файла, пожалуйста, загрузите архивный файл {extensions}."
 
+msgid "Invalid or broken archive."
+msgstr "Некорректный или повреждённый архив."
+
 msgid "View current"
 msgstr "Просмотреть текущее"
 
@@ -2524,14 +2486,8 @@ msgstr "Вы не выгрузили файл с исходным кодом."
 msgid "Source file uploaded but you indicated no source was needed."
 msgstr "Загружен файл с исходным кодом, но вы сообщили, что этого не требуется."
 
-msgid "Application"
-msgstr "Приложение"
-
-msgid "Select an application first"
-msgstr "Сначала выберите приложение"
-
-msgid "There cannot be more than 3 required add-ons."
-msgstr "Число требуемых дополнений не может превышать 3-х."
+msgid "Ensure name and summary combined are at most {limit_value} characters (they have {show_value})."
+msgstr "Имя вместе с описанием не могут содержать более {limit_value} символов (сейчас {show_value})."
 
 msgid ""
 "On this site. <span class=\"helptext\">Your submission will be listed on this site and the Firefox Add-ons Manager for millions of users, after it passes code review. Automatic updates are handled "
@@ -2549,45 +2505,11 @@ msgstr ""
 msgid "Categories cannot be changed while your add-on is featured."
 msgstr "Категории не могут быть изменены, пока ваше дополнение избрано."
 
-msgid "Add-ons for Thunderbird and SeaMonkey are now listed and maintained on addons.thunderbird.net. You can use the same account to update your add-ons on the new site."
-msgstr "Дополнения для Thunderbird и SeaMonkey теперь размещены на сайте addons.thunderbird.net. Для обновления своих дополнений на новом сайте вы можете использовать эту же учетную запись."
-
-msgid "Legacy extensions are no longer supported in Firefox."
-msgstr "Устаревшие расширения более не поддерживаются в Firefox."
-
-msgid "Starting with Firefox 53, new add-ons on this site can only be WebExtensions."
-msgstr "Начиная с Firefox 53, новыми дополнениями на этом сайте могут быть только WebExtensions."
-
-msgid "Legacy add-ons are not compatible with Firefox 57 or higher. Use a maxVersion of 56.* or lower."
-msgstr "Устаревшие дополнения не совместимы с Firefox 57 или выше. Используйте maxVersion 56.* или ниже."
-
-msgid "Legacy language packs for Firefox are no longer supported. A WebExtensions install manifest is required. See {mdn_link} for more details."
-msgstr "Устаревшие языковые пакеты для Firefox более не поддерживаются. Требуется манифест установки WebExtensions. Для получения более подробной информации посетите {mdn_link}."
-
-msgid "We allow and encourage an upgrade but you cannot reverse this process. Once your users have the WebExtension installed, they will not be able to install a legacy add-on."
-msgstr ""
-"Мы позволяем и поощряем обновления, но вы не сможете обратить этот процесс вспять. После того, как ваши пользователи установят WebExtension, они больше не смогут установить устаревшее дополнение."
-
-msgid "You cannot update a WebExtensions add-on with a legacy add-on. Your users would not be able to use your new version because Firefox does not support this type of update."
-msgstr "Вы не можете обновить WebExtensions дополнение на устаревшее. Ваши пользователи не смогут использовать вашу новую версию потому, что Firefox не поддерживает этот тип обновлений."
-
 msgid "Your developer API key was found in the submitted file. To protect your account, the key will be revoked."
 msgstr "В загруженном файле найден ваш API-ключ разработчика. Чтобы защитить ваш аккаунт, ключ будет отозван."
 
 msgid "The developer API key of a coauthor was found in the submitted file. To protect your add-on, the key will be revoked."
 msgstr "В загруженном файле найден API-ключ соавтора разработчика. Чтобы защитить ваше дополнение, ключ будет отозван."
-
-#, python-format
-msgid "%s responded with %s (%s)."
-msgstr "%s ответил с %s (%s)."
-
-#, python-format
-msgid "Connection to \"%s\" timed out."
-msgstr "Время ожидание соединения с \"%s\" истекло."
-
-#, python-format
-msgid "Could not contact host at \"%s\"."
-msgstr "Не удалось связаться с хостом на \"%s\"."
 
 msgid "Mozilla Security Notice: Your AMO API credentials have been revoked"
 msgstr "Оповещение безопасности Mozilla: Ваши полномочия API AMO были отозваны"
@@ -2614,12 +2536,6 @@ msgstr "Подборки пользователя"
 msgid "User Reviews"
 msgstr "Отзывы пользователей"
 
-msgid "Changes successfully saved."
-msgstr "Изменения успешно сохранены."
-
-msgid "Please check the form for errors."
-msgstr "Пожалуйста, проверьте форму на наличие ошибок."
-
 msgid "Add-on cannot be deleted. Disable this add-on instead."
 msgstr "Дополнение не может быть удалено. Вместо этого отключите это дополнение."
 
@@ -2644,11 +2560,17 @@ msgstr "Автор изменил роль в вашем дополнении"
 msgid "An author has been removed from your add-on"
 msgstr "Из вашего дополнения был удалён автор"
 
+msgid "Changes successfully saved."
+msgstr "Изменения успешно сохранены."
+
 msgid "Validate Add-on"
 msgstr "Валидировать дополнение"
 
-msgid "Check Add-on Compatibility"
-msgstr "Проверка совместимости дополнений"
+msgid "Icons must be either PNG or JPG."
+msgstr "Значки могут быть либо в PNG либо в JPG."
+
+msgid "Icons cannot be animated."
+msgstr "Иконки не могут быть анимированы."
 
 #, python-format
 msgid "Images cannot be larger than %dKB."
@@ -2657,6 +2579,18 @@ msgstr "Изображения не могут быть больше %dKB."
 #. L10n: {0} is an image width (in pixels), {1} is a height.
 msgid "Image must be exactly {0} pixels wide and {1} pixels tall."
 msgstr "Изображение должно быть в точности {0} пикселей в ширину и {1} пикселей в высоту."
+
+msgid "Image must be at least {0} pixels wide and {1} pixels tall."
+msgstr "Изображение должно быть как минимум {0} пикселей в ширину и {1} пикселей в высоту."
+
+msgid "Image dimensions must be in the ratio 4:3."
+msgstr "Соотношение сторон изображения должно быть 4:3."
+
+msgid "Icon must be at least {0} pixels wide and tall."
+msgstr "Значок должен быть как минимум {0} пикселей в ширину и в высоту."
+
+msgid "Icon must be square (same width and height)."
+msgstr "Значок должен быть квадратным (одинаковой ширины и высоты)."
 
 msgid "There was an error uploading your preview."
 msgstr "Ошибка при загрузке вашего предпросмотра."
@@ -2675,6 +2609,45 @@ msgstr "Версия %s включена снова."
 
 msgid "This upload has failed validation, and may lack complete validation results. Please take due care when reviewing it."
 msgstr "Это загрузка не прошла валидацию и в ней могут отсутствовать результаты полной валидации. Пожалуйста, будьте внимательны при его проверке."
+
+msgid "Header area background"
+msgstr "Фон области заголовка"
+
+msgid "The color of the header area background, displayed in the part of the header not covered or visible through the header image. Manifest field:  accentcolor."
+msgstr "Цвет фона зоны заголовка, отображаемый в тех областях заголовка, где отсутствует фоновое изображение. Поле манифеста:  accentcolor."
+
+msgid "Header area text and icons"
+msgstr "Текст и значки в зоне заголовка"
+
+msgid "The color of the text and icons in the header area, except the active tab. Manifest field:  textcolor."
+msgstr "Цвет текста и значков в зоне заголовка, кроме активной вкладки. Поле манифеста:  textcolor."
+
+msgid "Toolbar area background"
+msgstr "Фон панели инструментов"
+
+msgid "The background color for the navigation bar, the bookmarks bar, and the selected tab.  Manifest field:  toolbar."
+msgstr "Цвет фона для панели навигации, панели закладок и выделенной вкладки.  Поле манифеста:  toolbar."
+
+msgid "Toolbar area text and icons"
+msgstr "Текст и значки в зоне панели инструментов"
+
+msgid "The color of the text and icons in the toolbar and the active tab. Manifest field:  toolbar_text."
+msgstr "Цвет текста и значков в зоне панели инструментов и активной вкладки. Поле манифеста:  toolbar_text."
+
+msgid "Toolbar field area background"
+msgstr "Фон зоны поля панели инструментов"
+
+msgid "The background color for fields in the toolbar, such as the URL bar. Manifest field:  toolbar_field."
+msgstr "Цвет фона полей в панели инструментов, таких как адресная строка. Поле манифеста:  toolbar_field."
+
+msgid "Toolbar field area text"
+msgstr "Текст зоны поля панели инструментов"
+
+msgid "The color of text in fields in the toolbar, such as the URL bar. Manifest field:  toolbar_field_text."
+msgstr "Цвет текста в полях в панели инструментов, таких как адресная строка. Поле манифеста:  toolbar_field_text."
+
+msgid "Please check the form for errors."
+msgstr "Пожалуйста, проверьте форму на наличие ошибок."
 
 msgid "Review requested."
 msgstr "Запрошена проверка."
@@ -2742,14 +2715,11 @@ msgstr "Разработка расширения"
 msgid "Lightweight Themes"
 msgstr "Лёгкие темы"
 
-msgid "Add-on Policies"
-msgstr "Политики дополнения"
+msgid "Developer Policies"
+msgstr "Политика разработчиков"
 
 msgid "Add-on Validator"
 msgstr "Валидатор дополнений"
-
-msgid "Add-on Compatibility Checker"
-msgstr "Центр совместимости дополнений"
 
 msgid "Development Add-ons"
 msgstr "Разработка дополнений"
@@ -2775,13 +2745,6 @@ msgstr "Поиск"
 msgid "Use the field below to upload your add-on package."
 msgstr "Используйте расположенное ниже поле, чтобы загрузить свой пакет дополнения."
 
-#, python-format
-msgid "Note that this tool only works with legacy add-ons. WebExtension APIs are thoroughly <a href=\"%(webext_doc_url)s\">documented here</a>."
-msgstr "Обратите внимание, что этот инструмент работает только с устаревшими дополнениями. API-интерфейсы WebExtension хорошо <a href=\"%(webext_doc_url)s\">описаны здесь</a>."
-
-msgid "After upload, a series of automated validation tests will run to check compatibility with the following application version:"
-msgstr "После загрузки будет запущена серия автоматических валидирующих тестов, которые проверят совместимость со следующей версией приложения:"
-
 msgid "After upload, a series of automated validation tests will be run on your file."
 msgstr "После загрузки над вашим файлом будет проведена серия автоматических валидирующих тестов."
 
@@ -2797,9 +2760,6 @@ msgstr "Результаты валидации"
 
 msgid "Validated at:"
 msgstr "Валидировано в:"
-
-msgid "Tested for compatibility against:"
-msgstr "Протестировано на совместимость на:"
 
 msgid "Recent Activity for My Add-ons"
 msgstr "Последние действия для моих дополнений"
@@ -2840,8 +2800,8 @@ msgstr ""
 "<a href=\"#\" class=\"button compat-update\" data-updateurl=\"%(update_url)s\">Обновить совместимость</a> <a href=\"%(version_url)s\" class=\"button\">Загрузить новую версию</a> или <a href=\"#\" "
 "class=\"close\">Игнорировать</a>"
 
-msgid "View and update application compatibility ranges."
-msgstr "Просмотреть и обновить диапазоны совместимости приложений."
+msgid "View and update application compatibility ranges"
+msgstr "Просмотреть и обновить диапазоны совместимости приложений"
 
 msgid "Compatibility"
 msgstr "Совместимость"
@@ -2851,6 +2811,9 @@ msgstr "Обновить совместимость"
 
 msgid "Adjusting application information here will allow users to install your add-on even if the install manifest in the package indicates that the add-on is incompatible."
 msgstr "Настройка здесь информации о приложении позволит пользователям установить ваше дополнение, даже если манифест установки в пакете указывает, что дополнение несовместимо."
+
+msgid "Application"
+msgstr "Приложение"
 
 msgid "Supported Versions"
 msgstr "Поддерживаемые версии"
@@ -2878,8 +2841,8 @@ msgstr[0] "<b>{0}</b> тема"
 msgstr[1] "<b>{0}</b> темы"
 msgstr[2] "<b>{0}</b> тем"
 
-msgid "Edit Information"
-msgstr "Изменить информацию"
+msgid "Edit Product Page"
+msgstr "Редактировать страницу продукта"
 
 msgid "None"
 msgstr "Нет"
@@ -2909,12 +2872,76 @@ msgstr ""
 "<p>Дополнения могут иметь любое количество авторов с 2 возможными ролями:</p> <ul> <li><b>Владелец:</b> Может управлять всеми аспектами размещения дополнения, включая добавление и удаление других "
 "авторов</li> <li><b>Разработчик:</b> Может управлять всеми аспектами размещения дополнения, кроме добавления и удаления других авторов</li> </ul>"
 
-msgid "Basic Information"
-msgstr "Основная информация"
+msgid "Additional Details"
+msgstr "Дополнительные сведения"
+
+msgid "Additional Details for {0}"
+msgstr "Дополнительные сведения о {0}"
+
+msgid "Tags help users find your add-on and should be short descriptors such as tabs, toolbar, or twitter. You may have a maximum of {0} tags."
+msgstr "Метки помогают пользователям найти ваше дополнение и должны быть кратким описанием, таким как, например, вкладки, панели или твиттер. Вы можете добавить до {0} меток."
+
+msgid "Comma-separated, minimum of {0} character."
+msgid_plural "Comma-separated, minimum of {0} characters."
+msgstr[0] "Разделённые запятыми, не менее {0} символа."
+msgstr[1] "Разделённые запятыми, не менее {0} символов."
+msgstr[2] "Разделённые запятыми, не менее {0} символов."
+
+msgid "Example: dark, cinema, noir. Limit 20."
+msgstr "Пример: темное, кино, нуар. Предел 20."
+
+msgid "Reserved tag:"
+msgid_plural "Reserved tags:"
+msgstr[0] "Зарезервированная метка:"
+msgstr[1] "Зарезервированные метки:"
+msgstr[2] "Зарезервированные метки:"
+
+msgid "Contributions URL"
+msgstr "URL для взносов"
+
+msgid "If you would like to request monetary contributions from your users, set this to a page where they can do so."
+msgstr "Если вы хотите попросить ваших пользователей помочь вам деньгами, укажите здесь страницу, где они могут это сделать."
+
+msgid "Default Locale"
+msgstr "Локаль по умолчанию"
+
+msgid "Information about your add-on is displayed in this locale unless you override it with a locale-specific translation. It is only relevant for listed add-ons."
+msgstr ""
+"Информация о вашем дополнении, отображаемая в этой локали,\n"
+"                        хотя вы можете переопределять её переводом на другой язык.\n"
+"                        Это относится только к опубликованным дополнениям."
+
+msgid "Homepage"
+msgstr "Домашняя страница"
+
+msgid ""
+"If your add-on has another homepage, enter its address here. If your website is localized into other languages multiple translations of this field can be added. It is only relevant for listed add-"
+"ons."
+msgstr ""
+"Если у вашего дополнения другая домашняя страница, введите её\n"
+"                          адрес здесь. Если ваш сайт переведён на другие\n"
+"                          языки, можно добавить переводы в это поле.\n"
+"                          Это относится только к опубликованным дополнениям."
+
+msgid "Describe Add-on"
+msgstr "Опишите дополнение"
 
 #. {0} is the addon name
-msgid "Basic Information for {0}"
-msgstr "Основная информация для {0}"
+msgid "Describe {0}"
+msgstr "Опишите {0}"
+
+msgid "Name and Summary"
+msgstr "Имя и описание"
+
+msgid ""
+"The summary should explain what your add-on does, clearly and concisely. Both the name and summary will appear on your product page and search results. They have a combined maximum length of 70 "
+"characters and a minimum length of 2 characters for each."
+msgstr ""
+"Описание должно объяснять, что делает ваше дополнение, чётко и кратко. И имя, и описание появятся на странице вашего продукта и в результатах поиска. Они имеют общую максимальную длину 70 символов "
+"и минимальную длину 2 символа по отдельности."
+
+msgid "Summary"
+msgstr "Сводка"
 
 msgid "Add-on URL"
 msgstr "URL дополнения"
@@ -2925,8 +2952,8 @@ msgstr "Выберите короткий, уникальный URL slug для 
 msgid "View Listing"
 msgstr "Просмотреть его страницу"
 
-msgid "Summary"
-msgstr "Сводка"
+msgid "View Product Page"
+msgstr "Просмотреть страницу продукта"
 
 msgid "This summary should clearly explain what your add-on does. It will be shown in listings and searches, and it will be used by reviewers to test your add-on."
 msgstr "Это резюме должно четко объяснять, что делает ваше дополнение. Оно будет показано в листинге и при поиске, и оно будет использоваться проверяющими при тестировании вашего дополнения."
@@ -2971,71 +2998,6 @@ msgstr ""
 "Пока ваше дополнение является Избранным, его категории не могут быть изменены. Если у вас есть причина, по которой вам нужно изменить ваши категории, пожалуйста, напишите по адресу <a href=\"mailto:"
 "%(email)s\">%(email)s</a>."
 
-msgid "Tags help users find your add-on and should be short descriptors such as tabs, toolbar, or twitter. You may have a maximum of {0} tags."
-msgstr "Метки помогают пользователям найти ваше дополнение и должны быть кратким описанием, таким как, например, вкладки, панели или твиттер. Вы можете добавить до {0} меток."
-
-msgid "Comma-separated, minimum of {0} character."
-msgid_plural "Comma-separated, minimum of {0} characters."
-msgstr[0] "Разделённые запятыми, не менее {0} символа."
-msgstr[1] "Разделённые запятыми, не менее {0} символов."
-msgstr[2] "Разделённые запятыми, не менее {0} символов."
-
-msgid "Example: dark, cinema, noir. Limit 20."
-msgstr "Пример: темное, кино, нуар. Предел 20."
-
-msgid "Reserved tag:"
-msgid_plural "Reserved tags:"
-msgstr[0] "Зарезервированная метка:"
-msgstr[1] "Зарезервированные метки:"
-msgstr[2] "Зарезервированные метки:"
-
-msgid "Contributions URL"
-msgstr "URL для взносов"
-
-msgid "If you would like to request monetary contributions from your users, set this to a page where they can do so."
-msgstr "Если вы хотите попросить ваших пользователей помочь вам деньгами, укажите здесь страницу, где они могут это сделать."
-
-msgid "Add-on Details"
-msgstr "Информация о дополнении"
-
-msgid "Add-on Details for {0}"
-msgstr "Информация о дополнении для {0}"
-
-msgid "A longer explanation of features, functionality, and other relevant information. This field is only displayed on the add-on's details page. It is only relevant for listed add-ons."
-msgstr ""
-"Длинное описание возможностей, функциональности, и другой релевантной информации. Это поле отображается только на странице деталей дополнения. Это относится только к опубликованным дополнениям."
-
-msgid "Default Locale"
-msgstr "Локаль по умолчанию"
-
-msgid "Information about your add-on is displayed in this locale unless you override it with a locale-specific translation. It is only relevant for listed add-ons."
-msgstr ""
-"Информация о вашем дополнении, отображаемая в этой локали,\n"
-"                        хотя вы можете переопределять её переводом на другой язык.\n"
-"                        Это относится только к опубликованным дополнениям."
-
-msgid "Homepage"
-msgstr "Домашняя страница"
-
-msgid ""
-"If your add-on has another homepage, enter its address here. If your website is localized into other languages multiple translations of this field can be added. It is only relevant for listed add-"
-"ons."
-msgstr ""
-"Если у вашего дополнения другая домашняя страница, введите её\n"
-"                          адрес здесь. Если ваш сайт переведён на другие\n"
-"                          языки, можно добавить переводы в это поле.\n"
-"                          Это относится только к опубликованным дополнениям."
-
-msgid "Images"
-msgstr "Изображения"
-
-msgid "Support Information"
-msgstr "Информация о поддержке"
-
-#. {0} is an addon name
-msgid "Support Information for {0}"
-msgstr "Информация о поддержке для {0}"
-
 msgid "Email"
 msgstr "Адрес эл. почты"
 
@@ -3061,6 +3023,9 @@ msgstr ""
 "                          другие языки, для этого поля можно добавить несколько локализаций.\n"
 "                          Это относится только к опубликованным дополнениям."
 
+msgid "Images"
+msgstr "Изображения"
+
 msgid "Technical Details"
 msgstr "Технические детали"
 
@@ -3077,21 +3042,6 @@ msgid ""
 msgstr ""
 "Любая информация, которую возможно захотят узнать конечные пользователи, но которой не место в сводке или описании дополнения. Обычно используется для сведений о серьёзных ошибках, о том как "
 "сообщать об ошибках, предполагаемой дате выпуска новой версии и т.д. Это относится только к опубликованным дополнениям."
-
-msgid "Required Add-ons"
-msgstr "Требуемые дополнения"
-
-msgid "Limit 3"
-msgstr "Лимит 3"
-
-msgid "Add-on Flags"
-msgstr "Флаги дополнения"
-
-msgid "These flags are used to classify add-ons. It is only relevant for listed add-ons."
-msgstr "Эти флаги используются для классификации дополнений. Это относится только к опубликованным дополнениям."
-
-msgid "This add-on requires external software."
-msgstr "Это дополнение требует стороннего программного обеспечения."
 
 msgid "View Source?"
 msgstr "Показывать исходник?"
@@ -3117,18 +3067,6 @@ msgstr "Статистика этого дополнения доступна д
 msgid "No, this add-on's stats are not publicly viewable."
 msgstr "Нет, статистика этого дополнения не доступна для публичного просмотра."
 
-msgid "Upgrade SDK?"
-msgstr "Обновлять SDK?"
-
-msgid "If selected, we will try to automatically upgrade your add-on when a new version of the SDK is released. It is only relevant for listed add-ons."
-msgstr "Если выбрано, мы попытаемся автоматически обновить ваше дополнение при выходе новой версии SDK. Это относится только к опубликованным дополнениям."
-
-msgid "This add-on will be automatically upgraded to new versions of the Add-on SDK."
-msgstr "Это дополнение будет автоматически обновлено на новые версии SDL дополнений."
-
-msgid "No, this add-on will be upgraded manually."
-msgstr "Нет, это дополнение будет обновлено вручную."
-
 msgid "Universally unique identifier"
 msgstr "Универсально уникальный идентификатор"
 
@@ -3147,12 +3085,6 @@ msgid ""
 msgstr ""
 "Белая доска является местом для предоставления информации, относящейся к вашему дополнению, независимо от версии, проверяющему. Используйте её, чтобы обеспечить тестирование дополнения, и для "
 "размещения любой дополнительной информации, которая может помочь. Эта доска может также редактироваться проверяющими."
-
-msgid "Remove this dependent add-on"
-msgstr "Удалить это зависимое дополнение"
-
-msgid "Enter the name of an add-on"
-msgstr "Введите имя дополнения"
 
 msgid "Add-on Media for {0}"
 msgstr "Медиа дополнения для {0}"
@@ -3188,11 +3120,24 @@ msgstr "64x64px"
 msgid "Used in add-on detail pages."
 msgstr "Используется на странице описания дополнения."
 
+#. The size of the icon
+msgid "128x128px"
+msgstr "128x128 пикселей"
+
+msgid "Will be the standard in future add-on detail pages."
+msgstr "Будет стандартом в будущем на страницах дополнений."
+
 msgid "Upload a Custom Icon..."
 msgstr "Загрузить другую иконку..."
 
-msgid "PNG and JPG supported. Icons resized to 64x64 pixels if larger."
-msgstr "Поддерживается PNG и JPG. При необходимости размер значков будет уменьшен до 64x64 пикселей."
+msgid "PNG and JPG supported."
+msgstr "Поддерживаются PNG и JPG."
+
+msgid "Icons must be square and a minimum size of 128x128 pixels."
+msgstr "Значки должны быть квадратными, а их размер не менее 128x128 пикселей."
+
+msgid "Icons will be resized to 128x128 pixels if larger."
+msgstr "Значки будут уменьшены до 128x128 пикселей, если они больше."
 
 msgid "Screenshots"
 msgstr "Скриншоты"
@@ -3206,12 +3151,14 @@ msgstr "Пожалуйста, добавьте заголовок для это�
 msgid "Add a Screenshot..."
 msgstr "Добавить скриншот..."
 
-msgid ""
-"PNG and JPG supported. The maximum and recommended size for screenshots is 1280x800 pixels. 640x400 pixels is a good alternative if you only have smaller images. Having screenshots in your listing "
-"page greatly increases its chances of being installed and being featured in the homepage."
-msgstr ""
-"Поддерживаются PNG и JPG. Максимальный и рекомендуемый размер скриншотов - 1280x800 пикселей. Если у вас есть только меньшие изображения, хорошей альтернативой является 640x400 пикселей. Наличие "
-"скриншотов на странице вашего дополнения значительно повышает его шансы быть установленным пользователями и показанном на домашней странице."
+msgid "PNG and JPG supported, PNG recommended. The maximum and recommended size for screenshots is 2400x1800 pixels."
+msgstr "Поддерживаются PNG и JPG, рекомендуется PNG. Максимальный и рекомендуемый размер скриншотов — 2400x1800 пикселей."
+
+msgid "Minimum size is 1000x750, and a ratio of 4:3 is required."
+msgstr "Минимальный размер 1000x750, требуемое соотношение сторон 4:3."
+
+msgid "Having screenshots in your product page greatly increases its chances of being installed and being featured in the homepage."
+msgstr "Наличие скриншотов на странице вашего продукта значительно увеличивает вероятность его установки и размещения на главной странице."
 
 msgid "Continue"
 msgstr "Продолжить"
@@ -3239,9 +3186,6 @@ msgstr "Выберите другую лицензию."
 
 msgid "More information on Creative Commons licenses"
 msgstr "Больше информации о лицензиях Creative Commons"
-
-msgid "Tests"
-msgstr "Тесты"
 
 msgid "General Tests"
 msgstr "Общие тесты"
@@ -3295,8 +3239,8 @@ msgstr "Пожалуйста, расскажите нам, почему вы у�
 msgid "Actions"
 msgstr "Действия"
 
-msgid "Resume the submission process for this add-on."
-msgstr "Возобновить процесс отправки для этого дополнения."
+msgid "Resume the submission process for this add-on"
+msgstr "Возобновить процесс отправки для этого дополнения"
 
 msgid "Resume"
 msgstr "Возобновить"
@@ -3307,17 +3251,17 @@ msgstr "Удалить это дополнение."
 msgid "Delete"
 msgstr "Удалить"
 
-msgid "Edit information about this add-on."
-msgstr "Изменить информацию об этом дополнении."
+msgid "Edit details on this add-on's product page"
+msgstr "Редактировать информацию на странице этого дополнения"
 
-msgid "Upload a new version of this add-on."
-msgstr "Загрузить новую версию этого дополнения."
+msgid "Upload a new version of this add-on"
+msgstr "Загрузить новую версию этого дополнения"
 
 msgid "New Version"
 msgstr "Новая версия"
 
-msgid "Daily statistics on downloads and users."
-msgstr "Ежедневная статистика по загрузкам и пользователям."
+msgid "Daily statistics on downloads and users"
+msgstr "Ежедневная статистика по загрузкам и пользователям"
 
 msgid "Statistics"
 msgstr "Статистика"
@@ -3325,32 +3269,26 @@ msgstr "Статистика"
 msgid "Manage Status & Versions"
 msgstr "Управление статусом и версиями"
 
-msgid "View Add-on Listing"
-msgstr "Показать страницу дополнения"
-
 msgid "View Recent Changes"
 msgstr "Просмотреть последние изменения"
 
-msgid "Edit details about this theme's listing."
-msgstr "Редактировать информацию о странице этой темы.  "
+msgid "Edit details on this theme's product page"
+msgstr "Редактировать информацию на странице этой темы"
 
-msgid "Edit Listing"
-msgstr "Редактировать страницу"
-
-msgid "View the popularity of this theme over time."
-msgstr "Просмотр популярности этой темы с течением времени."
+msgid "View the popularity of this theme over time"
+msgstr "Просмотр популярности этой темы с течением времени"
 
 msgid "View Statistics"
 msgstr "Просмотреть статистику"
 
-msgid "Change the owner of this theme."
-msgstr "Изменить владельца этой темы."
+msgid "Change the owner of this theme"
+msgstr "Изменить владельца этой темы"
 
 msgid "Transfer Ownership"
 msgstr "Передача владения"
 
-msgid "Delete this theme."
-msgstr "Удалить эту тему."
+msgid "Delete this theme"
+msgstr "Удалить эту тему"
 
 msgid "This add-on is missing some required information before it can be submitted for publication."
 msgstr "В этом дополнении отсутствует некоторая необходимая информация, из-за чего оно не может быть опубликовано."
@@ -3378,11 +3316,19 @@ msgstr[2] "<strong>{0}</strong> активных пользователей"
 msgid "Submit a New Version"
 msgstr "Отправить новую версию"
 
-msgid "Describe Add-on"
-msgstr "Опишите дополнение"
+msgid "Name and Summary:"
+msgstr "Имя и описание:"
 
-msgid "Name on listing on this site. May be different to the name inside the add-on, which is shown inside Firefox"
-msgstr "Имя на странице на этом сайте. Может отличаться от имени внутри дополнения, которое отображается внутри Firefox"
+msgid "required"
+msgstr "требуется"
+
+#, python-format
+msgid ""
+"Warning: you have name/summary values in other locales that will be automatically cropped to fit under the limit of %(max_length)s characters.  To edit these go to Edit Product Page after the "
+"submission process is complete."
+msgstr ""
+"Предупреждение: у вас есть имена/описания на других языках, которые будут автоматически обрезаны, в соответствии с лимитом в %(max_length)s символов. Чтобы отредактировать их, перейдите на страницу "
+"редактирования продукта после завершения процесса представления."
 
 msgid "Add-on URL:"
 msgstr "URL дополнения:"
@@ -3390,11 +3336,14 @@ msgstr "URL дополнения:"
 msgid "Please use only letters, numbers, underscores, and dashes in your URL."
 msgstr "Пожалуйста, используйте в вашем URL только буквы, цифры, подчеркивания и тире."
 
+msgid "Name on listing on this site. May be different to the name inside the add-on, which is shown inside Firefox"
+msgstr "Имя на странице на этом сайте. Может отличаться от имени внутри дополнения, которое отображается внутри Firefox"
+
 msgid "Summary:"
 msgstr "Сводка:"
 
-msgid "required"
-msgstr "требуется"
+msgid "Description:"
+msgstr "Описание:"
 
 msgid "This add-on is experimental"
 msgstr "Это дополнение экспериментальное"
@@ -3442,11 +3391,11 @@ msgstr ""
 msgid "These notes will only be visible to you and our reviewers."
 msgstr "Эти замечания будут видны только вам и проверяющим."
 
-msgid "Cancel and Disable Version"
-msgstr "Отменить и отключить версию"
-
 msgid "Submit Version"
 msgstr "Представить версию"
+
+msgid "Cancel and Disable Version"
+msgstr "Отменить и отключить версию"
 
 msgid "Describe Version"
 msgstr "Опишите версию"
@@ -3594,6 +3543,9 @@ msgstr "Загрузить дополнение"
 msgid "Where to Host Version"
 msgstr "Где разместить версию"
 
+msgid "Change"
+msgstr "Изменить"
+
 msgid "Upload Version"
 msgstr "Загрузить версию"
 
@@ -3621,6 +3573,9 @@ msgstr "Сгенерировать тему"
 msgid "Theme generator"
 msgstr "Генератор темы"
 
+msgid "Warning: the following manifest properties that your most recent version upload used in it's manifest are unsupported in this wizard and will be ignored:"
+msgstr "Предупреждение: следующие свойства манифеста, которые используются в вашей самой последней загруженной версии, не поддерживаются в этом мастере и будут игнорироваться:"
+
 msgid "Theme name"
 msgstr "Имя темы"
 
@@ -3645,56 +3600,20 @@ msgstr "Выберите другое верхнее изображение."
 msgid "Select colors for your theme"
 msgstr "Выберите цвета для вашей темы"
 
-msgid "Header area background"
-msgstr "Фон области заголовка"
-
-msgid "The color of the header area background, displayed in the part of the header not covered or visible through the header image. Manifest field:  accentcolor."
-msgstr "Цвет фона зоны заголовка, отображаемый в тех областях заголовка, где отсутствует фоновое изображение. Поле манифеста:  accentcolor."
-
-msgid "Header area text and icons"
-msgstr "Текст и значки в зоне заголовка"
-
-msgid "The color of the text and icons in the header area, except the active tab. Manifest field:  textcolor."
-msgstr "Цвет текста и значков в зоне заголовка, кроме активной вкладки. Поле манифеста:  textcolor."
-
-msgid "Toolbar area background"
-msgstr "Фон панели инструментов"
-
-msgid "The background color for the navigation bar, the bookmarks bar, and the selected tab.  Manifest field:  toolbar."
-msgstr "Цвет фона для панели навигации, панели закладок и выделенной вкладки.  Поле манифеста:  toolbar."
-
-msgid "Toolbar area text and icons"
-msgstr "Текст и значки в зоне панели инструментов"
-
-msgid "The color of the text and icons in the toolbar and the active tab. Manifest field:  toolbar_text."
-msgstr "Цвет текста и значков в зоне панели инструментов и активной вкладки. Поле манифеста:  toolbar_text."
-
-msgid "Toolbar field area background"
-msgstr "Фон зоны поля панели инструментов"
-
-msgid "The background color for fields in the toolbar, such as the URL bar. Manifest field:  toolbar_field."
-msgstr "Цвет фона полей в панели инструментов, таких как адресная строка. Поле манифеста:  toolbar_field."
-
-msgid "Toolbar field area text"
-msgstr "Текст зоны поля панели инструментов"
-
-msgid "The color of text in fields in the toolbar, such as the URL bar. Manifest field:  toolbar_field_text."
-msgstr "Цвет текста в полях в панели инструментов, таких как адресная строка. Поле манифеста:  toolbar_field_text."
-
 msgid "optional"
 msgstr "необязательно"
 
 msgid "Browser preview"
 msgstr "Предпросмотр в браузере"
 
-msgid "Back"
-msgstr "Назад"
-
 msgid "Uploading Theme"
 msgstr "Загрузка темы"
 
 msgid "Finish Theme"
 msgstr "Завершить тему"
+
+msgid "Back"
+msgstr "Назад"
 
 msgid "API Credentials"
 msgstr "API Credentials"
@@ -3760,28 +3679,20 @@ msgid "Created:"
 msgstr "Создано:"
 
 #. {0} is a date. dennis-ignore: E201,E202,W202
-msgid "Add-on Multi Process Status:"
-msgstr "Мультипроцессность дополнения:"
-
-msgid "Your add-on compatibility with Multi Process Firefox (e10s)."
-msgstr "Совместимость вашего дополнения с мультипроцессным Firefox (e10s)."
-
-msgid "Listed on this site after passing code review. Automatic updates are handled by this site."
-msgstr "Отобразится на этом сайте после прохождения проверки кода. Автоматические обновления будут выполняться этим сайтом."
+msgid "Listed on this site after passing code review. Automatic updates are handled by this site"
+msgstr "Отобразится на этом сайте после прохождения проверки кода. Автоматические обновления будут выполняться этим сайтом"
 
 msgid "Listed Version:"
 msgstr "Опубликованная версия:"
 
-msgid "This is the version of your add-on that will be installed if someone clicks the Install button on addons.mozilla.org."
-msgstr "Это версия вашего дополнения, которая может быть установлена любым, кто нажмёт на кнопку Установить на addons.mozilla,org."
+msgid "This is the version of your add-on that will be installed if someone clicks the Install button on addons.mozilla.org"
+msgstr "Это версия вашего дополнения, которая может быть установлена любым, кто нажмёт на кнопку Установить на addons.mozilla,org"
 
 msgid "Next Listed Version:"
 msgstr "Следующая опубликованная версия:"
 
-msgid "This is the newest uploaded version, however it isn’t live on the site yet."
-msgstr ""
-"Это новейшая загруженная версия, однако\n"
-"                                           она ещё не на сайте."
+msgid "This is the newest uploaded version, however it isn’t live on the site yet"
+msgstr "Это новейшая загруженная версия, однако она ещё не на сайте"
 
 msgid "Queues are not reviewed strictly in order"
 msgstr "Очереди не проверяются строго по порядку"
@@ -3799,8 +3710,8 @@ msgstr "Подписано для самостоятельного распро�
 msgid "Latest Version:"
 msgstr "Последняя версия:"
 
-msgid "This is the newest uploaded unlisted version."
-msgstr "Это новейшая загруженная скрытая версия."
+msgid "This is the newest uploaded unlisted version"
+msgstr "Это новейшая загруженная скрытая версия"
 
 msgid "Upload New Version"
 msgstr "Загрузить новую версию"
@@ -3816,15 +3727,6 @@ msgstr "Страница проверки скрытых"
 
 msgid "View Statistics Dashboard"
 msgstr "Просмотреть панель статистики"
-
-msgid "Compatibility Reports"
-msgstr "Отчёты о совместимости"
-
-msgid "{0} failure reports"
-msgstr "{0} отчётов о неудаче"
-
-msgid "{0} success reports"
-msgstr "{0} отчётов о успехе"
 
 msgid "Developer News"
 msgstr "Новости разработчиков"
@@ -3912,9 +3814,6 @@ msgstr "Связаться с нами"
 msgid "Support"
 msgstr "Поддержка"
 
-msgid "Policies"
-msgstr "Политики"
-
 msgid "Report Bug"
 msgstr "Сообщить об ошибке"
 
@@ -3923,9 +3822,6 @@ msgstr "Статус сайта "
 
 msgid "Web-Ext: build & test extensions"
 msgstr "Web-Ext: создавайте и тестируйте расширения"
-
-msgid "Compatibility Checker"
-msgstr "Проверка совместимости"
 
 msgid "Promote"
 msgstr "Продвинуть"
@@ -3978,28 +3874,21 @@ msgstr "Управление вашим дополнением"
 msgid "Sign In to Edit and Update Your Add-on"
 msgstr "Войдите для редактирования и обновления вашего дополнения"
 
-msgid "Resources for a successful launch"
-msgstr "Ресурсы для успешного запуска"
+msgid "Write one code base for many browsers"
+msgstr "Поддерживайте единую кодовую базу для разных браузеров"
 
-#, python-format
 msgid ""
-"You've built your extension and are ready to publish it. What comes next? Check out our tips for creating an appealing listing page, getting your extension featured on %(amo_link_open)saddons."
-"mozilla.org%(amo_link_close)s, finding answers to development questions, and staying up-to-date with news and events relevant to extension developers."
+"With the WebExtensions API, it’s easy to create extensions that will run on Firefox, Chrome, Opera, and Edge with only a few small changes. Learn more about the differences in extension development "
+"between the four major browsers and how you can make your extension cross-browser compatible."
 msgstr ""
-"Вы создали свое расширение и готовы его опубликовать. Что дальше? Ознакомьтесь с нашими советами по созданию привлекательной страницы для расширения, продвижению расширения в избранные на "
-"%(amo_link_open)saddons.mozilla.org%(amo_link_close)s, поиску ответов на вопросы по разработке, и тому, как быть в курсе новостей и событий, имеющих отношение к разработчикам расширений."
+"С помощью WebExtensions API легко создавать расширения, которые будут работать в Firefox, Chrome, Opera и Edge, с небольшими изменениями. Узнайте больше о различиях в разработке расширений между "
+"четырьмя основными браузерами и о том, как сделать ваше расширение кроссбраузерным."
 
-msgid "View Resources for Publishers"
-msgstr "Посмотреть ресурсы для размещающих приложения"
+msgid "View Best Practices for Cross-Browser Development"
+msgstr "Посмотреть лучшие решения для кроссбраузерной разработки"
 
 msgid "Welcome Back"
 msgstr "С возвращением"
-
-msgid "Help users discover your extension by creating an appealing listing."
-msgstr "Помогите пользователям узнать о вашем расширении, создав хорошее описание."
-
-msgid "Learn How"
-msgstr "Узнайте как"
 
 #, python-format
 msgid "Want your extension to be featured on %(amo_link_open)saddons.mozilla.org%(amo_link_close)s? Our featured extensions policies will tell you what you need to know."
@@ -4007,6 +3896,15 @@ msgstr "Хотите, чтобы ваше расширение попало в �
 
 msgid "Learn More"
 msgstr "Подробнее"
+
+msgid "You can help users gain confidence and trust in your extension by following our best practices for onboarding users."
+msgstr "Вы можете помочь пользователям обрести уверенность и доверие к вашему расширению, следуя нашим лучшим решениям по обращению с новыми пользователями."
+
+msgid "See Best Practices"
+msgstr "Посмотреть лучшие решения"
+
+msgid "Listed on this site after passing code review. Automatic updates are handled by this site."
+msgstr "Отобразится на этом сайте после прохождения проверки кода. Автоматические обновления будут выполняться этим сайтом."
 
 #. {0} is a date. dennis-ignore: E201,E202,W202
 msgid "View All Submissions"
@@ -4066,6 +3964,9 @@ msgstr ""
 "Firefox поддерживает WebExtension API, которое в большинстве случаев совместимо с API расширений, поддерживаемых Chrome, Opera и Edge, так что ваши расширения смогут работать в Firefox с всего лишь "
 "несколькими изменениями."
 
+msgid "Learn How"
+msgstr "Узнайте как"
+
 msgid "Publish Your Add-on"
 msgstr "Опубликуйте ваше дополнение"
 
@@ -4096,11 +3997,22 @@ msgstr "Живое тестирование"
 msgid "Temporarily install your extension in Firefox for live testing and debugging."
 msgstr "Временно установите свое расширение в Firefox для живого тестирования и отладки."
 
-msgid "Transfer ownership"
-msgstr "Передача владения"
+#, fuzzy
+msgid "Lightweight Theme editing has been disabled."
+msgstr "Лог проверки лёгких тем"
+
+msgid "Create a New Theme"
+msgstr "Создать новую тему"
+
+#, python-format
+msgid "Background themes let you easily personalize the look of your Firefox. Submit your own design below, or <a href=\"%(submit_url)s\">learn how to create one</a>!"
+msgstr "Фоновые темы позволяют легко персонализировать внешний вид вашего Firefox. Представьте ниже свой собственный дизайн, или <a href=\"%(submit_url)s\">узнайте, как создать его</a>!"
 
 msgid "Theme Details"
-msgstr "Информация об теме"
+msgstr "Информация о теме"
+
+msgid "Give your Theme a name."
+msgstr "Дайте вашей теме имя."
 
 msgid "Supply a pretty URL for your detail page."
 msgstr "Указать красивый URL для вашей страницы со сведениями."
@@ -4111,35 +4023,14 @@ msgstr "Выберите категорию, которая лучше всег�
 msgid "Add some tags to describe your Theme."
 msgstr "Добавьте метки для описания вашей темы."
 
-msgid "A short explanation of your theme's basic functionality that is displayed in search and browse listings, as well as at the top of your theme's details page."
-msgstr "Краткое объяснение основных функций вашей темы, которые отображаются в списках поиска и просмотра, а также в верхней части страницы вашей темы."
+msgid "Describe your Theme."
+msgstr "Опишите вашу тему."
+
+msgid "A short explanation of your theme's basic functionality that is displayed in search and browse listings, as well as at the top of your theme's details page"
+msgstr "Краткое описание основной функциональности вашей темы, которое отображается в поиске и листингах, а также в верхней части страницы вашей темы"
 
 msgid "Theme License"
 msgstr "Лицензия темы"
-
-msgid "Can others share your Theme, as long as you're given credit?"
-msgstr "Могут ли другие делиться вашей темой, если вас указывают в качестве автора?"
-
-msgid "The licensor permits others to copy, distribute, display, and perform the work, including for commercial purposes."
-msgstr "Лицензиар позволяет другим копировать, распространять, отображать, а также выполнять работу, в том числе в коммерческих целях."
-
-msgid "The licensor permits others to copy, distribute, display, and perform the work for non-commercial purposes only."
-msgstr "Лицензиар позволяет другим копировать, распространять, отображать, а также выполнять работу только в некоммерческих целях."
-
-msgid "Can others make commercial use of your Theme?"
-msgstr "Могут ли другие использовать вашу тему в коммерческих целях?"
-
-msgid "Can others create derivative works from your Theme?"
-msgstr "Могут ли другие создавать производные работы на основе вашей темы?"
-
-msgid "The licensor permits others to copy, distribute, display and perform the work, as well as make derivative works based on it."
-msgstr "Лицензиар позволяет другим копировать, распространять, показывать и выполнять работу, а также создавать на его основе производные работы."
-
-msgid "The licensor permits others to copy, distribute and transmit only unaltered copies of the work — not derivative works based on it."
-msgstr "Лицензиар позволяет другим копировать, распространять и передавать только неизменённые копии работ — не производные работы на его основе."
-
-msgid "Your Theme will be released under the following license:"
-msgstr "Ваша тема будет выпущена на условиях следующей лицензии:"
 
 msgid "Select a license for your Theme."
 msgstr "Выберите лицензию для вашей темы."
@@ -4147,55 +4038,27 @@ msgstr "Выберите лицензию для вашей темы."
 msgid "Theme Design"
 msgstr "Дизайн темы"
 
-msgid "Upload New Design"
-msgstr "Загрузить новый дизайн"
-
-msgid "Upon upload and form submission, the AMO Team will review your updated design. Your current design will still be public in the meantime."
-msgstr "После загрузки и отправки формы команда AMO рассмотрит ваш обновленный дизайн. Пока что для публики будет показан ваш текущий дизайн."
-
-msgid "Your previously resubmitted design, which is under pending review."
-msgstr "Ваш ранее представленный дизайн,  который ожидает проверки."
-
-msgid "Pending Header"
-msgstr "Ожидающее верхнее изображение"
-
-msgid "You may update your theme design here once it has been approved."
-msgstr "Вы можете обновить дизайн вашей темы здесь после того, как она будет одобрена."
-
-msgid "Header"
-msgstr "Верхнее изображение"
-
 msgid "Select colors for your Theme."
 msgstr "Выберите цвета для вашей темы."
 
 msgid "Foreground Text"
 msgstr "Текст переднего плана"
 
-msgid "This is the color of the tab text."
-msgstr "Это цвет текста вкладки."
+msgid "This is the color of the tab text"
+msgstr "Это цвет текста вкладки"
 
 msgid "Background"
 msgstr "Фон"
 
-msgid "This is the color of the tabs."
-msgstr "Это цвет вкладок."
+msgid "This is the color of the tabs"
+msgstr "Это цвет вкладок"
 
 msgid "Your Theme's Name"
 msgstr "Имя вашей темы"
 
 #, python-format
-msgid "by <a href=\"%(profile_url)s\">%(user)s</a>"
-msgstr "от <a href=\"%(profile_url)s\">%(user)s</a>"
-
-msgid "Create a New Theme"
-msgstr "Создать новую тему"
-
-#, python-format
-msgid "Background themes let you easily personalize the look of your Firefox. Submit your own design below, or <a href=\"%(submit_url)s\">learn how to create one</a>!"
-msgstr "Фоновые темы позволяют легко персонализировать внешний вид вашего Firefox. Представьте ниже свой собственный дизайн, или <a href=\"%(submit_url)s\">узнайте, как создать его</a>!"
-
-msgid "Give your Theme a name."
-msgstr "Дайте вашей теме имя."
+msgid "by <a href=\"%(profile_url)s\">%(user_name)s</a>"
+msgstr "от <a href=\"%(profile_url)s\">%(user_name)s</a>"
 
 #, python-format
 msgid ""
@@ -4259,10 +4122,8 @@ msgid ""
 "Information about changes in this release, new features, known bugs, and other useful information specific to this release/version. This information is also shown in the Add-ons Manager when "
 "updating."
 msgstr ""
-"Информация об изменениях в этом релизе, новые возможности,\n"
-"                              известные баги, и другая полезная информация, относящаяся к\n"
-"                              этому релизу/версии. Эта информация также показывается в\n"
-"                              менеджере дополнений, при обновлении."
+"Информация об изменениях в этом релизе, новые возможности, известные баги, и другая полезная информация, относящаяся к этому релизу/версии. Эта информация также показывается в менеджере дополнений, "
+"при обновлении."
 
 msgid "Approval Status"
 msgstr "Статус одобрения"
@@ -4335,14 +4196,14 @@ msgstr "Ответить"
 msgid "Listing visibility"
 msgstr "Видимость дополнения"
 
-msgid "{label_open}Visible:{label_close} Visible to everyone on {site_url} and included in search results and listing pages."
-msgstr "{label_open}Видимое:{label_close} Видимо всем на {site_url} и включено в результаты поиска и страницы листинга."
+msgid "{label_open}Visible:{label_close} Visible to everyone on {site_url} and included in search results and product pages."
+msgstr "{label_open}Видимое:{label_close} Видимо всем на {site_url} и включено в результаты поиска и на страницы продуктов."
 
 msgid ""
-"{label_open}Invisible:{label_close} Won't be included in search results, and its listing page will indicate you disabled it. New version submissions for listing won't be accepted in this state."
+"{label_open}Invisible:{label_close} Won't be included in search results, and its product page will indicate you disabled it. New version submissions for product won't be accepted in this state."
 msgstr ""
-"{label_open}Невидимое:{label_close} Не будет включено в поисковые результаты, а его страница будет говорить о том, что оно отключено. В этом состоянии не будут приниматься новые версии "
-"представления для публикации."
+"{label_open}Невидимое:{label_close} Не будет включено в поисковые результаты, а его страница будет говорить о том, что оно отключено. В этом состоянии не будут приниматься новые версии продукта для "
+"публикации."
 
 msgid "Listed versions"
 msgstr "Опубликованные версии"
@@ -4368,6 +4229,9 @@ msgstr "Все версии"
 
 msgid "Upload a New Version"
 msgstr "Загрузить новую версию"
+
+msgid "Version"
+msgstr "Версия"
 
 msgid "Delete Version {version}"
 msgstr "Удалить версию {version}"
@@ -4444,11 +4308,11 @@ msgstr "Настраивайте страницы новых вкладок {sta
 
 #. editorial content for the discovery pane.
 msgid "Enjoy a beautiful new page with customizable backgrounds, local weather info, and more."
-msgstr "Насладитесь красивой новой страницей с настраиваемым фоном, информацией о местной погоде и другим."
+msgstr "Насладитесь красивой страницей новой вкладки с настраиваемым фоном, прогнозом погоды и многим другим."
 
 #. editorial content for the discovery pane.
 msgid "Translate easily {start_sub_heading}with {addon_name}{end_sub_heading}"
-msgstr "Без затруднений переводите {start_sub_heading}с помощью {addon_name}{end_sub_heading}"
+msgstr "Переводите без затруднений {start_sub_heading}с помощью {addon_name}{end_sub_heading}"
 
 #. editorial content for the discovery pane.
 msgid "Highlight any text, right-click, and translate instantly."
@@ -4480,7 +4344,7 @@ msgstr "У вас множество открытых вкладок? Орган
 
 #. editorial content for the discovery pane.
 msgid "Stop Facebook tracking {start_sub_heading}with {addon_name}{end_sub_heading}"
-msgstr "Отключите трекинг в Фейсбуке {start_sub_heading}с помощью {addon_name}{end_sub_heading}"
+msgstr "Остановите отслеживание Фейсбуком {start_sub_heading}с помощью {addon_name}{end_sub_heading}"
 
 #. editorial content for the discovery pane.
 msgid "Isolate your Facebook identity into a separate “container” that makes it harder for Facebook to track your movements around the web."
@@ -4548,7 +4412,7 @@ msgstr "Блокируйте рекламу {start_sub_heading}с помощью
 
 #. editorial content for the discovery pane.
 msgid "A lightweight and effective ad blocker. uBlock Origin enforces thousands of content filters without chewing up a bunch of memory."
-msgstr "Простой и эффективный блокировщик рекламы. uBlock Origin применяет к контенту тысячи фильтров, не занимая много памяти."
+msgstr "Лёгкий и эффективный блокировщик рекламы. uBlock Origin применяет тысячи фильтров к веб-содержимому без «съедания» большого количества памяти."
 
 #. editorial content for the discovery pane.
 msgid "Improve videos {start_sub_heading}with {addon_name}{end_sub_heading}"
@@ -4836,14 +4700,6 @@ msgid "Get the best coupons automatically applied to your shopping cart at check
 msgstr "Делая покупки, автоматически применяйте к своей корзине самые лучшие купоны в момент оформления заказа."
 
 #. editorial content for the discovery pane.
-msgid "Swift translations {start_sub_heading}with {addon_name}{end_sub_heading}"
-msgstr "Быстрые переводы {start_sub_heading}с помощью {addon_name}{end_sub_heading}"
-
-#. editorial content for the discovery pane.
-msgid "Translate highlighted text or the entire webpage"
-msgstr "Получите перевод выделенного текста или всей страницы"
-
-#. editorial content for the discovery pane.
 msgid "Improve Reddit {start_sub_heading}with {addon_name}{end_sub_heading}"
 msgstr "Улучшите свой Reddit {start_sub_heading}с помощью {addon_name}{end_sub_heading}"
 
@@ -5028,14 +4884,6 @@ msgid "Modify your new tab page to display a beautiful background, set your dail
 msgstr "Выберите для страницы новой вкладки привлекательный фон, задайте фокус дня и другие свойства."
 
 #. editorial content for the discovery pane.
-msgid "View images {start_sub_heading}with {addon_name}{end_sub_heading}"
-msgstr "Просматривайте изображения {start_sub_heading}с помощью {addon_name}{end_sub_heading}"
-
-#. editorial content for the discovery pane.
-msgid "Brings back the \"View image\" button while searching on Google Images."
-msgstr "Возвращает кнопку «Открыть изображение› при поиске в Изображениях Google."
-
-#. editorial content for the discovery pane.
 msgid "Increase productivity {start_sub_heading}with {addon_name}{end_sub_heading}"
 msgstr "Избавьтесь от помех {start_sub_heading}с помощью {addon_name}{end_sub_heading}"
 
@@ -5124,14 +4972,6 @@ msgid "Grab images from any website and download them."
 msgstr "Выбирайте изображения на любом веб-сайте и загружайте их."
 
 #. editorial content for the discovery pane.
-msgid "Mask your location {start_sub_heading}with {addon_name}{end_sub_heading}"
-msgstr "Скрывайте свое местонахождение {start_sub_heading}с помощью {addon_name}{end_sub_heading}"
-
-#. editorial content for the discovery pane.
-msgid "Disguise your location to throw off trackers and protect your privacy."
-msgstr "Скрывайте от трекеров свое местоположение и сохраняйте конфиденциальность."
-
-#. editorial content for the discovery pane.
 msgid "Self-censor {start_sub_heading}with {addon_name}{end_sub_heading}"
 msgstr "Самоцензура {start_sub_heading}с помощью {addon_name}{end_sub_heading}"
 
@@ -5164,28 +5004,12 @@ msgid "Easily customize the built-in privacy settings in Firefox."
 msgstr "Меняйте по своему вкусу встроенные настройки конфиденциальности в Firefox."
 
 #. editorial content for the discovery pane.
-msgid "Enhance your experience on VK {start_sub_heading}with {addon_name}{end_sub_heading}"
-msgstr "Удобнее чувствуйте себя в ВКонтакте {start_sub_heading}с помощью {addon_name}{end_sub_heading}"
-
-#. editorial content for the discovery pane.
-msgid "Remove ads and download audio from VK."
-msgstr "Удаляйте рекламу и загружайте аудио из VK."
-
-#. editorial content for the discovery pane.
 msgid "Get instant translations {start_sub_heading}with {addon_name}{end_sub_heading}"
 msgstr "Мгновенные переводы {start_sub_heading}с помощью {addon_name}{end_sub_heading}"
 
 #. editorial content for the discovery pane.
 msgid "Access immediate translation by highlighting text and clicking the button that pops up."
 msgstr "Получайте мгновенный перевод, выделив текст и нажав появившуюся кнопку."
-
-#. editorial content for the discovery pane.
-msgid "Customize new tabs {start_sub_heading}with {addon_name}{end_sub_heading}"
-msgstr "Настраивайте новые вкладки {start_sub_heading}с помощью {addon_name}{end_sub_heading}"
-
-#. editorial content for the discovery pane.
-msgid "Get creative and customize your new tab page by displaying your favorite sites and selecting a theme."
-msgstr "Проявите творческий подход и переделайте страницу новой вкладки, поместив на нее ваши любимые сайты и выбрав тему."
 
 #. editorial content for the discovery pane.
 msgid "No more redirects {start_sub_heading}with {addon_name}{end_sub_heading}"
@@ -5252,14 +5076,6 @@ msgid "Reverse image search by leveraging the power of multiple search providers
 msgstr "Обратный поиск изображений с использованием нескольких поисковых систем."
 
 #. editorial content for the discovery pane.
-msgid "Save it for later {start_sub_heading}with {addon_name}{end_sub_heading}"
-msgstr "Сохраните на потом {start_sub_heading}с помощью {addon_name}{end_sub_heading}"
-
-#. editorial content for the discovery pane.
-msgid "Store web pages to access across devices."
-msgstr "Сохраняйте веб-страницы для доступа с разных устройств."
-
-#. editorial content for the discovery pane.
 msgid "Easily select bookmark locations {start_sub_heading}with {addon_name}{end_sub_heading}"
 msgstr "Выбирайте размещение закладок {start_sub_heading}с помощью {addon_name}{end_sub_heading}"
 
@@ -5288,20 +5104,12 @@ msgid "Instantly display all links from a webpage in new tabs."
 msgstr "Мгновенно отобразите все ссылки с веб-страницы в новых вкладках."
 
 #. editorial content for the discovery pane.
-msgid "View documents {start_sub_heading}with {addon_name}{end_sub_heading}"
-msgstr "Просматривайте документы {start_sub_heading}с помощью {addon_name}{end_sub_heading}"
-
-#. editorial content for the discovery pane.
-msgid "Access PDFs using your preferred PDF application."
-msgstr "Читайте PDF-файлы в указанной вами программе PDF."
-
-#. editorial content for the discovery pane.
 msgid "Skip redirects & trackers {start_sub_heading}with {addon_name}{end_sub_heading}"
 msgstr "Перенаправлений и трекеров больше не будет {start_sub_heading}с помощью {addon_name}{end_sub_heading}"
 
 #. editorial content for the discovery pane.
 msgid "Strip away redirect pages and URL tracking parameters."
-msgstr "Избавьтесь от перенаправления страниц и параметров трекинга в URL-адресах."
+msgstr "Избавьтесь от страниц перенаправления и параметров отслеживания в URL-адресах."
 
 #. editorial content for the discovery pane.
 msgid "Stop search trackers {start_sub_heading}with {addon_name}{end_sub_heading}"
@@ -5350,14 +5158,6 @@ msgstr "Удаляйте данные {start_sub_heading}с помощью {addo
 #. editorial content for the discovery pane.
 msgid "Clear your browser cache with a click or keystroke."
 msgstr "Очистите кэш браузера щелчком мыши или нажатием клавиши."
-
-#. editorial content for the discovery pane.
-msgid "Never forget again {start_sub_heading}with {addon_name}{end_sub_heading}"
-msgstr "Никогда не забывайте {start_sub_heading}с помощью {addon_name}{end_sub_heading}"
-
-#. editorial content for the discovery pane.
-msgid "Create and manage a to-do list in your browser."
-msgstr "Создайте в браузере список дел и управляйте им."
 
 #. editorial content for the discovery pane.
 msgid "Highlight text {start_sub_heading}with {addon_name}{end_sub_heading}"
@@ -5424,14 +5224,6 @@ msgid "Store passwords securely and sign in to known websites automatically."
 msgstr "Надежно сохраняйте пароли и автоматически входите на известные веб-сайты."
 
 #. editorial content for the discovery pane.
-msgid "Block ads & tracking {start_sub_heading}with {addon_name}{end_sub_heading}"
-msgstr "Блокируйте рекламу и трекинг {start_sub_heading}с помощью {addon_name}{end_sub_heading}"
-
-#. editorial content for the discovery pane.
-msgid "Protect your privacy by blocking ads and trackers (plus, you'll speed up page loads)."
-msgstr "Защитите свою конфиденциальность — заблокируйте рекламу и трекеров (к тому же скорость загрузки страниц повысится)."
-
-#. editorial content for the discovery pane.
 msgid "Fill forms automatically {start_sub_heading}with {addon_name}{end_sub_heading}"
 msgstr "Автоматически заполняйте формы {start_sub_heading}с помощью {addon_name}{end_sub_heading}"
 
@@ -5488,14 +5280,6 @@ msgid "When looking at product pages on other online shops, if it's also availab
 msgstr "Если товар, который вы ищете в интернет-магазинах, предлагается также на Amazon, просто нажмите кнопку и откройте страницу этого товара в Amazon."
 
 #. editorial content for the discovery pane.
-msgid "Tweet it out {start_sub_heading}with {addon_name}{end_sub_heading}"
-msgstr "Размещайте твиты {start_sub_heading}с помощью {addon_name}{end_sub_heading}"
-
-#. editorial content for the discovery pane.
-msgid "Easily broadcast web content to your Twitter following."
-msgstr "Транслируйте веб-контент своим подписчикам в Twitter."
-
-#. editorial content for the discovery pane.
 msgid "Ultimate tab control {start_sub_heading}with {addon_name}{end_sub_heading}"
 msgstr "Полный контроль над вкладками {start_sub_heading}с помощью {addon_name}{end_sub_heading}"
 
@@ -5548,16 +5332,8 @@ msgid "Lots of open tabs? Skip the scrolling and search via keyboard shortcuts."
 msgstr "Слишком много открытых вкладок? Бросайте прокручивание мышью и переходите к сочетаниям клавиш."
 
 #. editorial content for the discovery pane.
-msgid "Explore what's beneath {start_sub_heading}with {addon_name}{end_sub_heading}"
-msgstr "Узнайте, что внутри, {start_sub_heading}с помощью {addon_name}{end_sub_heading}"
-
-#. editorial content for the discovery pane.
-msgid "Uncover the software that supports whatever website you're visiting."
-msgstr "Определите программную платформу, на которой работает любой посещаемый вами сайт."
-
-#. editorial content for the discovery pane.
 msgid "Prevent redirects & tracking {start_sub_heading}with {addon_name}{end_sub_heading}"
-msgstr "Запретите перенаправления и трекинг {start_sub_heading}с помощью {addon_name}{end_sub_heading}"
+msgstr "Запретите перенаправления и отслеживание {start_sub_heading}с помощью {addon_name}{end_sub_heading}"
 
 #. editorial content for the discovery pane.
 msgid "Stop redirects so you can access the site you want—faster."
@@ -5751,6 +5527,38 @@ msgstr "Держите в секрете свои действия {start_sub_he
 msgid "Search with more security with tracker blocking, smarter encryption, private search, and other essentials."
 msgstr "Безопасно проводите поиски с блокированием трекеров, надежным шифрованием, приватностью и другими полезными функциями."
 
+#. editorial content for the discovery pane.
+msgid "Simplify tabs {start_sub_heading}with {addon_name}{end_sub_heading}"
+msgstr "Упростите работу со вкладками {start_sub_heading}с помощью {addon_name}{end_sub_heading}"
+
+#. editorial content for the discovery pane.
+msgid "Organize your many open tabs in a vertical sidebar."
+msgstr "Организовывайте ваши открытые вкладки в боковой панели."
+
+#. editorial content for the discovery pane.
+msgid "Advanced cookie management {start_sub_heading}with {addon_name}{end_sub_heading}"
+msgstr "Продвинутое управление куками {start_sub_heading}с помощью {addon_name}{end_sub_heading}"
+
+#. editorial content for the discovery pane.
+msgid "Automatically delete unwanted cookies. Offers white and blacklist support."
+msgstr "Автоматически удаляйте нежелательные куки. Можно настроить как чёрный, так и белый список."
+
+#. editorial content for the discovery pane.
+msgid "See the big picture {start_sub_heading}with {addon_name}{end_sub_heading}"
+msgstr "Увидьте картину целиком {start_sub_heading}с помощью {addon_name}{end_sub_heading}"
+
+#. editorial content for the discovery pane.
+msgid "With a mouse click you can watch videos in full screen glory."
+msgstr "Щелчком мыши переключайте просмотр видео в полноэкранный режим."
+
+#. editorial content for the discovery pane.
+msgid "Save memory with {start_sub_heading}with {addon_name}{end_sub_heading}"
+msgstr "Экономьте память {start_sub_heading}с помощью {addon_name}{end_sub_heading}"
+
+#. editorial content for the discovery pane.
+msgid "Stop wasting valuable memory space with inactive tabs."
+msgstr "Остановите потребление ценной памяти неактивными вкладками."
+
 #, python-format
 msgid "File viewer is locked, extraction for %s could be in progress. Please try again in approximately 5 minutes."
 msgstr "Просмотр файлов заблокирован, извлечение %s может быть в процессе. Пожалуйста, попробуйте ещё раз примерно через 5 минут."
@@ -5778,30 +5586,27 @@ msgstr "Этот файл является каталогом."
 msgid "Cannot diff a version against itself"
 msgstr "Нельзя сделать diff версии против самой себя"
 
-msgid "Access your data for {name}"
-msgstr "Получать доступ к вашим данным для {name}"
-
-msgid "Access your data on the following websites:"
-msgstr "Получать доступ к вашим данных на следующих сайтах:"
-
-msgid "Access your data for all websites"
-msgstr "Получать доступ к вашим данных на всех сайтах"
-
 msgid "GUID is required for Firefox 47 and below."
 msgstr "Для Firefox 47 и ниже требуется GUID."
 
 msgid "Lowest supported \"strict_min_version\" is 42.0."
 msgstr "Минимальная поддерживаемая \"strict_min_version\" - 42.0."
 
-msgid "Cannot find min/max version. Maybe \"strict_min_version\" or \"strict_max_version\" contains an unsupported version?"
-msgstr "Не удалось найти минимальную/максимальную версию. Быть может \"strict_min_version\" или \"strict_max_version\" содержат неподдерживаемую версию?"
-
 #, python-format
 msgid "Could not parse uploaded file, missing or empty <%s> element"
 msgstr "Не удалось распарсить загруженный файл, элемент <%s> отсутствует или пуст"
 
+msgid "OpenSearch: XML Security error."
+msgstr "OpenSearch: Ошибка безопасности XML."
+
+msgid "OpenSearch: XML Parse Error."
+msgstr "OpenSearch: Ошибка парсинга XML."
+
 msgid "Could not parse uploaded file."
 msgstr "Не удалось распарсить загруженный файл."
+
+msgid "Unsupported archive type."
+msgstr "Неподдерживаемый тип архива."
 
 #. L10n: {0} is the name of the invalid file.
 msgid "Invalid file name in archive. Please make sure all filenames are utf-8 or latin1 encoded."
@@ -5849,12 +5654,15 @@ msgstr "Вы не можете представить дополнение с gu
 msgid "You cannot submit a Mozilla Signed Extension"
 msgstr "Вы не можете отправить расширение, подписанное Mozilla"
 
+msgid "Unsupported file type, please upload an a supported file {extensions}."
+msgstr "Неподдерживаемый тип файла, пожалуйста, загрузите файл поддерживаемого типа {extensions}."
+
 msgid "Unexpected error."
 msgstr "Неожиданная ошибка."
 
 #, python-format
-msgid "<em:type> in your install.rdf (%s) does not match the type of your add-on on AMO (%s)"
-msgstr "<em:type> в вашем install.rdf (%s) не соответствует типу вашего дополнения на AMO (%s)"
+msgid "The type (%s) does not match the type of your add-on on AMO (%s)"
+msgstr "Тип (%s) не соответствует типу вашего дополнения на AMO (%s)"
 
 msgid "Back to review"
 msgstr "Вернуться к проверке"
@@ -5935,12 +5743,6 @@ msgstr "В загруженном файле нет файлов."
 
 msgid "Fetching file."
 msgstr "Получение файла."
-
-msgid "The API version, {0:.1f}, you are using is not valid. Please upgrade to the current version {1:.1f} API."
-msgstr "Версия API {0:.1f}, которую вы используете, неверна. Пожалуйста, обновите текущую версию API до {1:.1f}."
-
-msgid "Not implemented yet."
-msgstr "Пока не реализовано."
 
 msgid "Shopping Made Easy"
 msgstr "Лёгкий Шоппинг"
@@ -6025,62 +5827,6 @@ msgstr "Мультимедиа"
 
 msgid "Take better screenshots, improve your online video experience, finally learn how to make a GIF, and other great media tools."
 msgstr "Делайте хорошие скриншоты, улучшите свою работу с видео в сети, наконец, узнайте, как создать GIF, и о других классных медиа инструментах."
-
-msgid "Discover Add-ons"
-msgstr "Откройте дополнения"
-
-msgid "What are Add-ons?"
-msgstr "Что такое дополнения?"
-
-#, python-format
-msgid "Add-ons are applications that let you personalize %(app)s with extra functionality or style. Try a time-saving sidebar, a weather notifier, or a themed look to make %(app)s your own."
-msgstr ""
-"Дополнения — это приложения, которые позволяют вам настроить %(app)s по своему вкусу, добавив в него дополнительные функции или придав ему свой стиль. Попробуйте использовать экономящую время "
-"боковую панель, настройте уведомление о прогнозе погоды или измените его внешний вид, чтобы сделать %(app)s именно таким, каким вы желаете."
-
-msgid "Learn More About Add-ons"
-msgstr "Подробнее о дополнениях"
-
-msgid "See all"
-msgstr "Показать всё"
-
-msgid "More ways to customize"
-msgstr "Другие способы настройки"
-
-msgid "Browse all add-ons"
-msgstr "Обзор всех дополнений"
-
-msgid "See all complete themes"
-msgstr "Показать все полные темы"
-
-msgid "Close Video"
-msgstr "Закрыть видео"
-
-msgid "While the video plays, the add-ons being mentioned will appear here."
-msgstr "Во время показа видео, упоминающиеся дополнения появятся здесь."
-
-#. {0} is the user's login name.
-msgid "Hi, {0}"
-msgstr "Привет, {0}"
-
-#, python-format
-msgid "Thanks for using %(app)s and supporting <a href=\"%(url)s\">Mozilla's mission</a>!"
-msgstr "Спасибо за использование %(app)s и поддержку <a href=\"%(url)s\">миссии Mozilla</a>!"
-
-msgid "Add-ons downloaded:"
-msgstr "Загруженные дополнения:"
-
-msgid "View Privacy Policy"
-msgstr "Просмотреть политику приватности"
-
-msgid "Active Users"
-msgstr "Активные пользователи"
-
-msgid "Last Updated"
-msgstr "Последнее обновление"
-
-msgid "Cancel Installation"
-msgstr "Отменить установку"
 
 msgid "Mozilla&rsquo;s Pick of the Month!"
 msgstr "Mozilla — Дополнение месяца!"
@@ -6339,101 +6085,11 @@ msgstr ""
 "В общем случае, нет. Но если отзыв не соответствует изложенным выше требованиям к отзывам, вы можете щёлкнуть по ссылке \"Сообщить об этом отзыве\" и он будет отмодерирован. Если отзыв содержит "
 "жалобу, которая более не является актуальной в связи с выходом новой версии вашего дополнения, мы можем рассмотреть возможность удаления отзыва."
 
-msgid "Start Now"
-msgstr "Начать сейчас"
+msgid "User"
+msgstr "Пользователь"
 
-msgid "Mozilla wants to figure out the best way to keep our users safe if they choose to use third-party software such as plugins. Participating in this study will help us find out!"
-msgstr ""
-"Мы в Mozilla хотели бы определить лучшие способы защиты наших пользователей в случае, когда они решают воспользоваться сторонним программным обеспечением, например, плагинами. А ваше участие в "
-"данном исследовании поможет нам это узнать!"
-
-msgid "What will happen next"
-msgstr "Что будет дальше"
-
-msgid "<strong>If you agree</strong> to participate:"
-msgstr "<strong>Если вы согласны</strong> принять участие:"
-
-msgid "We may add security and plugin control features to Firefox to help with online security and performance."
-msgstr "Возможно, мы добавим в Firefox опции безопасности и контроля плагинов, которые повысят безопасность и производительность при работе в Интернете."
-
-msgid "Continue using Firefox as you normally would. Depending on how you use the Web, you may not notice any changes."
-msgstr "Продолжайте использовать Firefox как обычно. В зависимости от стиля вашей работы в сети вы, возможно, и не заметите никаких изменений."
-
-msgid "After a few weeks, the study will end on its own. Your Firefox will go back to normal."
-msgstr "По прошествии нескольких недель исследование завершится само собой. Ваш Firefox вернется к своему обычному состоянию."
-
-msgid "We will ask you to fill out a quick optional survey to tell us about your experience. The survey should take less than 5 minutes to complete."
-msgstr "Мы предложим вам по желанию пройти наш небольшой опрос, рассказав о своих впечатлениях. Прохождение опроса займет не более 5 минут."
-
-msgid "Leaving the study"
-msgstr "Завершение участия в исследовании"
-
-msgid "The study will expire on its own in a few weeks. You may leave the study early. To do so, follow these steps:"
-msgstr "Срок проведения исследования истечет через несколько недель. Вы можете покинуть исследование до наступления этого момента. Чтобы сделать это, вам нужно:"
-
-msgid "Type about:addons into the location bar, and press enter."
-msgstr "Ввести about:addons в строке адреса и нажать \"Enter\"."
-
-msgid "Find Plugin Safety in the addons list."
-msgstr "Найти Plugin Safety в списке дополнений."
-
-msgid "Click the remove button."
-msgstr "Щёлкните по кнопке удаления."
-
-msgid "If you opt out of the study early we will ask you to fill out a survey. We’re interested in hearing about your experience, even if you didn’t participate in the entire study."
-msgstr ""
-"Если вы откажетесь от участия в исследовании до его завершения, мы попросим вас заполнить анкету. Нам очень интересно узнать о ваших впечатлениях, даже если вы не участвовали в исследовании от "
-"начала и до конца."
-
-msgid "Opting out of a study does not prevent you from participating in future studies."
-msgstr "Досрочный отказ от участия в исследовании не станет причиной для отказа в вашем участии в последующих исследованиях."
-
-msgid "Your privacy"
-msgstr "Ваша конфиденциальность"
-
-msgid "All Shield Studies"
-msgstr "Все исследования Shield"
-
-msgid "Every Shield Study collects data about important study events, such as install, uninstall, daily usage, and end of study. Studies also include an optional survey."
-msgstr ""
-"На протяжении каждого исследования Shield мы собираем данные о его важных событиях, таких как установка, удаление, ежедневное использование и завершение. В исследование также включен опрос, участие "
-"в котором – добровольное."
-
-#, python-format
-msgid "This data is associated with <a href=\"%(url)s\">Firefox Telemetry collection</a>."
-msgstr "Эти данные связаны со сбором <a href=\"%(url)s\">Телеметрии Firefox</a>."
-
-msgid "This particular Study"
-msgstr "Это конкретное исследование"
-
-msgid "In addition to the data collected by all Shield Studies, Mozilla will collect information about:"
-msgstr "В добавление к данным, собранным во всех исследованиях Shield, Mozilla будет собирать информацию о следующем:"
-
-msgid "Websites you visit that try to use plugins, and what content on the site requires the plugin;"
-msgstr "Посещаемые вами веб-сайты, которые пытаются использовать плагины, а также содержимое сайта, для которого они требуются;"
-
-msgid "How you interact with plugin content on those sites, including whether and how you choose to allow the plugin to run."
-msgstr "То, как вы взаимодействуете с контентом для плагина на таких сайтах, в том числе то, разрешаете ли вы плагинам запускаться и если да, то как вы это делаете."
-
-msgid "Mozilla will keep this information private; any data will only be shared in aggregate or anonymized form."
-msgstr "Mozilla сохранит данную информацию конфиденциальной; все данные будут отправляться на обработку в совокупности или анонимно."
-
-#, python-format
-msgid "You can learn more about the data collection for this study <a href=\"%(url)s\">here</a>."
-msgstr "<a href=\"%(url)s\">Вы можете узнать больше о таком сборе информации для данного исследования здесь</a>."
-
-msgid "You Help Make Firefox Better"
-msgstr "Вы помогаете улучшать Firefox"
-
-msgid ""
-"At Mozilla, we pride ourselves on building products for you, the user! That’s why we need your help. By participating in this study, you will help us to make better decisions on your behalf and "
-"directly shape the future of Firefox!"
-msgstr ""
-"Мы в Mozilla очень гордимся возможностью создавать продукты для вас, наших пользователей! Именно поэтому нам нужна ваша помощь. Приняв участие в данном исследовании, вы поможете нам принимать от "
-"вашего имени более правильные решения и непосредственно повлияете на будущее Firefox!"
-
-msgid "Brought to you by:"
-msgstr "Предоставлено:"
+msgid "IP Address"
+msgstr "IP-адрес"
 
 #, python-format
 msgid "Reviews for %s"
@@ -6665,6 +6321,9 @@ msgstr "Поиск по имени дополнения / адресу авто�
 
 msgid "Max. Version"
 msgstr "Макс. версия"
+
+msgid "Select an application first"
+msgstr "Сначала выберите приложение"
 
 msgid "Comments:"
 msgstr "Комментарии:"
@@ -6956,6 +6615,12 @@ msgstr "{addon} :: Жалобы на нарушения"
 msgid "Abuse Reports for {addon} and its developers ({num})"
 msgstr "Отчёты о злоупотреблениях для {addon} и его разработчиков ({num})"
 
+msgid "Add-on ID"
+msgstr "ID дополнения"
+
+msgid "Internal AMO ID"
+msgstr "Внутренний ID AMO"
+
 #. This refers to this version's compatible applications, such as Firefox 8.0
 msgid "Works with"
 msgstr "Работает с"
@@ -6971,6 +6636,9 @@ msgstr "Среднее число активных ежедневных поль
 
 msgid "Abuse Reports"
 msgstr "Отчёты о нарушениях"
+
+msgid "View Privacy Policy"
+msgstr "Просмотреть политику приватности"
 
 msgid "Requires Payment"
 msgstr "Требуется оплата"
@@ -6992,9 +6660,6 @@ msgstr "Изображения темы"
 
 msgid "Rendered Preview"
 msgstr "Предварительный Просмотр"
-
-msgid "Background file {0} of {1} - {2}"
-msgstr "Файл изображения фона {0} из {1} - {2}"
 
 msgid "More about this add-on"
 msgstr "Подробнее об этом дополнении"
@@ -7270,8 +6935,8 @@ msgstr "Скрыть комментарии"
 msgid "No reviews found for this period."
 msgstr "Отзывы за этот период не найдены."
 
-#, python-format
-msgid "%(user)s [%(ip_address)s] reported %(object)s on %(date)s"
+#, fuzzy, python-format
+msgid "%(user)s [%(country_code)s] reported %(object)s on %(date)s"
 msgstr "%(user)s [%(ip_address)s] сообщил %(date)s о %(object)s"
 
 msgid "Dismiss this announcement"
@@ -7400,8 +7065,14 @@ msgstr "Руководство редактора"
 msgid "Theme Review for {0}"
 msgstr "Проверка темы для {0}"
 
+msgid "Edit Listing"
+msgstr "Редактировать страницу"
+
 msgid "(Probable Duplicate Submission)"
 msgstr "(Вероятно дублирующее представление)"
+
+msgid "Submitted"
+msgstr "Отправлено"
 
 msgid "Past Review Notes"
 msgstr "Предыдущие примечания к выпуску"
@@ -7470,6 +7141,27 @@ msgstr "Отмечено"
 
 msgid "Updates"
 msgstr "Обновления"
+
+#, python-format
+msgid "Invalid \"%s\" parameter."
+msgstr "Неверный параметр «%s»."
+
+#, python-format
+msgid "Invalid combination of \"%s\" and \"%s\" parameters."
+msgstr "Некорректная комбинация параметров «%s» и «%s»."
+
+msgid "Return To AMO is currently disabled"
+msgstr ""
+
+msgid "Invalid Return To AMO guid (not in base64url format?)"
+msgstr ""
+
+msgid "Invalid Return To AMO guid (not a curated add-on)"
+msgstr ""
+
+#, python-format
+msgid "Invalid combination of \"%s\", \"%s\" and \"%s\" parameters."
+msgstr "Некорректная комбинация параметров «%s», «%s» и «%s»."
 
 msgid "Maximum query length exceeded."
 msgstr "Превышена максимальная длина запроса."
@@ -7566,8 +7258,8 @@ msgstr "Показываю {0} - {1} из {2} результатов для <str
 msgid "Showing {0} - {1} of {2} results"
 msgstr "Показываю {0} - {1} из {2} результатов"
 
-msgid "Could not find add-on with id \"{}\"."
-msgstr "Не удалось найти дополнение с идентификатором \"{}\"."
+msgid "Could not find add-on with guid \"{}\"."
+msgstr "Не удалось найти дополнение с guid «{}»."
 
 msgid "You do not own this addon."
 msgstr "Вы не владеете этим дополнением."
@@ -7582,8 +7274,9 @@ msgstr "Вы не можете добавить к этому дополнени
 msgid "Version does not match the manifest file."
 msgstr "Версия не соответствует манифесту."
 
-msgid "Version already exists."
-msgstr "Версия уже существует."
+#, python-format
+msgid "Version already exists. Latest version is: %s."
+msgstr "Версия уже существует. Последняя версия: %s."
 
 msgid "Only WebExtensions are allowed to omit the GUID"
 msgstr "Только в WebExtensions можно не указывать GUID"
@@ -7901,7 +7594,7 @@ msgid ""
 "Except where otherwise <a href=\"https://www.mozilla.org/about/legal/\">noted</a>, content on this site is licensed under the <br /> <a href=\"https://creativecommons.org/licenses/by-sa/3.0/\"> "
 "Creative Commons Attribution Share-Alike License v3.0 </a> or any later version."
 msgstr ""
-"За исключением случаев <a href=\"https://www.mozilla.org/about/legal/\">описанных здесь</a>, содержимое этого сайта лицензировано на условиях <br /> <a href=\"https://creativecommons.org/licenses/"
+"За исключением случаев, <a href=\"https://www.mozilla.org/about/legal/\">описанных здесь</a>, содержимое этого сайта лицензировано на условиях <br /> <a href=\"https://creativecommons.org/licenses/"
 "by-sa/3.0/\">лицензии Creative Commons «Атрибуция — На тех же условиях» версии 3.0</a> или любой более поздней версии."
 
 msgid "get to know <b>add-ons</b>"
@@ -7934,12 +7627,6 @@ msgstr "Вернуться на домашнюю страницу дополне
 
 msgid "<img alt=\"Firefox\" src=\"{0}\"> Add-ons"
 msgstr "Дополнения для <img alt=\"Firefox\" src=\"{0}\">"
-
-msgid "<img alt=\"Thunderbird\" src=\"{0}\"> Add-ons"
-msgstr "Дополнения для <img alt=\"Thunderbird\" src=\"{0}\">"
-
-msgid "<img alt=\"SeaMonkey\" src=\"{0}\"> Add-ons"
-msgstr "Дополнения для <img alt=\"SeaMonkey\" src=\"{0}\">"
 
 msgid "<img alt=\"\" src=\"{0}\"> Add-ons"
 msgstr "Дополнения для <img alt=\"\" src=\"{0}\">"
@@ -8031,9 +7718,6 @@ msgstr "Фото профиля"
 msgid "Addons"
 msgstr "Дополнения"
 
-msgid "Ratings"
-msgstr "Рейтинги"
-
 msgid "Activity Logs"
 msgstr "Логи активности"
 
@@ -8049,8 +7733,8 @@ msgstr "Местонахождение"
 msgid "Occupation"
 msgstr "Род деятельности"
 
-msgid "See this help article for information on how to change your email address."
-msgstr ""
+msgid "You can change your email address on Firefox Accounts."
+msgstr "Вы можете изменить свой адрес электронной почты в Аккаунтах Firefox."
 
 msgid "This URL has an invalid format. Valid URLs look like http://example.com/my_page."
 msgstr "Этот URL имеет неверный формат. Правильные URL имеют вид http://example.com/my_page."
@@ -8061,8 +7745,6 @@ msgstr "Для анонимизации, введите причину изме�
 msgid "No user with that email."
 msgstr "Нет пользователя с таким почтовым адресом."
 
-#. L10n: {id} will be something like "13ad6a", just a random number
-#. to differentiate this user from other anonymous users.
 msgid "Firefox user {id}"
 msgstr "Пользователь Firefox {id}"
 
@@ -8078,9 +7760,6 @@ msgstr "доступны новые дополнения или функции F
 msgid "my add-on's compatibility is upgraded successfully"
 msgstr "совместимость моего дополнения успешно обновлена"
 
-msgid "my sdk-based add-on is upgraded successfully"
-msgstr "моё основанное на SDK дополнение успешно обновлено"
-
 msgid "someone writes a review of my add-on"
 msgstr "кто-то пишет отзыв на моё дополнение"
 
@@ -8089,9 +7768,6 @@ msgstr "будьте в курсе новостей и событий, имею�
 
 msgid "my add-on's compatibility cannot be upgraded"
 msgstr "совместимость моего дополнения не может быть обновлена"
-
-msgid "my sdk-based add-on cannot be upgraded"
-msgstr "моё основанное на SDK дополнение не может быть обновлено"
 
 msgid "my add-on is reviewed by a reviewer"
 msgstr "моё дополнение проверено редактором"
@@ -8177,17 +7853,14 @@ msgstr "Пожалуйста, введите свое отображаемое �
 msgid "Please set your display name or username to complete the registration process."
 msgstr "Пожалуйста, введите отображаемое имя или имя пользователя, чтобы завершить процесс регистрации."
 
-msgid "Manage basic account information."
-msgstr "Управление базовой информацией учётной записи, такой как имя пользователя и настройки Аккаунтов."
-
-msgid "Username"
-msgstr "Имя пользователя"
+msgid "Manage basic account information, such as your username and Firefox Accounts settings."
+msgstr "Управление базовой информацией учётной записи, такой как имя пользователя и настройки Аккаунтов Firefox."
 
 msgid "Email Address"
 msgstr "Адрес эл. почты"
 
-msgid "Manage other account details..."
-msgstr "Управление аккаунтом..."
+msgid "Manage Firefox Account..."
+msgstr "Управление аккаунтом Firefox..."
 
 msgid "Profile"
 msgstr "Профиль"
@@ -8241,11 +7914,8 @@ msgstr "нет"
 msgid "all"
 msgstr "все"
 
-msgid "User Login"
-msgstr "Вход пользователя"
-
-msgid "Log in"
-msgstr "Войти через Аккаунты"
+msgid "Mozilla Add-ons has transitioned to Firefox Accounts for login. Continue to complete the simple login process."
+msgstr "Сайт дополнений Mozilla теперь использует для входа Аккаунты Firefox. Продолжите для завершения простого процесса входа."
 
 msgid "Password Reset"
 msgstr "Сброс пароля"
@@ -8277,6 +7947,9 @@ msgstr "Чуть более подробно…"
 
 msgid "Add-ons I've created"
 msgstr "Созданные мной дополнения"
+
+msgid "View all"
+msgstr "Просмотреть все"
 
 msgid "My Most Popular Themes"
 msgstr "Мои самые популярные темы"
@@ -8412,8 +8085,68 @@ msgstr "Эти версии отображаются только для све�
 msgid "Deleted versions can`t be changed."
 msgstr "Удалённые версии изменять нельзя."
 
-msgid "Binary"
-msgstr "Бинарные"
+#: src/olympia/constants/categories.py
+msgid "Appearance and Customization"
+msgstr "Внешний вид и настройка"
 
-msgid "Non-binary"
-msgstr "Не бинарные"
+#: src/olympia/constants/categories.py
+msgid "Calendar and Date/Time"
+msgstr "Календари и дата/Время"
+
+#: src/olympia/constants/categories.py
+msgid "Chat and IM"
+msgstr "Чаты и IM"
+
+#: src/olympia/constants/categories.py
+msgid "Message Composition"
+msgstr "Составление сообщений"
+
+#: src/olympia/constants/categories.py
+msgid "Contacts"
+msgstr "Контакты"
+
+#: src/olympia/constants/categories.py
+msgid "Folders and Filters"
+msgstr "Папки и фильтры"
+
+#: src/olympia/constants/categories.py
+msgid "Import/Export"
+msgstr "Импорт/Экспорт"
+
+#: src/olympia/constants/categories.py
+msgid "Message and News Reading"
+msgstr "Чтение почты и новостей"
+
+#: src/olympia/constants/categories.py
+msgid "Privacy and Security"
+msgstr "Приватность и Защита"
+
+#: src/olympia/constants/categories.py
+msgctxt "Thunderbird theme category"
+msgid "Abstract"
+msgstr "Абстрактные"
+
+#: src/olympia/constants/categories.py
+msgctxt "Thunderbird theme category"
+msgid "Causes"
+msgstr "Активистские"
+
+#: src/olympia/constants/categories.py
+msgctxt "Thunderbird theme category"
+msgid "Film and TV"
+msgstr "Кино и телевидение"
+
+#: src/olympia/constants/categories.py
+msgctxt "Thunderbird theme category"
+msgid "Holiday"
+msgstr "Праздники"
+
+#: src/olympia/constants/categories.py
+msgctxt "Thunderbird theme category"
+msgid "Seasonal"
+msgstr "Времена года"
+
+#: src/olympia/constants/categories.py
+msgctxt "Thunderbird theme category"
+msgid "Solid"
+msgstr "Заливка"

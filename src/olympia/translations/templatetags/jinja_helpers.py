@@ -6,6 +6,7 @@ from django.utils.translation.trans_real import to_language
 
 import bleach
 import jinja2
+import six
 
 from django_jinja import library
 
@@ -58,7 +59,7 @@ def truncate(s, length=255, killwords=True, end='...'):
 def l10n_menu(context, default_locale='en-us', remove_locale_url=''):
     """Generates the locale menu for zamboni l10n."""
     default_locale = default_locale.lower()
-    languages = dict((i.lower(), j) for i, j in settings.LANGUAGES.items())
+    languages = dict((i.lower(), j) for i, j in settings.LANGUAGES_DICT.items())
     c = dict(context.items())
     if 'addon' in c:
         remove_locale_url = c['addon'].get_dev_url('remove-locale')
@@ -96,9 +97,9 @@ def clean(string, strip_all_html=False):
         string = string.__html__()
 
     if strip_all_html:
-        string = bleach.clean(unicode(string), tags=[], strip=True)
+        string = bleach.clean(six.text_type(string), tags=[], strip=True)
     else:
-        string = bleach.clean(unicode(string))
+        string = bleach.clean(six.text_type(string))
 
     return jinja2.Markup(clean_nl(string).strip())
 

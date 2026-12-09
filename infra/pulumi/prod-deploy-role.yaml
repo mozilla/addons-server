@@ -1,0 +1,613 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: Bootstrap the GitHub Actions role and runtime permission boundary for ATN production.
+# Apply separately. The deployment role cannot modify this role or its policies.
+Resources:
+  DeployRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: thunderbird-addons-prod-gha-deploy
+      MaxSessionDuration: 7200
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Federated: !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:oidc-provider/token.actions.githubusercontent.com
+            Action: sts:AssumeRoleWithWebIdentity
+            Condition:
+              StringEquals:
+                token.actions.githubusercontent.com:aud: sts.amazonaws.com
+                token.actions.githubusercontent.com:sub: repo:thunderbird/addons-server:environment:production
+
+  RuntimeBoundary:
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      ManagedPolicyName: thunderbird-addons-prod-runtime-boundary
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Action: ecr:GetAuthorizationToken
+            Resource: "*"
+          - Effect: Allow
+            Action: [ecr:BatchCheckLayerAvailability, ecr:BatchGetImage, ecr:GetDownloadUrlForLayer]
+            Resource:
+              - !Sub arn:${AWS::Partition}:ecr:${AWS::Region}:${AWS::AccountId}:repository/atn-prod-addons-server
+              # AWS injects this GuardDuty sidecar into Fargate tasks in us-west-2.
+              - !Sub arn:${AWS::Partition}:ecr:us-west-2:733349766148:repository/aws-guardduty-agent-fargate
+          - Effect: Allow
+            Action: [logs:CreateLogStream, logs:PutLogEvents]
+            Resource: !Sub arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/ecs/thunderbird-addons-prod-*:log-stream:*
+          - Effect: Allow
+            Action: secretsmanager:GetSecretValue
+            Resource:
+              - !Sub arn:${AWS::Partition}:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:atn/prod/django_secret_key-??????
+              - !Sub arn:${AWS::Partition}:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:atn/prod/email_url-??????
+              - !Sub arn:${AWS::Partition}:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:atn/prod/fxa-??????
+              - !Sub arn:${AWS::Partition}:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:atn/prod/inbound_email-??????
+              - !Sub arn:${AWS::Partition}:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:atn/prod/recaptcha-??????
+              - !Sub arn:${AWS::Partition}:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:atn/prod/fargate/api_key_secret-??????
+              - !Sub arn:${AWS::Partition}:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:atn/prod/fargate/celery_broker-??????
+              - !Sub arn:${AWS::Partition}:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:atn/prod/fargate/mysql_ro-??????
+              - !Sub arn:${AWS::Partition}:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:atn/prod/fargate/mysql-??????
+          - Effect: Allow
+            Action: [elasticfilesystem:ClientMount, elasticfilesystem:ClientWrite]
+            Resource: !Sub arn:${AWS::Partition}:elasticfilesystem:${AWS::Region}:${AWS::AccountId}:file-system/fs-55e85afc
+            Condition:
+              ArnLike:
+                elasticfilesystem:AccessPointArn: !Sub arn:${AWS::Partition}:elasticfilesystem:${AWS::Region}:${AWS::AccountId}:access-point/*
+          - Effect: Allow
+            Action: s3:ListBucket
+            Resource: !Sub arn:${AWS::Partition}:s3:::versioncheck-athena-results
+          - Effect: Allow
+            Action: s3:GetObject
+            Resource: !Sub arn:${AWS::Partition}:s3:::versioncheck-athena-results/amo_stats/*
+          - Effect: Allow
+            Action: ecs:RunTask
+            Resource: !Sub arn:${AWS::Partition}:ecs:${AWS::Region}:${AWS::AccountId}:task-definition/thunderbird-addons-prod-cron:*
+            Condition:
+              ArnEquals:
+                ecs:cluster: !Sub arn:${AWS::Partition}:ecs:${AWS::Region}:${AWS::AccountId}:cluster/thunderbird-addons-prod-worker
+          - Effect: Allow
+            Action: iam:PassRole
+            Resource:
+              - !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:role/thunderbird-addons-prod-cron-execution-role
+              - !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:role/thunderbird-addons-prod-cron-task-role
+            Condition:
+              StringEquals:
+                iam:PassedToService: ecs-tasks.amazonaws.com
+
+  RuntimeRoleManagement:
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      Roles: [!Ref DeployRole]
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: CreateBoundedRuntimeRoles
+            Effect: Allow
+            Action: iam:CreateRole
+            Resource:
+              - !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:role/thunderbird-addons-prod-fargate-app-task-role
+              - !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:role/thunderbird-addons-prod-web-execution
+              - !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:role/thunderbird-addons-prod-worker-execution
+              - !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:role/thunderbird-addons-prod-versioncheck-execution
+              - !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:role/thunderbird-addons-prod-cron-execution-role
+              - !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:role/thunderbird-addons-prod-cron-task-role
+              - !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:role/thunderbird-addons-prod-scheduler-role
+            Condition:
+              ArnEquals:
+                iam:PermissionsBoundary: !Ref RuntimeBoundary
+          - Sid: MaintainRuntimeRoles
+            Effect: Allow
+            Action:
+              - iam:GetRole
+              - iam:ListAttachedRolePolicies
+              - iam:ListInstanceProfilesForRole
+              - iam:ListRolePolicies
+              - iam:ListRoleTags
+              - iam:TagRole
+              - iam:UntagRole
+              - iam:UpdateAssumeRolePolicy
+              - iam:UpdateRole
+              - iam:UpdateRoleDescription
+            Resource:
+              - !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:role/thunderbird-addons-prod-fargate-app-task-role
+              - !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:role/thunderbird-addons-prod-web-execution
+              - !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:role/thunderbird-addons-prod-worker-execution
+              - !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:role/thunderbird-addons-prod-versioncheck-execution
+              - !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:role/thunderbird-addons-prod-cron-execution-role
+              - !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:role/thunderbird-addons-prod-cron-task-role
+              - !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:role/thunderbird-addons-prod-scheduler-role
+          - Sid: MaintainRuntimeDataPolicies
+            Effect: Allow
+            Action: [iam:GetRolePolicy, iam:PutRolePolicy, iam:DeleteRolePolicy]
+            Resource:
+              - !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:role/thunderbird-addons-prod-fargate-app-task-role
+              - !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:role/thunderbird-addons-prod-cron-task-role
+          - Sid: MaintainApplicationPolicies
+            Effect: Allow
+            Action:
+              - iam:CreatePolicy
+              - iam:CreatePolicyVersion
+              - iam:DeletePolicyVersion
+              - iam:GetPolicy
+              - iam:GetPolicyVersion
+              - iam:ListPolicyTags
+              - iam:ListPolicyVersions
+              - iam:TagPolicy
+              - iam:UntagPolicy
+            Resource:
+              - !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:policy/thunderbird-addons-prod-app-task-secrets
+              - !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:policy/thunderbird-addons-prod-scheduler-policy
+          - Sid: ReadExecutionPolicy
+            Effect: Allow
+            Action: [iam:GetPolicy, iam:GetPolicyVersion]
+            Resource: !Sub arn:${AWS::Partition}:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy
+          - Sid: AttachRuntimePolicies
+            Effect: Allow
+            Action: [iam:AttachRolePolicy, iam:DetachRolePolicy]
+            Resource:
+              - !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:role/thunderbird-addons-prod-fargate-app-task-role
+              - !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:role/thunderbird-addons-prod-web-execution
+              - !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:role/thunderbird-addons-prod-worker-execution
+              - !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:role/thunderbird-addons-prod-versioncheck-execution
+              - !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:role/thunderbird-addons-prod-cron-execution-role
+              - !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:role/thunderbird-addons-prod-cron-task-role
+              - !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:role/thunderbird-addons-prod-scheduler-role
+            Condition:
+              ArnEquals:
+                iam:PolicyARN:
+                  - !Sub arn:${AWS::Partition}:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy
+                  - !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:policy/thunderbird-addons-prod-app-task-secrets
+                  - !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:policy/thunderbird-addons-prod-scheduler-policy
+          - Sid: PassRuntimeRolesToEcs
+            Effect: Allow
+            Action: iam:PassRole
+            Resource:
+              - !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:role/thunderbird-addons-prod-fargate-app-task-role
+              - !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:role/thunderbird-addons-prod-web-execution
+              - !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:role/thunderbird-addons-prod-worker-execution
+              - !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:role/thunderbird-addons-prod-versioncheck-execution
+              - !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:role/thunderbird-addons-prod-cron-execution-role
+              - !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:role/thunderbird-addons-prod-cron-task-role
+              - !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:role/thunderbird-addons-prod-scheduler-role
+            Condition:
+              StringEquals:
+                iam:PassedToService: ecs-tasks.amazonaws.com
+          - Sid: PassSchedulerRole
+            Effect: Allow
+            Action: iam:PassRole
+            Resource: !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:role/thunderbird-addons-prod-scheduler-role
+            Condition:
+              StringEquals:
+                iam:PassedToService: scheduler.amazonaws.com
+          - Sid: PassScalingRole
+            Effect: Allow
+            Action: iam:PassRole
+            Resource: !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:role/aws-service-role/ecs.application-autoscaling.amazonaws.com/AWSServiceRoleForApplicationAutoScaling_ECSService
+            Condition:
+              StringEquals:
+                iam:PassedToService: application-autoscaling.amazonaws.com
+
+  NetworkManagement:
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      Roles: [!Ref DeployRole]
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: ReadNetwork
+            Effect: Allow
+            Action:
+              - ec2:DescribeAccountAttributes
+              - ec2:DescribeAddresses
+              - ec2:DescribeAvailabilityZones
+              - ec2:DescribeInternetGateways
+              - ec2:DescribeNatGateways
+              - ec2:DescribeNetworkInterfaces
+              - ec2:DescribeRouteTables
+              - ec2:DescribeSecurityGroupRules
+              - ec2:DescribeSecurityGroups
+              - ec2:DescribeSubnets
+              - ec2:DescribeTags
+              - ec2:DescribeVpcAttribute
+              - ec2:DescribeVpcs
+              - cloudformation:DescribeType
+              - cloudformation:GetResource
+              - cloudformation:GetResourceRequestStatus
+            Resource: "*"
+            Condition:
+              StringEquals:
+                aws:RequestedRegion: !Ref AWS::Region
+          - Sid: ReadProductionVpcSecurityGroups
+            Effect: Allow
+            Action: ec2:GetSecurityGroupsForVpc
+            Resource: !Sub arn:${AWS::Partition}:ec2:${AWS::Region}:${AWS::AccountId}:vpc/vpc-441e5e22
+          - Sid: CreateRegionalNat
+            Effect: Allow
+            Action: cloudformation:CreateResource
+            Resource: "*"
+            Condition:
+              StringEquals:
+                aws:RequestedRegion: !Ref AWS::Region
+          - Sid: CreateRegionalNatServiceLinkedRole
+            Effect: Allow
+            Action: iam:CreateServiceLinkedRole
+            Resource: !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:role/aws-service-role/ec2-nat-gateway.amazonaws.com/AWSServiceRoleForNATGateway
+            Condition:
+              StringEquals:
+                iam:AWSServiceName: ec2-nat-gateway.amazonaws.com
+          - Sid: CreateNetworkResourcesInProductionVpc
+            Effect: Allow
+            Action: [ec2:CreateSubnet, ec2:CreateRouteTable, ec2:CreateSecurityGroup, ec2:CreateNatGateway]
+            Resource: !Sub arn:${AWS::Partition}:ec2:${AWS::Region}:${AWS::AccountId}:vpc/vpc-441e5e22
+          - Sid: CreateTaggedNetworkResources
+            Effect: Allow
+            Action: [ec2:CreateSubnet, ec2:CreateRouteTable, ec2:CreateSecurityGroup, ec2:CreateNatGateway]
+            Resource:
+              - !Sub arn:${AWS::Partition}:ec2:${AWS::Region}:${AWS::AccountId}:subnet/*
+              - !Sub arn:${AWS::Partition}:ec2:${AWS::Region}:${AWS::AccountId}:route-table/*
+              - !Sub arn:${AWS::Partition}:ec2:${AWS::Region}:${AWS::AccountId}:security-group/*
+              - !Sub arn:${AWS::Partition}:ec2:${AWS::Region}:${AWS::AccountId}:natgateway/*
+            Condition:
+              StringEquals:
+                aws:RequestTag/pulumi_project: thunderbird-addons
+                aws:RequestTag/pulumi_stack: prod
+          - Sid: TagNewNetworkResources
+            Effect: Allow
+            Action: ec2:CreateTags
+            Resource:
+              - !Sub arn:${AWS::Partition}:ec2:${AWS::Region}:${AWS::AccountId}:subnet/*
+              - !Sub arn:${AWS::Partition}:ec2:${AWS::Region}:${AWS::AccountId}:route-table/*
+              - !Sub arn:${AWS::Partition}:ec2:${AWS::Region}:${AWS::AccountId}:security-group/*
+              - !Sub arn:${AWS::Partition}:ec2:${AWS::Region}:${AWS::AccountId}:natgateway/*
+            Condition:
+              StringEquals:
+                ec2:CreateAction: [CreateSubnet, CreateRouteTable, CreateSecurityGroup, CreateNatGateway]
+                aws:RequestTag/pulumi_project: thunderbird-addons
+                aws:RequestTag/pulumi_stack: prod
+          - Sid: ConfigureParallelNetwork
+            Effect: Allow
+            Action:
+              - ec2:AssociateRouteTable
+              - ec2:DisassociateRouteTable
+              - ec2:ReplaceRouteTableAssociation
+              - ec2:CreateRoute
+              - ec2:ReplaceRoute
+              - ec2:DeleteRoute
+              - ec2:ModifySubnetAttribute
+              - ec2:AuthorizeSecurityGroupIngress
+              - ec2:AuthorizeSecurityGroupEgress
+              - ec2:RevokeSecurityGroupIngress
+              - ec2:RevokeSecurityGroupEgress
+              - ec2:CreateTags
+              - ec2:DeleteTags
+            Resource:
+              - !Sub arn:${AWS::Partition}:ec2:${AWS::Region}:${AWS::AccountId}:subnet/*
+              - !Sub arn:${AWS::Partition}:ec2:${AWS::Region}:${AWS::AccountId}:route-table/*
+              - !Sub arn:${AWS::Partition}:ec2:${AWS::Region}:${AWS::AccountId}:security-group/*
+            Condition:
+              StringEquals:
+                aws:ResourceTag/pulumi_project: thunderbird-addons
+                aws:ResourceTag/pulumi_stack: prod
+          # EC2 evaluates request tags on the rule, separately from the parent group.
+          - Sid: AddBackendRules
+            Effect: Allow
+            Action: ec2:AuthorizeSecurityGroupIngress
+            Resource:
+              - !Sub arn:${AWS::Partition}:ec2:${AWS::Region}:${AWS::AccountId}:security-group/sg-5133b52c
+              - !Sub arn:${AWS::Partition}:ec2:${AWS::Region}:${AWS::AccountId}:security-group/sg-d5539ea9
+            Condition:
+              ArnEquals:
+                ec2:Vpc: !Sub arn:${AWS::Partition}:ec2:${AWS::Region}:${AWS::AccountId}:vpc/vpc-441e5e22
+          - Sid: TagNewIngressRules
+            Effect: Allow
+            Action: ec2:CreateTags
+            Resource: !Sub arn:${AWS::Partition}:ec2:${AWS::Region}:${AWS::AccountId}:security-group-rule/*
+            Condition:
+              StringEquals:
+                ec2:CreateAction: AuthorizeSecurityGroupIngress
+                aws:RequestTag/pulumi_project: thunderbird-addons
+                aws:RequestTag/pulumi_stack: prod
+          - Sid: AuthorizeNewIngressRules
+            Effect: Allow
+            Action: ec2:AuthorizeSecurityGroupIngress
+            Resource: !Sub arn:${AWS::Partition}:ec2:${AWS::Region}:${AWS::AccountId}:security-group-rule/*
+            Condition:
+              StringEquals:
+                aws:RequestTag/pulumi_project: thunderbird-addons
+                aws:RequestTag/pulumi_stack: prod
+          - Sid: TagParallelIngressRules
+            Effect: Allow
+            Action: [ec2:CreateTags, ec2:DeleteTags]
+            Resource: !Sub arn:${AWS::Partition}:ec2:${AWS::Region}:${AWS::AccountId}:security-group-rule/*
+            Condition:
+              StringEquals:
+                aws:ResourceTag/pulumi_project: thunderbird-addons
+                aws:ResourceTag/pulumi_stack: prod
+
+  DataManagement:
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      Roles: [!Ref DeployRole]
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: ReadElasticSearch
+            Effect: Allow
+            Action: [es:DescribeElasticsearchDomain, es:DescribeElasticsearchDomainConfig, es:ListTags]
+            Resource: !Sub arn:${AWS::Partition}:es:${AWS::Region}:${AWS::AccountId}:domain/amo-tb
+          - Sid: ReadStorageAndCache
+            Effect: Allow
+            Action:
+              - elasticfilesystem:DescribeAccessPoints
+              - elasticfilesystem:DescribeFileSystems
+              - elasticfilesystem:DescribeMountTargets
+              - elasticache:DescribeCacheClusters
+              - elasticache:DescribeCacheParameterGroups
+              - elasticache:DescribeCacheParameters
+              - elasticache:DescribeCacheSubnetGroups
+              - elasticache:DescribeEngineDefaultParameters
+              - elasticache:DescribeReplicationGroups
+              - mq:DescribeBrokerEngineTypes
+            Resource: "*"
+            Condition:
+              StringEquals:
+                aws:RequestedRegion: !Ref AWS::Region
+          - Sid: CreateProductionAccessPoint
+            Effect: Allow
+            Action: elasticfilesystem:CreateAccessPoint
+            Resource: !Sub arn:${AWS::Partition}:elasticfilesystem:${AWS::Region}:${AWS::AccountId}:file-system/fs-55e85afc
+            Condition:
+              StringEquals:
+                aws:RequestTag/pulumi_project: thunderbird-addons
+                aws:RequestTag/pulumi_stack: prod
+          - Sid: TagAccessPointOnCreate
+            Effect: Allow
+            Action: elasticfilesystem:TagResource
+            # CreateAccessPoint is already limited to the production file system.
+            Resource: "*"
+            Condition:
+              StringEquals:
+                elasticfilesystem:CreateAction: CreateAccessPoint
+                aws:RequestedRegion: !Ref AWS::Region
+                aws:RequestTag/pulumi_project: thunderbird-addons
+                aws:RequestTag/pulumi_stack: prod
+          - Sid: MaintainProductionAccessPointTags
+            Effect: Allow
+            Action: [elasticfilesystem:ListTagsForResource, elasticfilesystem:TagResource, elasticfilesystem:UntagResource]
+            Resource: !Sub arn:${AWS::Partition}:elasticfilesystem:${AWS::Region}:${AWS::AccountId}:access-point/*
+            Condition:
+              StringEquals:
+                aws:ResourceTag/pulumi_project: thunderbird-addons
+                aws:ResourceTag/pulumi_stack: prod
+          - Sid: ConfigureProductionCaches
+            Effect: Allow
+            Action:
+              - elasticache:AddTagsToResource
+              - elasticache:CreateCacheCluster
+              - elasticache:CreateCacheParameterGroup
+              - elasticache:CreateCacheSubnetGroup
+              - elasticache:CreateReplicationGroup
+              - elasticache:DecreaseReplicaCount
+              - elasticache:IncreaseReplicaCount
+              - elasticache:ListTagsForResource
+              - elasticache:ModifyCacheCluster
+              - elasticache:ModifyCacheParameterGroup
+              - elasticache:ModifyCacheSubnetGroup
+              - elasticache:ModifyReplicationGroup
+              - elasticache:RemoveTagsFromResource
+              - elasticache:ResetCacheParameterGroup
+            Resource:
+              - !Sub arn:${AWS::Partition}:elasticache:${AWS::Region}:${AWS::AccountId}:cluster:thunderbird-addons-prod-*
+              - !Sub arn:${AWS::Partition}:elasticache:${AWS::Region}:${AWS::AccountId}:parametergroup:thunderbird-addons-prod-redis
+              - !Sub arn:${AWS::Partition}:elasticache:${AWS::Region}:${AWS::AccountId}:replicationgroup:thunderbird-addons-prod-redis
+              - !Sub arn:${AWS::Partition}:elasticache:${AWS::Region}:${AWS::AccountId}:subnetgroup:thunderbird-addons-prod-redis
+          - Sid: SelectDefaultMemcachedParameters
+            Effect: Allow
+            Action: elasticache:CreateCacheCluster
+            Resource: !Sub arn:${AWS::Partition}:elasticache:${AWS::Region}:${AWS::AccountId}:parametergroup:default.memcached1.6
+          - Sid: CreateProductionBroker
+            Effect: Allow
+            Action: mq:CreateBroker
+            Resource: "*"
+            Condition:
+              StringEquals:
+                aws:RequestedRegion: !Ref AWS::Region
+                aws:RequestTag/pulumi_project: thunderbird-addons
+                aws:RequestTag/pulumi_stack: prod
+          - Sid: ConfigureProductionBroker
+            Effect: Allow
+            Action: [mq:DescribeBroker, mq:ListTags, mq:CreateTags, mq:DeleteTags, mq:UpdateBroker, mq:RebootBroker, mq:ListUsers]
+            Resource: !Sub arn:${AWS::Partition}:mq:${AWS::Region}:${AWS::AccountId}:broker:atn-prod-rabbitmq:*
+          - Sid: ManageParallelBrokerSecret
+            Effect: Allow
+            Action:
+              - secretsmanager:CreateSecret
+              - secretsmanager:DescribeSecret
+              - secretsmanager:GetResourcePolicy
+              - secretsmanager:GetSecretValue
+              - secretsmanager:ListSecretVersionIds
+              - secretsmanager:PutSecretValue
+              - secretsmanager:TagResource
+              - secretsmanager:UntagResource
+              - secretsmanager:UpdateSecret
+              - secretsmanager:UpdateSecretVersionStage
+            Resource: !Sub arn:${AWS::Partition}:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:atn/prod/fargate/celery_broker-??????
+          - Sid: DescribeRuntimeSecrets
+            Effect: Allow
+            Action: secretsmanager:DescribeSecret
+            Resource:
+              - !Sub arn:${AWS::Partition}:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:atn/prod/fargate/api_key_secret-??????
+              - !Sub arn:${AWS::Partition}:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:atn/prod/fargate/mysql_ro-??????
+              - !Sub arn:${AWS::Partition}:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:atn/prod/fargate/mysql-??????
+          - Sid: RecordVerifiedImage
+            Effect: Allow
+            Action: [ssm:GetParameter, ssm:PutParameter]
+            Resource: !Sub arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/atn/prod/released-image-digest
+
+  ComputeManagement:
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      Roles: [!Ref DeployRole]
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: ReadRegionalCompute
+            Effect: Allow
+            Action:
+              - acm:DescribeCertificate
+              - application-autoscaling:DescribeScalableTargets
+              - application-autoscaling:DescribeScalingPolicies
+              - application-autoscaling:ListTagsForResource
+              - ecr:GetAuthorizationToken
+              - ecs:DescribeTaskDefinition
+              - ecs:ListTagsForResource
+              - elasticloadbalancing:DescribeListeners
+              - elasticloadbalancing:DescribeListenerAttributes
+              - elasticloadbalancing:DescribeListenerCertificates
+              - elasticloadbalancing:DescribeLoadBalancerAttributes
+              - elasticloadbalancing:DescribeLoadBalancers
+              - elasticloadbalancing:DescribeRules
+              - elasticloadbalancing:DescribeTags
+              - elasticloadbalancing:DescribeTargetGroupAttributes
+              - elasticloadbalancing:DescribeTargetGroups
+              - logs:DescribeLogGroups
+            Resource: "*"
+            Condition:
+              StringEquals:
+                aws:RequestedRegion: !Ref AWS::Region
+          - Sid: ReadQualifiedImage
+            Effect: Allow
+            Action: [ecr:BatchCheckLayerAvailability, ecr:BatchGetImage, ecr:DescribeImages, ecr:GetDownloadUrlForLayer]
+            Resource: !Sub arn:${AWS::Partition}:ecr:${AWS::Region}:${AWS::AccountId}:repository/atn-stage-addons-server
+          - Sid: ManageProductionImageRepository
+            Effect: Allow
+            Action:
+              - ecr:BatchCheckLayerAvailability
+              - ecr:BatchGetImage
+              - ecr:CompleteLayerUpload
+              - ecr:CreateRepository
+              - ecr:DescribeImages
+              - ecr:DescribeRepositories
+              - ecr:GetDownloadUrlForLayer
+              - ecr:InitiateLayerUpload
+              - ecr:ListTagsForResource
+              - ecr:PutImage
+              - ecr:PutImageScanningConfiguration
+              - ecr:PutImageTagMutability
+              - ecr:TagResource
+              - ecr:UntagResource
+              - ecr:UploadLayerPart
+            Resource: !Sub arn:${AWS::Partition}:ecr:${AWS::Region}:${AWS::AccountId}:repository/atn-prod-addons-server
+          - Sid: ConfigureClusters
+            Effect: Allow
+            Action: [ecs:CreateCluster, ecs:DescribeClusters, ecs:UpdateCluster, ecs:UpdateClusterSettings, ecs:TagResource, ecs:UntagResource]
+            Resource: !Sub arn:${AWS::Partition}:ecs:${AWS::Region}:${AWS::AccountId}:cluster/thunderbird-addons-prod-*
+          - Sid: RegisterProductionTaskDefinitions
+            Effect: Allow
+            Action: [ecs:RegisterTaskDefinition, ecs:TagResource]
+            Resource: !Sub arn:${AWS::Partition}:ecs:${AWS::Region}:${AWS::AccountId}:task-definition/thunderbird-addons-prod-*:*
+            Condition:
+              StringEquals:
+                aws:RequestTag/pulumi_stack: prod
+          - Sid: DeployProductionServices
+            Effect: Allow
+            Action: [ecs:CreateService, ecs:DescribeServices, ecs:UpdateService, ecs:TagResource, ecs:UntagResource]
+            Resource: !Sub arn:${AWS::Partition}:ecs:${AWS::Region}:${AWS::AccountId}:service/thunderbird-addons-prod-*/thunderbird-addons-prod-*
+          - Sid: RunStorageCheck
+            Effect: Allow
+            Action: ecs:RunTask
+            Resource: !Sub arn:${AWS::Partition}:ecs:${AWS::Region}:${AWS::AccountId}:task-definition/thunderbird-addons-prod-cron:*
+            Condition:
+              ArnEquals:
+                ecs:cluster: !Sub arn:${AWS::Partition}:ecs:${AWS::Region}:${AWS::AccountId}:cluster/thunderbird-addons-prod-worker
+          - Sid: ReadStorageCheckTask
+            Effect: Allow
+            Action: [ecs:DescribeTasks, ecs:StopTask]
+            Resource: !Sub arn:${AWS::Partition}:ecs:${AWS::Region}:${AWS::AccountId}:task/thunderbird-addons-prod-worker/*
+          - Sid: ConfigureEcsScaling
+            Effect: Allow
+            Action:
+              - application-autoscaling:RegisterScalableTarget
+              - application-autoscaling:DeregisterScalableTarget
+              - application-autoscaling:PutScalingPolicy
+              - application-autoscaling:DeleteScalingPolicy
+            Resource: !Sub arn:${AWS::Partition}:application-autoscaling:${AWS::Region}:${AWS::AccountId}:scalable-target/*
+            Condition:
+              StringEquals:
+                application-autoscaling:service-namespace: ecs
+              StringEqualsIfExists:
+                aws:ResourceTag/pulumi_project: thunderbird-addons
+                aws:ResourceTag/pulumi_stack: prod
+                aws:RequestTag/pulumi_stack: prod
+          - Sid: TagNewScalingTargets
+            Effect: Allow
+            Action: application-autoscaling:TagResource
+            Resource: !Sub arn:${AWS::Partition}:application-autoscaling:${AWS::Region}:${AWS::AccountId}:scalable-target/*
+            Condition:
+              StringEquals:
+                aws:RequestTag/pulumi_project: thunderbird-addons
+                aws:RequestTag/pulumi_stack: prod
+          - Sid: MaintainScalingTargetTags
+            Effect: Allow
+            Action: [application-autoscaling:TagResource, application-autoscaling:UntagResource]
+            Resource: !Sub arn:${AWS::Partition}:application-autoscaling:${AWS::Region}:${AWS::AccountId}:scalable-target/*
+            Condition:
+              StringEquals:
+                aws:ResourceTag/pulumi_project: thunderbird-addons
+                aws:ResourceTag/pulumi_stack: prod
+          - Sid: ManageProductionSchedules
+            Effect: Allow
+            Action: [scheduler:CreateSchedule, scheduler:GetSchedule, scheduler:UpdateSchedule, scheduler:DeleteSchedule]
+            Resource: !Sub arn:${AWS::Partition}:scheduler:${AWS::Region}:${AWS::AccountId}:schedule/thunderbird-addons-prod-cron/thunderbird-addons-prod-*
+          - Sid: ManageProductionScheduleGroup
+            Effect: Allow
+            Action: [scheduler:CreateScheduleGroup, scheduler:GetScheduleGroup, scheduler:ListTagsForResource, scheduler:TagResource, scheduler:UntagResource]
+            Resource: !Sub arn:${AWS::Partition}:scheduler:${AWS::Region}:${AWS::AccountId}:schedule-group/thunderbird-addons-prod-cron
+          - Sid: ManageProductionLogs
+            Effect: Allow
+            Action: [logs:CreateLogGroup, logs:PutRetentionPolicy, logs:DeleteRetentionPolicy, logs:ListTagsForResource, logs:ListTagsLogGroup, logs:TagResource, logs:UntagResource]
+            Resource:
+              - !Sub arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/ecs/thunderbird-addons-prod-*
+          - Sid: ReadStorageCheckLogs
+            Effect: Allow
+            Action: logs:GetLogEvents
+            Resource: !Sub arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/ecs/thunderbird-addons-prod-cron:log-stream:cron/cron/*
+
+  LoadBalancerManagement:
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      Roles: [!Ref DeployRole]
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: ConfigureLoadBalancers
+            Effect: Allow
+            Action:
+              - elasticloadbalancing:AddTags
+              - elasticloadbalancing:CreateListener
+              - elasticloadbalancing:CreateLoadBalancer
+              - elasticloadbalancing:ModifyLoadBalancerAttributes
+              - elasticloadbalancing:RemoveTags
+              - elasticloadbalancing:SetIpAddressType
+              - elasticloadbalancing:SetSecurityGroups
+              - elasticloadbalancing:SetSubnets
+            Resource: !Sub arn:${AWS::Partition}:elasticloadbalancing:${AWS::Region}:${AWS::AccountId}:loadbalancer/app/atn-prod-*/*
+          - Sid: ConfigureTargetGroups
+            Effect: Allow
+            Action: [elasticloadbalancing:AddTags, elasticloadbalancing:CreateTargetGroup, elasticloadbalancing:ModifyTargetGroup, elasticloadbalancing:ModifyTargetGroupAttributes, elasticloadbalancing:RemoveTags]
+            Resource: !Sub arn:${AWS::Partition}:elasticloadbalancing:${AWS::Region}:${AWS::AccountId}:targetgroup/atn-prod-*/*
+          - Sid: ConfigureListenersAndRules
+            Effect: Allow
+            Action:
+              - elasticloadbalancing:AddTags
+              - elasticloadbalancing:CreateRule
+              - elasticloadbalancing:ModifyListener
+              - elasticloadbalancing:ModifyRule
+              - elasticloadbalancing:RemoveTags
+              - elasticloadbalancing:SetRulePriorities
+            Resource:
+              - !Sub arn:${AWS::Partition}:elasticloadbalancing:${AWS::Region}:${AWS::AccountId}:listener/app/atn-prod-*/*/*
+              - !Sub arn:${AWS::Partition}:elasticloadbalancing:${AWS::Region}:${AWS::AccountId}:listener-rule/app/atn-prod-*/*/*/*

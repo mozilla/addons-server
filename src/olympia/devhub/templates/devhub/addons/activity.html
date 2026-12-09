@@ -5,7 +5,9 @@
 {% endblock %}
 
 {% block rss_feed %}
-<link rel="alternate" type="application/rss+xml" title="RSS" href="{{ rss }}">
+{% if rss %}
+  <link rel="alternate" type="application/rss+xml" title="RSS" href="{{ rss }}">
+{% endif %}
 {% endblock %}
 
 {% block content %}
@@ -24,7 +26,7 @@
       {% if pager.object_list %}
         {% for item in pager.object_list %}
         <div class="item">
-          <img class="icon" width="32" height="32" src="{{ addon.icon_url }}" alt="">
+          <img class="icon" width="32" height="32" src="{{ addon.get_icon_url(32) if addon else '' }}" alt="">
           <p>
             <span class="action {{ log_action_class(item.action) }}"></span>
             {{ item }}
@@ -76,8 +78,10 @@
     </div>
 
   </div> {# refine-results #}
-  <p class="secondary-feed">
-    <a href="{{ rss }}" class="subscribe">{{ _('Subscribe to this feed') }}</a>
-  </p>
+  {% if rss %}
+    <p class="secondary-feed">
+      <a href="{{ rss }}" class="subscribe">{{ _('Subscribe to this feed') }}</a>
+    </p>
+  {% endif %}
 </section>
 {% endblock %}

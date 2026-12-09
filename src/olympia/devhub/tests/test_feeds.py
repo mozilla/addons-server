@@ -1,6 +1,10 @@
 import uuid
 
-from urllib import urlencode
+from django.utils.encoding import force_text
+
+import mock
+import six
+from six.moves.urllib_parse import urlencode
 
 from pyquery import PyQuery as pq
 
@@ -10,9 +14,28 @@ from olympia.amo.urlresolvers import reverse
 from olympia.bandwagon.models import Collection
 from olympia.devhub.models import RssKey
 from olympia.devhub.tests.test_views import HubTest
+from olympia.devhub.views import _get_rss_feed
 from olympia.ratings.models import Rating
 from olympia.tags.models import Tag
 from olympia.versions.models import Version
+
+
+@mock.patch('olympia.devhub.views.RssKey')
+def test_read_only_rss_feed(rss_key, settings):
+    settings.READ_ONLY = True
+    user = mock.sentinel.user
+    rows = rss_key.objects.filter.return_value
+    rows.first.return_value = None
+
+    assert _get_rss_feed('devhub.feed_all', user=user) is None
+
+    key = rows.first.return_value = mock.Mock(key=uuid.uuid4())
+    assert _get_rss_feed('devhub.feed_all', user=user) == (
+        reverse('devhub.feed_all') + '?privaterss=' + key.key.hex)
+    assert rss_key.mock_calls == [
+        mock.call.objects.filter(user=user),
+        mock.call.objects.filter().first(),
+    ] * 2
 
 
 class TestActivity(HubTest):
@@ -28,34 +51,34 @@ class TestActivity(HubTest):
     def log_creates(self, num, addon=None):
         if not addon:
             addon = self.addon
-        for i in xrange(num):
+        for i in range(num):
             ActivityLog.create(amo.LOG.CREATE_ADDON, addon)
 
     def log_updates(self, num, version_string='1'):
         version = Version.objects.create(version=version_string,
                                          addon=self.addon)
 
-        for i in xrange(num):
+        for i in range(num):
             ActivityLog.create(amo.LOG.ADD_VERSION, self.addon, version)
 
     def log_status(self, num):
-        for i in xrange(num):
+        for i in range(num):
             ActivityLog.create(amo.LOG.USER_DISABLE, self.addon)
 
     def log_collection(self, num, prefix='foo'):
-        for i in xrange(num):
+        for i in range(num):
             collection = Collection.objects.create(name='%s %d' % (prefix, i))
             ActivityLog.create(amo.LOG.ADD_TO_COLLECTION, self.addon,
                                collection)
 
     def log_tag(self, num, prefix='foo'):
-        for i in xrange(num):
+        for i in range(num):
             tag = Tag.objects.create(tag_text='%s %d' % (prefix, i))
             ActivityLog.create(amo.LOG.ADD_TAG, self.addon, tag)
 
     def log_rating(self, num):
         rating = Rating(addon=self.addon)
-        for i in xrange(num):
+        for i in range(num):
             ActivityLog.create(amo.LOG.ADD_RATING, self.addon, rating)
 
     def get_response(self, **kwargs):
@@ -175,35 +198,35 @@ class TestActivity(HubTest):
     def test_rss(self):
         self.log_creates(5)
         # This will give us a new RssKey
-        r = self.get_response()
+        self.get_response()
         key = RssKey.objects.get()
 
-        # Make sure we generate none-verbose uuid key by default.
-        assert '-' not in key.key
+        assert isinstance(key.key, uuid.UUID)
 
-        r = self.get_response(privaterss=key.key)
-        assert r['content-type'] == 'application/rss+xml; charset=utf-8'
-        assert '<title>Recent Changes for My Add-ons</title>' in r.content
+        res = self.get_response(privaterss=key.key)
+        assert res['content-type'] == 'application/rss+xml; charset=utf-8'
+        assert b'<title>Recent Changes for My Add-ons</title>' in res.content
 
     def test_rss_accepts_verbose(self):
         self.log_creates(5)
-        r = self.get_response()
+        self.get_response()
         key = RssKey.objects.get()
-        r = self.get_response(privaterss=str(uuid.UUID(key.key)))
-        assert r['content-type'] == 'application/rss+xml; charset=utf-8'
-        assert '<title>Recent Changes for My Add-ons</title>' in r.content
+        res = self.get_response(privaterss=str(key.key))
+        assert res['content-type'] == 'application/rss+xml; charset=utf-8'
+        assert b'<title>Recent Changes for My Add-ons</title>' in res.content
 
     def test_rss_single(self):
         self.log_creates(5)
         self.log_creates(13, self.addon2)
 
         # This will give us a new RssKey
-        r = self.get_response(addon=self.addon.id)
+        self.get_response(addon=self.addon.id)
         key = RssKey.objects.get()
-        r = self.get_response(privaterss=key.key)
-        assert r['content-type'] == 'application/rss+xml; charset=utf-8'
-        assert len(pq(r.content)('item')) == 5
-        assert '<title>Recent Changes for %s</title>' % self.addon in r.content
+        res = self.get_response(privaterss=key.key)
+        assert res['content-type'] == 'application/rss+xml; charset=utf-8'
+        assert len(pq(res.content)('item')) == 5
+        assert '<title>Recent Changes for %s</title>' % self.addon in (
+            force_text(res.content))
 
     def test_rss_unlisted_addon(self):
         """Unlisted addon logs appear in the rss feed."""
@@ -228,8 +251,8 @@ class TestActivity(HubTest):
         self.log_creates(1)
         doc = self.get_pq()
         assert len(doc('.item')) == 1
-        assert '<script>' not in unicode(doc), 'XSS FTL'
-        assert '&lt;script&gt;' in unicode(doc), 'XSS FTL'
+        assert '<script>' not in six.text_type(doc), 'XSS FTL'
+        assert '&lt;script&gt;' in six.text_type(doc), 'XSS FTL'
 
     def test_xss_unlisted_addon(self):
         self.addon.name = ("<script>alert('Buy more Diet Mountain Dew.')"
@@ -239,53 +262,53 @@ class TestActivity(HubTest):
         self.log_creates(1)
         doc = self.get_pq()
         assert len(doc('.item')) == 2
-        assert '<script>' not in unicode(doc), 'XSS FTL'
-        assert '&lt;script&gt;' in unicode(doc), 'XSS FTL'
+        assert '<script>' not in six.text_type(doc), 'XSS FTL'
+        assert '&lt;script&gt;' in six.text_type(doc), 'XSS FTL'
 
     def test_xss_collections(self):
         self.log_collection(1, "<script>alert('v1@gra for u')</script>")
         doc = self.get_pq()
         assert len(doc('.item')) == 1
-        assert '<script>' not in unicode(doc), 'XSS FTL'
-        assert '&lt;script&gt;' in unicode(doc), 'XSS FTL'
+        assert '<script>' not in six.text_type(doc), 'XSS FTL'
+        assert '&lt;script&gt;' in six.text_type(doc), 'XSS FTL'
 
     def test_xss_collections_unlisted_addon(self):
         self.make_addon_unlisted(self.addon)
         self.log_collection(1, "<script>alert('v1@gra for u')</script>")
         doc = self.get_pq()
         assert len(doc('.item')) == 2
-        assert '<script>' not in unicode(doc), 'XSS FTL'
-        assert '&lt;script&gt;' in unicode(doc), 'XSS FTL'
+        assert '<script>' not in six.text_type(doc), 'XSS FTL'
+        assert '&lt;script&gt;' in six.text_type(doc), 'XSS FTL'
 
     def test_xss_tags(self):
         self.log_tag(1, "<script src='x.js'>")
         doc = self.get_pq()
         assert len(doc('.item')) == 1
-        assert '<script' not in unicode(doc('.item')), 'XSS FTL'
-        assert '&lt;script' in unicode(doc('.item')), 'XSS FTL'
+        assert '<script' not in six.text_type(doc('.item')), 'XSS FTL'
+        assert '&lt;script' in six.text_type(doc('.item')), 'XSS FTL'
 
     def test_xss_tags_unlisted_addon(self):
         self.make_addon_unlisted(self.addon)
         self.log_tag(1, "<script src='x.js'>")
         doc = self.get_pq()
         assert len(doc('.item')) == 2
-        assert '<script' not in unicode(doc('.item')), 'XSS FTL'
-        assert '&lt;script' in unicode(doc('.item')), 'XSS FTL'
+        assert '<script' not in six.text_type(doc('.item')), 'XSS FTL'
+        assert '&lt;script' in six.text_type(doc('.item')), 'XSS FTL'
 
     def test_xss_versions(self):
         self.log_updates(1, "<script src='x.js'>")
         doc = self.get_pq()
         assert len(doc('.item')) == 1
-        assert '<script' not in unicode(doc('.item')), 'XSS FTL'
-        assert '&lt;script' in unicode(doc('.item')), 'XSS FTL'
+        assert '<script' not in six.text_type(doc('.item')), 'XSS FTL'
+        assert '&lt;script' in six.text_type(doc('.item')), 'XSS FTL'
 
     def test_xss_versions_unlisted_addon(self):
         self.make_addon_unlisted(self.addon)
         self.log_updates(1, "<script src='x.js'>")
         doc = self.get_pq()
         assert len(doc('.item')) == 2
-        assert '<script' not in unicode(doc('.item')), 'XSS FTL'
-        assert '&lt;script' in unicode(doc('.item')), 'XSS FTL'
+        assert '<script' not in six.text_type(doc('.item')), 'XSS FTL'
+        assert '&lt;script' in six.text_type(doc('.item')), 'XSS FTL'
 
     def test_hidden(self):
         version = Version.objects.create(addon=self.addon)
@@ -293,11 +316,11 @@ class TestActivity(HubTest):
         res = self.get_response(addon=self.addon.id)
         key = RssKey.objects.get()
         res = self.get_response(privaterss=key.key)
-        assert "<title>Comment on" not in res.content
+        assert b'<title>Comment on' not in res.content
 
     def test_no_guid(self):
         self.log_creates(1)
         self.get_response(addon=self.addon.id)
         key = RssKey.objects.get()
         res = self.get_response(privaterss=key.key)
-        assert "<guid>" not in res.content
+        assert b'<guid>' not in res.content

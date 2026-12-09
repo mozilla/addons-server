@@ -7,10 +7,9 @@ from django.db.transaction import non_atomic_requests
 from django.http import (
     Http404, HttpResponsePermanentRedirect, HttpResponseRedirect)
 from django.shortcuts import get_object_or_404, redirect
-from django.utils.translation import ugettext_lazy as _
+from django.utils.translation import gettext_lazy as _
 from django.views.decorators.cache import cache_page
 
-from product_details import product_details
 
 from olympia import amo
 from olympia.addons.models import Addon, AddonCategory, Category, FrozenAddon
@@ -19,10 +18,9 @@ from olympia.addons.views import BaseFilter
 from olympia.amo.models import manual_order
 from olympia.amo.urlresolvers import reverse
 from olympia.amo.utils import render
+from olympia.core.languages import ALL_LANGUAGES
 
 
-languages = dict((lang.lower(), val)
-                 for lang, val in product_details.languages.items())
 PAGINATE_PERSONAS_BY = 30
 MIN_COUNT_FOR_LANDING = 4
 
@@ -36,9 +34,9 @@ def locale_display_name(locale):
     if not locale:
         raise KeyError
 
-    if locale.lower() in languages:
-        v = languages[locale.lower()]
-        return v['English'], v['native']
+    if locale.lower() in ALL_LANGUAGES:
+        v = ALL_LANGUAGES[locale.lower()]
+        return v['english'], v['native']
     else:
         # Take out the regional portion and try again.
         hyphen = locale.rfind('-')
@@ -94,7 +92,7 @@ def _get_locales(addons):
             english, native = locale_display_name(locale)
             # Add the locale as a differentiator if we had to strip the
             # regional portion.
-            if locale not in languages:
+            if locale not in ALL_LANGUAGES:
                 native = '%s (%s)' % (native, locale)
             addon.locale_display, addon.locale_native = english, native
         except KeyError:
@@ -103,9 +101,10 @@ def _get_locales(addons):
 
     # We don't need the whole add-on so only store the parts in use.
     def slim(addon):
-        return {'slug': addon.slug,
-                'file_size': addon.current_version.all_files[0].size,
-                'locale_disambiguation': addon.locale_disambiguation}
+        return {
+            'slug': addon.slug,
+            'file_size': addon.current_version.all_files[0].size,
+        }
 
     locales = {}
     for locale, addons in amo.utils.sorted_groupby(addons, 'target_locale'):
@@ -277,14 +276,21 @@ class PersonasFilter(BaseFilter):
     def filter_rating(self):
         return self.base_queryset.order_by('-bayesian_rating')
 
+
+def static_theme_categories(app):
+    categories = Category.objects.filter(type=amo.ADDON_STATICTHEME)
+    if app == amo.ANDROID:
+        return categories.filter(application=amo.ANDROID.id)
+    return categories.exclude(application=amo.ANDROID.id)
+
+
 @non_atomic_requests
 def staticthemes(request, category=None):
     TYPE = amo.ADDON_STATICTHEME
 
-    categories = Category.objects.filter(type=TYPE)
+    categories = static_theme_categories(request.APP)
     if category is not None:
-        q = Category.objects.filter(type=TYPE)
-        category = get_object_or_404(q, slug=category)
+        category = get_object_or_404(categories, slug=category)
 
     sort = request.GET.get('sort')
     if not sort and category and category.count > 4:
@@ -310,7 +316,7 @@ def staticthemes(request, category=None):
 def personas_listing(request, category_slug=None):
     # Common pieces used by browse and search.
     TYPE = amo.ADDON_STATICTHEME
-    qs = Category.objects.filter(type=TYPE)
+    qs = static_theme_categories(request.APP)
     categories = sorted(qs, key=attrgetter('weight', 'name'))
 
     frozen = list(FrozenAddon.objects.values_list('addon', flat=True))
@@ -320,7 +326,7 @@ def personas_listing(request, category_slug=None):
     cat = None
     if category_slug is not None:
         try:
-            cat = Category.objects.filter(slug=category_slug, type=TYPE)[0]
+            cat = qs.filter(slug=category_slug)[0]
         except IndexError:
             # Maybe it's a Complete Theme?
             try:

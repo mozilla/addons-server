@@ -1,7 +1,5 @@
 from django.db.transaction import non_atomic_requests
-from django.utils.translation import ugettext
-
-import waffle
+from django.utils.translation import gettext
 
 from olympia import amo
 from olympia.amo.feeds import BaseFeed
@@ -14,10 +12,7 @@ from .models import AppVersion
 
 def get_versions(order=('application', 'version_int')):
     def fetch_versions():
-        if waffle.switch_is_active('disallow-thunderbird-and-seamonkey'):
-            apps = amo.APP_USAGE_FIREFOXES_ONLY
-        else:
-            apps = amo.APP_USAGE
+        apps = amo.APP_USAGE
         versions = {app.id: [] for app in apps}
         qs = list(AppVersion.objects.order_by(*order)
                   .filter(application__in=versions)
@@ -40,13 +35,13 @@ class AppversionsFeed(BaseFeed):
     # wanky.  I blame fligtar.
 
     def title(self):
-        return ugettext(u'Application Versions')
+        return gettext('Application Versions')
 
     def link(self):
         return absolutify(url('apps.appversions'))
 
     def description(self):
-        return ugettext(u'Acceptable versions for all applications on AMO.')
+        return gettext('Acceptable versions for all applications on AMO.')
 
     def items(self):
         apps, versions = get_versions(order=('application', '-version_int'))

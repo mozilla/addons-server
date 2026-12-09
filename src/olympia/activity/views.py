@@ -2,7 +2,8 @@ import json
 
 from django.conf import settings
 from django.shortcuts import get_object_or_404
-from django.utils.translation import ugettext
+from django.utils.encoding import force_text
+from django.utils.translation import gettext
 
 from rest_framework import status
 from rest_framework.decorators import (
@@ -63,7 +64,7 @@ class VersionReviewNotesViewSet(AddonChildMixin, ListModelMixin,
         latest_version = version.addon.find_latest_version(
             channel=version.channel, exclude=())
         if version != latest_version:
-            raise ParseError(ugettext(
+            raise ParseError(gettext(
                 'Only latest versions of addons can have notes added.'))
         activity_object = log_and_notify(
             action_from_user(request.user, version), request.data['comments'],
@@ -81,7 +82,7 @@ class EmailCreationPermission(object):
     def has_permission(self, request, view):
         try:
             # request.data isn't available at this point.
-            data = json.loads(request.body)
+            data = json.loads(force_text(request.body))
         except ValueError:
             # Verification checks don't send JSON, but do send the key as POST.
             data = request.POST

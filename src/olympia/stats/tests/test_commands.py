@@ -16,6 +16,8 @@ import mock
 from olympia import amo
 from olympia.addons.models import Addon, MigratedLWT, Persona
 from olympia.amo.tests import TestCase, addon_factory
+from olympia.lib.es.management.commands.reindex import get_modules
+from olympia.stats.cron import index_latest_stats
 from olympia.stats.management.commands import get_stats_data
 from olympia.stats.management.commands.download_counts_from_file import \
     is_valid_source  # noqa
@@ -25,6 +27,15 @@ from olympia.stats.models import (
 
 
 hive_folder = os.path.join(settings.ROOT, 'src/olympia/stats/fixtures/files')
+
+
+@override_settings(ENABLE_ADDON_STATS_INDEX=False)
+def test_disabled_addon_stats_index_skips_indexing():
+    assert set(get_modules(with_stats=True)) == {settings.ES_INDEXES['default']}
+    assert index_latest_stats() is False
+    with mock.patch('olympia.stats.management.commands.index_stats.group') as group:
+        management.call_command('index_stats')
+        group.assert_not_called()
 
 
 class FixturesFolderMixin(object):
@@ -338,7 +349,7 @@ class TestThemeADICommand(FixturesFolderMixin, TestCase):
                 {u'Unknown': 3, u'userEnabled': 1259, u'userDisabled': 58})
         assert uc.oses == {u'WINNT': 1122, u'Darwin': 114, u'Linux': 84}
         assert uc.locales[u'es-ES'] == 20
-        assert (uc.applications[u'{92650c4d-4b8e-4d2a-b7eb-24ecf4f6b63a}'] ==
+        assert (uc.applications[u'{aa3c5121-dab2-40e2-81ca-7ea25febc110}'] ==
                 {u'2.0': 3})
 
 

@@ -1,6 +1,6 @@
 import json
-import urlparse
 from collections import OrderedDict
+from six.moves.urllib_parse import urljoin
 
 from django.conf import settings
 from django.utils.http import urlencode
@@ -11,6 +11,7 @@ from django_statsd.clients import statsd
 
 import olympia.core.logger
 from olympia import amo
+from urllib.parse import urlparse, urljoin
 
 
 log = olympia.core.logger.getLogger('z.amo')
@@ -30,11 +31,11 @@ def call_recommendation_server(server, client_id_or_guid, data, verb='get'):
     }
     if verb == 'get':
         params = OrderedDict(sorted(data.items(), key=lambda t: t[0]))
-        endpoint = urlparse.urljoin(server, '%s/%s%s' % (
+        endpoint = urljoin(server, '%s/%s%s' % (
             client_id_or_guid, '?' if params else '', urlencode(params)))
 
     else:
-        endpoint = urlparse.urljoin(server, '%s/' % client_id_or_guid)
+        endpoint = urljoin(server, '%s/' % client_id_or_guid)
         request_kwargs['json'] = data
     log.debug(u'Calling recommendation server: {0}'.format(endpoint))
     try:
@@ -67,20 +68,21 @@ def get_disco_recommendations(hashed_client_id, overrides):
     guids = call_recommendation_server(
         settings.RECOMMENDATION_ENGINE_URL, hashed_client_id, data,
         verb='post')
-    qs = Addon.objects.select_related('discoveryitem').public().filter(
-        guid__in=guids)
-    result = []
-    for addon in qs:
-        try:
-            addon.discoveryitem
-        except DiscoveryItem.DoesNotExist:
-            # This just means the add-on isn't "known" as a possible
-            # recommendation, but this is fine: create a dummy instance, and
-            # it will use the add-on name and description to build the data
-            # we need to return in the API.
-            addon.discoveryitem = DiscoveryItem(addon=addon)
-        result.append(addon.discoveryitem)
-    return result
+    results = []
+    if guids:
+        qs = Addon.objects.select_related('discoveryitem').public().filter(
+            guid__in=guids)
+        for addon in qs:
+            try:
+                addon.discoveryitem
+            except DiscoveryItem.DoesNotExist:
+                # This just means the add-on isn't "known" as a possible
+                # recommendation, but this is fine: create a dummy instance,
+                # and it will use the add-on name and description to build the
+                # data we need to return in the API.
+                addon.discoveryitem = DiscoveryItem(addon=addon)
+            results.append(addon.discoveryitem)
+    return results
 
 
 def replace_extensions(source, replacements):

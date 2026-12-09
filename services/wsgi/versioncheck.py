@@ -11,3 +11,6 @@ for path in ['../',
     site.addsitedir(os.path.abspath(os.path.join(wsgidir, path)))
 
 from update import application  # noqa
+from services.wsgi.asgi import adapt_wsgi  # noqa
+
+asgi_application = adapt_wsgi(application)

@@ -1,5 +1,9 @@
 from django.shortcuts import get_object_or_404
-from django.utils.translation import ugettext, ugettext_lazy as _
+from django.utils.encoding import force_bytes
+from django.utils.translation import gettext, gettext_lazy as _
+
+import six
+from six.moves.urllib_parse import quote, urljoin
 
 from olympia import amo
 from olympia.addons.models import Addon, Category
@@ -25,7 +29,7 @@ class AddonFeedMixin(object):
 
     def item_description(self, addon):
         """Description for particular add-on (<item><description>)"""
-        return unicode(addon.description) or ''
+        return six.text_type(addon.description) or ''
 
     def item_author_name(self, addon):
         """Author for a particular add-on (<item><dc:creator>)"""
@@ -40,10 +44,11 @@ class AddonFeedMixin(object):
         return addon.created if sort == 'created' else addon.last_updated
 
     def item_guid(self, addon):
-        """Guid for a particuar version (<item><guid>)"""
-        url_ = reverse('addons.versions',
-                       args=[addon.slug, addon.current_version])
-        return absolutify(url_)
+        """Guid for a particular version (<item><guid>)"""
+        guid = urljoin(
+            reverse('addons.versions', args=[addon.slug]),
+            quote(force_bytes(addon.current_version.version)))
+        return absolutify(guid)
 
 
 class CategoriesRss(AddonFeedMixin, BaseFeed):
@@ -62,7 +67,7 @@ class CategoriesRss(AddonFeedMixin, BaseFeed):
 
     def title(self, category):
         """Title for the feed as a whole"""
-        name = category.name if category else ugettext('Extensions')
+        name = category.name if category else gettext('Extensions')
         return u'%s :: %s' % (name, page_name(self.request.APP))
 
     def link(self, category):
@@ -73,9 +78,9 @@ class CategoriesRss(AddonFeedMixin, BaseFeed):
         """Description for the feed as a whole"""
         if category:
             # L10n: %s is a category name.
-            return ugettext(u'%s Add-ons') % category.name
+            return gettext('%s Add-ons') % category.name
         else:
-            return ugettext('Extensions')
+            return gettext('Extensions')
 
     def items(self, category):
         """Return the Addons for this Category to be output as RSS <item>'s"""
@@ -95,9 +100,9 @@ class ExtensionCategoriesRss(CategoriesRss):
         """Description for the feed as a whole."""
         if category:
             # L10n: %s is a category name.
-            return ugettext(u'%s Add-ons') % category.name
+            return gettext('%s Add-ons') % category.name
         else:
-            return ugettext('Extensions')
+            return gettext('Extensions')
 
 
 class ThemeCategoriesRss(CategoriesRss):
@@ -110,7 +115,7 @@ class ThemeCategoriesRss(CategoriesRss):
         """Description for the feed as a whole."""
         if category:
             # L10n: %s is a category name.
-            return ugettext(u'%s Themes') % category.name
+            return gettext('%s Themes') % category.name
         else:
             return self.title
 
@@ -121,11 +126,11 @@ class FeaturedRss(AddonFeedMixin, BaseFeed):
     def get_object(self, request):
         self.request = request
         self.app = request.APP
-        self.appname = unicode(request.APP.pretty)
+        self.appname = six.text_type(request.APP.pretty)
 
     def title(self):
         """Title for the feed"""
-        return ugettext('Featured Add-ons :: %s') % page_name(self.app)
+        return gettext('Featured Add-ons :: %s') % page_name(self.app)
 
     def link(self):
         """Link for the feed"""
@@ -134,7 +139,7 @@ class FeaturedRss(AddonFeedMixin, BaseFeed):
     def description(self):
         """Description for the feed"""
         # L10n: %s is an app name.
-        return ugettext(
+        return gettext(
             'Here\'s a few of our favorite add-ons to help you get'
             ' started customizing %s.') % self.appname
 
@@ -153,12 +158,12 @@ class SearchToolsRss(AddonFeedMixin, BaseFeed):
         """Description of this feed."""
         if self.category:
             # L10n: %s is a category name.
-            return ugettext(
-                u'Search tools relating to %s') % self.category.name
+            return gettext(
+                'Search tools relating to %s') % self.category.name
         elif self.show_featured:
-            return ugettext('Search tools and search-related extensions')
+            return gettext('Search tools and search-related extensions')
         else:
-            return ugettext('Search tools')
+            return gettext('Search tools')
 
     def get_object(self, request, category=None):
         if category:
@@ -204,7 +209,7 @@ class SearchToolsRss(AddonFeedMixin, BaseFeed):
 
     def title(self):
         """Title for the feed as a whole"""
-        base = ugettext('Search Tools')
+        base = gettext('Search Tools')
         if self.category:
             base = u'%s :: %s' % (self.category.name, base)
         return u'%s :: %s' % (base, page_name(self.request.APP))
