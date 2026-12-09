@@ -1,7 +1,7 @@
 # Production Fargate deployment alongside the existing EC2 services.
 # The web ALB serves the DNS-only reviewer hostname. Services start paused.
 deployment:
-  servicesEnabled: false
+  servicesEnabled: true
   writable: false
   workersEnabled: false
   schedulesEnabled: false
