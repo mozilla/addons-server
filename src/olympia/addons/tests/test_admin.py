@@ -135,6 +135,26 @@ class TestAddonAdmin(TestCase):
         assert response.status_code == 200
         assert addon.guid in response.content.decode('utf-8')
 
+    def test_list_filtered_by_authors(self):
+        author = user_factory()
+        other_author = user_factory()
+        addon = addon_factory(users=[author])
+        other_addon = addon_factory(users=[other_author])
+        addon_factory()
+        user = user_factory(email='someone@mozilla.com')
+        self.grant_permission(user, amo.permissions.ADDONS_EDIT)
+        self.client.force_login_with_2fa(user)
+
+        response = self.client.get(self.list_url, {'authors': author.pk})
+        assert response.status_code == 200
+        assert list(response.context['cl'].result_list) == [addon]
+
+        response = self.client.get(
+            self.list_url, {'authors__in': f'{author.pk},{other_author.pk}'}
+        )
+        assert response.status_code == 200
+        assert set(response.context['cl'].result_list) == {addon, other_addon}
+
     def test_list_show_link_to_reviewer_tools_listed(self):
         addon = addon_factory()
         version_factory(addon=addon, channel=amo.CHANNEL_LISTED)
