@@ -161,6 +161,43 @@ class TestAddonsLinterListed(TestAddonsLinterBase):
         version = version_factory(addon=addon, version='20140102')
         self.check_file(version.files.get())
 
+    @mock.patch('olympia.devhub.utils.parse_addon')
+    def test_experiment_upload_is_validated_as_experiment(self, parse_addon):
+        """An upload that uses `experiment_apis` or `theme_experiment` must
+        reach the linter as an experiment, which is what makes
+        `run_addons_linter` pass `--privileged`. Otherwise the linter rejects
+        the manifest field."""
+        parse_addon.return_value = {
+            'guid': '{experiment-guid}',
+            'version': '1.0',
+            'is_webextension': True,
+            'is_experiment': True,
+        }
+
+        utils.Validator(self.file_upload, listed=True)
+
+        self.validate_upload.assert_called_once_with(
+            [self.file_upload.path],
+            {'channel': amo.RELEASE_CHANNEL_LISTED, 'is_experiment': True,
+             'hash_': ''})
+
+    @mock.patch('olympia.devhub.utils.parse_addon')
+    def test_non_experiment_upload_is_not_validated_as_experiment(
+            self, parse_addon):
+        parse_addon.return_value = {
+            'guid': '{plain-guid}',
+            'version': '1.0',
+            'is_webextension': True,
+            'is_experiment': False,
+        }
+
+        utils.Validator(self.file_upload, listed=False)
+
+        self.validate_upload.assert_called_once_with(
+            [self.file_upload.path],
+            {'channel': amo.RELEASE_CHANNEL_UNLISTED, 'is_experiment': False,
+             'hash_': ''})
+
 
 class TestLimitAddonsLinterResults(TestCase):
     """Test that higher priority messages are truncated last."""

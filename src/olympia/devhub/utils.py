@@ -287,7 +287,8 @@ class Validator(object):
                 addon_data = None
             else:
                 file_.update(version=addon_data.get('version'))
-            validate_task = self.validate_upload(file_, channel)
+            validate_task = self.validate_upload(
+                file_, channel, is_experiment)
         elif isinstance(file_, File):
             # The listed flag for a File object should always come from
             # the status of its owner Addon. If the caller tries to override
