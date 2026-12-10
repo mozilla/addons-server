@@ -86,6 +86,27 @@ updates:
         # the amount of PRs we get every day.
         - "version-update:semver-minor"
         - "version-update:semver-major"
+- package-ecosystem: "npm"
+  directory: "/src/pinguino/devhub"
+  schedule:
+    interval: daily
+  open-pull-requests-limit: 99
+  cooldown:
+    default-days: 7
+    exclude:
+      - "@mozilla/lit-web-components"
+  groups:
+    # @vitest/* plugins must match the vitest version exactly.
+    vitest:
+      patterns:
+        - vitest
+        - "@vitest/*"
+  allow:
+    - dependency-type: "production"
+    - dependency-type: "development"
+      update-types:
+        - "version-update:semver-minor"
+        - "version-update:semver-major"
 - package-ecosystem: pip
   directory: "/"
   schedule:
