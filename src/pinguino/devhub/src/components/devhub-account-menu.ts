@@ -49,19 +49,19 @@ export class DevhubAccountMenu extends LitElement {
       }
       #account-menu {
         box-sizing: border-box;
-        inline-size: 313px;
+        min-inline-size: 270px;
+        max-inline-size: calc(100vw - 2 * var(--space-large));
         padding: var(--space-xlarge);
         --panel-border-radius: var(--border-radius-large);
-        --panel-separator-padding-block: var(--space-xsmall);
       }
       #account-menu::part(list) {
-        gap: var(--space-medium);
+        gap: var(--space-small);
       }
       .section {
         display: flex;
         flex-direction: column;
         align-items: start;
-        gap: var(--space-large);
+        gap: var(--space-small);
       }
       .identity {
         display: flex;
@@ -79,9 +79,6 @@ export class DevhubAccountMenu extends LitElement {
       .name {
         font-size: var(--font-size-heading-medium);
         font-weight: var(--font-weight-heading);
-      }
-      .email {
-        color: var(--text-color-deemphasized);
       }
     `,
   ];

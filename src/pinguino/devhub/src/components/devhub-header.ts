@@ -146,7 +146,7 @@ export class DevhubHeader extends LitElement {
         nav.full {
           display: none;
         }
-        .end .leave-us-feedback {
+        .end :is(.leave-us-feedback, .separator) {
           display: none;
         }
         .drawer-button {
@@ -241,7 +241,12 @@ export class DevhubHeader extends LitElement {
         align-items: center;
         justify-content: flex-end;
         min-block-size: var(--size-item-large);
-        gap: var(--space-large);
+        gap: var(--space-medium);
+      }
+      .separator {
+        inline-size: var(--border-width);
+        block-size: var(--size-item-small);
+        background-color: var(--border-color-deemphasized);
       }
     `,
   ];
@@ -499,6 +504,7 @@ export class DevhubHeader extends LitElement {
         </nav>
         <div class="end">
           ${this.#leaveUsFeedbackButton()}
+          <span class="separator"></span>
           ${
             profile.isPending || !profile.data
               ? this.#loginLink()
