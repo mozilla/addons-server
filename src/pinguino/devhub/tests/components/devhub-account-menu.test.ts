@@ -8,9 +8,11 @@ vi.mock('../../src/data', async (importOriginal) => {
   return { ...actual, logout: logoutMock };
 });
 
+import { FEEDBACK_SURVEY_URL } from '../../src/base';
 import type { DevhubAccountMenu } from '../../src/components/devhub-account-menu';
 import '../../src/components/devhub-account-menu';
 import type { Developer } from '../../src/data';
+import { setTheme } from '../../src/theme';
 import { mount } from '../helpers/fixture';
 
 const healthySiteStatus = {
@@ -40,6 +42,7 @@ describe('devhub-account-menu', () => {
     const panel = root.querySelector('moz-panel-list');
     expect(trigger?.getAttribute('menu-id')).toBe('account-menu');
     expect(panel?.id).toBe('account-menu');
+    expect(trigger?.getAttribute('icon-end')).toBe('chevron-down');
   });
 
   it('renders the profile picture as the circular avatar', async () => {
@@ -63,24 +66,38 @@ describe('devhub-account-menu', () => {
     );
   });
 
-  it('offers profile, API keys and log-out items in the panel', async () => {
-    const root = (
-      await menu({ id: '1234', name: 'Kate', siteStatus: healthySiteStatus })
-    ).shadowRoot as ShadowRoot;
+  it('shows who is signed in, with a link to their profile', async () => {
+    const root = (await menu({ ...baseProfile, email: 'kate@example.com' }))
+      .shadowRoot as ShadowRoot;
 
-    const profile = root.querySelector<HTMLElement>('moz-panel-item.profile');
-    expect(profile?.textContent?.trim()).toBe('Kate');
-    // moz-panel-item with href renders a link row; the href is on the host.
+    expect(root.querySelector('.profile .name')?.textContent).toBe('Kate');
+    expect(root.querySelector('.profile .email')?.textContent).toBe(
+      'kate@example.com',
+    );
+    const view = root.querySelector('.profile moz-button');
+    expect(view?.textContent?.trim()).toBe('Manage profile');
     // Frontend profile page; no locale in the test URL => default locale prefix.
-    expect(profile?.getAttribute('href')).toBe('/en-US/firefox/user/1234/');
+    expect(view?.getAttribute('href')).toBe('/en-US/firefox/user/1234/');
+  });
+
+  it('leaves the email out when the profile has none', async () => {
+    const root = (await menu()).shadowRoot as ShadowRoot;
+    expect(root.querySelector('.profile .email')).toBeNull();
+  });
+
+  it('offers API keys, feedback and log-out items in the panel', async () => {
+    const root = (await menu()).shadowRoot as ShadowRoot;
+
     const apiKeys = root.querySelector('moz-panel-item.api-keys');
-    expect(apiKeys?.textContent?.trim()).toBe('Manage API Keys');
     expect(apiKeys?.getAttribute('href')).toBe('/developers/addon/api/key');
+    const feedback = root.querySelector('moz-panel-item.feedback');
+    expect(feedback?.getAttribute('href')).toBe(FEEDBACK_SURVEY_URL);
+    expect(feedback?.getAttribute('target')).toBe('_blank');
     expect(
       [...root.querySelectorAll('moz-panel-item')].map((item) =>
         item.textContent?.trim(),
       ),
-    ).toEqual(['Kate', 'Manage API Keys', 'Log out']);
+    ).toEqual(['Manage API keys', 'Leave us feedback', 'Log out']);
   });
 
   it('logs out via the session endpoint then reloads', async () => {
@@ -98,5 +115,30 @@ describe('devhub-account-menu', () => {
 
     await vi.waitFor(() => expect(reload).toHaveBeenCalledOnce());
     expect(logoutMock).toHaveBeenCalledOnce();
+  });
+
+  it('shows the saved theme and saves a new choice where AMO reads it', async () => {
+    setTheme('dark');
+    const root = (await menu()).shadowRoot as ShadowRoot;
+    const control = root.querySelector('.theme moz-segmented-control');
+    expect(control?.getAttribute('value')).toBe('dark');
+    expect(
+      [...root.querySelectorAll('moz-segmented-control-item')].map((i) =>
+        i.getAttribute('label'),
+      ),
+    ).toEqual(['Light', 'Dark', 'System']);
+    expect(
+      [...root.querySelectorAll('moz-segmented-control-item')].every((i) =>
+        i.hasAttribute('icon-only'),
+      ),
+    ).toBe(true);
+
+    control?.dispatchEvent(
+      new CustomEvent('moz-segmented-control:change', {
+        detail: { value: 'auto' },
+      }),
+    );
+    expect(localStorage.getItem('amo_theme')).toBe('auto');
+    localStorage.clear();
   });
 });

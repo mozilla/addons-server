@@ -1,7 +1,7 @@
 import type { IconName, MozPanelList } from '@mozilla/lit-web-components';
 import { css, html, LitElement, nothing, type TemplateResult } from 'lit';
 import { customElement, state } from 'lit/decorators.js';
-import { BASE, LOCALE } from '../base';
+import { BASE, FEEDBACK_SURVEY_URL, LOCALE } from '../base';
 import { type Addon, navAddonsQuery, profileQuery } from '../data';
 import { panelPointer } from '../foundations/panel';
 import {
@@ -146,7 +146,7 @@ export class DevhubHeader extends LitElement {
         nav.full {
           display: none;
         }
-        .end .leave-us-feedback {
+        .end :is(.leave-us-feedback, .separator) {
           display: none;
         }
         .drawer-button {
@@ -217,6 +217,13 @@ export class DevhubHeader extends LitElement {
         padding-inline: var(--space-small);
         font-weight: 400;
       }
+      /* Hidden rather than removed so rows don't reflow on hover. */
+      moz-panel-item.external::part(icon-end) {
+        visibility: hidden;
+      }
+      moz-panel-item.external:is(:hover, :focus-within)::part(icon-end) {
+        visibility: visible;
+      }
       a,
       ::part(link) {
         color: var(--text-color, CanvasText);
@@ -234,7 +241,12 @@ export class DevhubHeader extends LitElement {
         align-items: center;
         justify-content: flex-end;
         min-block-size: var(--size-item-large);
-        gap: var(--space-large);
+        gap: var(--space-medium);
+      }
+      .separator {
+        inline-size: var(--border-width);
+        block-size: var(--size-item-small);
+        background-color: var(--border-color-deemphasized);
       }
     `,
   ];
@@ -270,7 +282,7 @@ export class DevhubHeader extends LitElement {
       icon-start="comment"
       class="leave-us-feedback"
       target="_blank"
-      href="https://survey.alchemer.com/s3/8957813/New-DevHub-Feedback"
+      href="${FEEDBACK_SURVEY_URL}"
       rel="noopener noreferrer"
     >Leave us feedback</moz-button>`;
   }
@@ -297,6 +309,7 @@ export class DevhubHeader extends LitElement {
 
   #item({ label, href, external, icon }: NavItem) {
     return html`<moz-panel-item
+      class=${external ? 'external' : nothing}
       href=${href}
       icon-start=${icon ?? nothing}
       target=${external ? '_blank' : nothing}
@@ -491,6 +504,7 @@ export class DevhubHeader extends LitElement {
         </nav>
         <div class="end">
           ${this.#leaveUsFeedbackButton()}
+          <span class="separator"></span>
           ${
             profile.isPending || !profile.data
               ? this.#loginLink()

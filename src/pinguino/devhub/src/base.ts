@@ -17,6 +17,9 @@ const MOUNT_RE = new RegExp(
   `^(?:/(\\w{2,3}(?:-\\w{2,6})?))?/${DEVHUB_SEGMENT}(?=/|$)`,
 );
 
+export const FEEDBACK_SURVEY_URL =
+  'https://survey.alchemer.com/s3/8957813/New-DevHub-Feedback';
+
 export const SITE_URL = typeof location === 'undefined' ? '' : location.origin;
 
 // Mirrors settings_base.py.

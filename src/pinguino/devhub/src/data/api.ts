@@ -113,6 +113,7 @@ interface ApiProfile {
   display_name?: string;
   name: string;
   username?: string;
+  email?: string;
   picture_url?: string;
   site_status?: ApiSiteStatus;
 }
@@ -248,6 +249,7 @@ export async function fetchProfile(): Promise<Developer> {
   return {
     id: String(data.id),
     name: data.name,
+    email: data.email,
     pictureUrl: data.picture_url,
     siteStatus: mapSiteStatus(data.site_status),
   };
