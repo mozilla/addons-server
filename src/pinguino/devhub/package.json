@@ -18,14 +18,14 @@
     "@lit-labs/router": "^0.1.4",
     "@lit-labs/virtualizer": "^2.1.1",
     "@mozilla/lit-web-components": "1.1.4",
-    "@tanstack/lit-query": "^0.2.23",
+    "@tanstack/lit-query": "^0.2.44",
     "dompurify": "^3.5.0",
     "lit": "^3.3.3",
     "urlpattern-polyfill": "^10.1.0"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.10",
-    "@tanstack/query-devtools": "^5.103.2",
+    "@tanstack/query-devtools": "^5.108.4",
     "@vitest/coverage-v8": "^5.0.3",
     "happy-dom": "^21.0.4",
     "jsdom": "^30.1.2",

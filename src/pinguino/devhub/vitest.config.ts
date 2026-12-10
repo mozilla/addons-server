@@ -37,10 +37,10 @@ export default defineConfig({
       // never lowers them); commit the bump with your PR.
       thresholds: {
         autoUpdate: true,
-        statements: 86.69,
-        branches: 79.56,
-        functions: 85.04,
-        lines: 87.49,
+        statements: 86.94,
+        branches: 79.74,
+        functions: 85.34,
+        lines: 87.78,
       },
     },
     pool: 'vmThreads',
