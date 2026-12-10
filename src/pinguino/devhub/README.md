@@ -130,5 +130,6 @@ A real-browser layer (Vitest browser mode / Playwright) would close the first th
 Pinguino is local-only for now - it is deliberately not built into the production image, so it doesn't ship to staging or production. `make up` runs it locally via the `pinguino` dev service; the classic devhub is unaffected in every environment.
 
 To ship it later:
+
 1. Add a build stage to the repo `Dockerfile` that installs `@mozilla/lit-web-components` and runs `npm run build`, then copy its `dist/` into the image (e.g. `site-static/pinguino/`).
 2. Add a `/pinguino/` SPA-fallback route (`try_files $uri /pinguino/index.html`) to the deploy-infra nginx.
