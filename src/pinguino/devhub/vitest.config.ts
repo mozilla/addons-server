@@ -15,11 +15,14 @@ export default defineConfig({
     // nothing and throws). Swap it for a stub that renders every row eagerly so
     // component DOM assertions stay meaningful. Production uses the real one via
     // vite.config.ts.
-    alias: {
-      '@lit-labs/virtualizer': fileURLToPath(
-        new URL('./tests/doubles/lit-virtualizer.ts', import.meta.url),
-      ),
-    },
+    alias: [
+      {
+        find: /^@lit-labs\/virtualizer$/,
+        replacement: fileURLToPath(
+          new URL('./tests/doubles/lit-virtualizer.ts', import.meta.url),
+        ),
+      },
+    ],
     include: ['tests/**/*.test.ts'],
     coverage: {
       provider: 'v8',

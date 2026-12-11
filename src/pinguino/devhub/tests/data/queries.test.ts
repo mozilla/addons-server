@@ -1,3 +1,4 @@
+import type { InfiniteData } from '@tanstack/lit-query';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Addon, AddonPage } from '../../src/data';
 import {
@@ -51,10 +52,11 @@ describe('removeAddon', () => {
 
     const cached = queryClient.getQueryData(
       queryKeys.addonList('extension'),
-    ) as AddonPage;
-    expect(cached.results.map((a) => a.slug)).toEqual(['kept']);
+    ) as InfiniteData<AddonPage>;
+    const slugs = cached.pages.flatMap((p) => p.results.map((a) => a.slug));
+    expect(slugs).toEqual(['kept']);
     // The author's total drops with it, not just the page we hold.
-    expect(cached.count).toBe(8);
+    expect(cached.pages.every((p) => p.count === 8)).toBe(true);
   });
 
   // The dashboard names the add-on in its activity feed as well as its cards,

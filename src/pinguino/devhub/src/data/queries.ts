@@ -149,10 +149,29 @@ export function siteStatusQuery(
   );
 }
 
-const ADDON_KINDS: readonly AddonKind[] = ['extension', 'theme'];
-
 const retryServerErrors = (count: number, error: Error) =>
   errorStatus(error) >= 500 && count < 1;
+
+export const ADDON_KINDS: readonly AddonKind[] = ['extension', 'theme'];
+
+const getNextPage =
+  <P>(rowsOf: (page: P) => unknown[], totalOf: (page: P) => number) =>
+  (lastPage: P, pages: P[]) => {
+    if (!rowsOf(lastPage).length) return undefined;
+    const loaded = pages.reduce((n, page) => n + rowsOf(page).length, 0);
+    return loaded < totalOf(lastPage) ? pages.length + 1 : undefined;
+  };
+
+const addonListOptions = (kind: AddonKind) => ({
+  queryKey: queryKeys.addonList(kind),
+  queryFn: ({ pageParam }: { pageParam: number }) =>
+    fetchAddons(kind, pageParam),
+  initialPageParam: 1,
+  getNextPageParam: getNextPage<AddonPage>(
+    (page) => page.results,
+    (page) => page.count,
+  ),
+});
 
 // One list per kind, because the API pages extensions and themes together: ask
 // once and a developer with over a page of add-ons gets an arbitrary split of
@@ -165,13 +184,9 @@ export function addonsQuery(
   kind: AddonKind,
   getEnabled: () => boolean = () => true,
 ) {
-  return createQueryController(
+  return createInfiniteQueryController(
     host,
-    () => ({
-      queryKey: queryKeys.addonList(kind),
-      queryFn: () => fetchAddons(kind),
-      enabled: getEnabled(),
-    }),
+    () => ({ ...addonListOptions(kind), enabled: getEnabled() }),
     queryClient,
   );
 }
@@ -198,18 +213,18 @@ export function navAddonsQuery(
 // dashboard's list requests nor waits on them.
 function addonFromLists(slug: string, uuid?: string) {
   for (const kind of ADDON_KINDS) {
-    const state = queryClient.getQueryState<AddonPage>(
+    const state = queryClient.getQueryState<InfiniteData<AddonPage>>(
       queryKeys.addonList(kind),
     );
-    const addon = state?.data?.results.find(
-      (a) => a.slug === slug || (uuid !== undefined && a.uuid === uuid),
-    );
+    const addon = (state?.data?.pages ?? [])
+      .flatMap((page) => page.results)
+      .find((a) => a.slug === slug || (uuid !== undefined && a.uuid === uuid));
     if (addon) return { addon, updatedAt: state?.dataUpdatedAt };
   }
 }
 
-// Those lists are only one page deep, so a miss means fetching the add-on
-// itself rather than calling it missing.
+// A miss means fetching the add-on itself rather than calling it missing.
+// The lists only hold the pages scrolled to so far.
 export function addonQuery(
   host: ReactiveControllerHost,
   getSlug: () => string,
@@ -243,17 +258,15 @@ export function addonQuery(
 export async function getAddon(slug: string) {
   const pages = await Promise.all(
     ADDON_KINDS.map((kind) =>
-      queryClient.query({
-        queryKey: queryKeys.addonList(kind),
-        queryFn: () => fetchAddons(kind),
-      }),
+      queryClient.infiniteQuery(addonListOptions(kind)),
     ),
   );
   const listed = pages
+    .flatMap((data) => data.pages)
     .flatMap((page) => page.results)
     .find((a) => a.slug === slug);
   if (listed) return listed;
-  // Beyond the first page of the lists, only the API can say it doesn't exist.
+  // Beyond the loaded pages, only the API can say it doesn't exist.
   return await queryClient
     .query({
       queryKey: queryKeys.addon(slug),
@@ -312,13 +325,23 @@ export async function removeAddon(slug: string) {
   await deleteAddon(slug);
   queryClient.removeQueries({ queryKey: queryKeys.addon(slug) });
   for (const kind of ADDON_KINDS) {
-    queryClient.setQueryData(queryKeys.addonList(kind), (page?: AddonPage) => {
-      if (!page) return page;
-      const results = page.results.filter((addon) => addon.slug !== slug);
-      return results.length === page.results.length
-        ? page
-        : { results, count: page.count - 1 };
-    });
+    queryClient.setQueryData(
+      queryKeys.addonList(kind),
+      (data?: InfiniteData<AddonPage>) => {
+        const held = data?.pages.some((page) =>
+          page.results.some((addon) => addon.slug === slug),
+        );
+        if (!data || !held) return data;
+        return {
+          ...data,
+          pages: data.pages.map((page) => ({
+            ...page,
+            results: page.results.filter((addon) => addon.slug !== slug),
+            count: page.count - 1,
+          })),
+        };
+      },
+    );
   }
   // The dashboard lists the add-on twice: as a card, and by name in the
   // activity feed. The feed drops a deleted add-on's entries server-side, so
@@ -623,10 +646,10 @@ export function activityInfiniteQuery(
         queryKey: activityInfiniteKey(slug, version),
         queryFn: ({ pageParam }) => fetchActivity(slug, pageParam, version),
         initialPageParam: 1,
-        getNextPageParam: (lastPage: ActivityPage, pages: ActivityPage[]) => {
-          const loaded = pages.reduce((n, page) => n + page.items.length, 0);
-          return loaded < lastPage.total ? pages.length + 1 : undefined;
-        },
+        getNextPageParam: getNextPage<ActivityPage>(
+          (page) => page.items,
+          (page) => page.total,
+        ),
         // Wait for a slug only when one is expected; the all-add-ons feed fetches
         // immediately.
         enabled: !getSlug || Boolean(slug),
@@ -832,14 +855,9 @@ export async function updateVersionLicense(
 ) {
   const version = await patchVersionLicense(slug, id, license, custom);
   queryClient.setQueryData(queryKeys.version(slug, id), version);
-  const isCurrent = ADDON_KINDS.some((kind) =>
-    queryClient
-      .getQueryData<AddonPage>(queryKeys.addonList(kind))
-      ?.results.some((a) => a.slug === slug && a.currentVersion?.id === id),
-  );
   await Promise.all([
     queryClient.invalidateQueries({ queryKey: queryKeys.versions(slug) }),
-    isCurrent && queryClient.invalidateQueries({ queryKey: queryKeys.addons }),
+    queryClient.invalidateQueries({ queryKey: queryKeys.addons }),
   ]);
 }
 

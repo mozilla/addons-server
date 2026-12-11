@@ -1,6 +1,6 @@
 import { css, html, LitElement } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
-import { ACTIVITY_PAGE_SIZE, activityQuery, type Update } from '../data';
+import { activityQuery, DEFAULT_PAGE_SIZE, type Update } from '../data';
 import { pageHref } from '../navigation';
 import './update-card';
 
@@ -66,8 +66,8 @@ export class ActivityFeed extends LitElement {
   // moz-pagination renders the control and nothing else, so the running tally
   // under it is ours.
   #resultCount(total: number) {
-    const from = (this.page - 1) * ACTIVITY_PAGE_SIZE + 1;
-    const to = Math.min(this.page * ACTIVITY_PAGE_SIZE, total);
+    const from = (this.page - 1) * DEFAULT_PAGE_SIZE + 1;
+    const to = Math.min(this.page * DEFAULT_PAGE_SIZE, total);
     return html`<p class="count">Results ${from}–${to} of ${total}</p>`;
   }
 
@@ -91,7 +91,7 @@ export class ActivityFeed extends LitElement {
                     <moz-pagination
                       .page=${this.page}
                       .total=${data.total}
-                      .pageSize=${ACTIVITY_PAGE_SIZE}
+                      .pageSize=${DEFAULT_PAGE_SIZE}
                       .hrefForPage=${(page: number) => pageHref(page)}
                       max-slots="9"
                       label="Activity pages"

@@ -6,10 +6,10 @@ import {
   ADDON_STATUS,
   type Addon,
   type AddonVisibility,
+  DEFAULT_PAGE_SIZE,
   formatDate,
   hasIncompleteListing,
   updateAddon,
-  VERSION_PAGE_SIZE,
   type Version,
   VISIBILITY,
   versionsQuery,
@@ -305,11 +305,11 @@ export class AddonVersion extends LitElement {
               : nothing
           }
           ${
-            data.total > VERSION_PAGE_SIZE
+            data.total > DEFAULT_PAGE_SIZE
               ? html`<moz-pagination
             .page=${this.page}
             .total=${data.total}
-            .pageSize=${VERSION_PAGE_SIZE}
+            .pageSize=${DEFAULT_PAGE_SIZE}
             .hrefForPage=${(page: number) => pageHref(page)}
             max-slots="9"
             label="Version pages"
