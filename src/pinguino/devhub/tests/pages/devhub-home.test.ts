@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import type { AppInfiniteList } from '../../src/foundations/infinite-list';
 import type { DevhubHome } from '../../src/pages/devhub-home';
 import '../../src/pages/devhub-home';
 import type { Addon, AddonKind, Update } from '../../src/data';
@@ -53,6 +54,47 @@ function seed(
 const text = (el: Element | null) =>
   el?.textContent?.replace(/\s+/g, ' ').trim();
 
+const lists = (root: ShadowRoot) => [
+  ...root.querySelectorAll<AppInfiniteList>('app-infinite-list'),
+];
+
+async function rendered(el: DevhubHome, tag: string) {
+  const root = el.shadowRoot as ShadowRoot;
+  await Promise.all(lists(root).map((list) => list.updateComplete));
+  return [
+    ...root.querySelectorAll(tag),
+    ...lists(root).flatMap((list) => [
+      ...(list.shadowRoot?.querySelectorAll(tag) ?? []),
+    ]),
+  ];
+}
+
+const sections = (el: DevhubHome) => [
+  ...(el.shadowRoot as ShadowRoot).querySelectorAll<HTMLElement>(
+    'app-stack > section.section',
+  ),
+];
+
+const groupList = (el: DevhubHome, n: number) =>
+  sections(el)[n].querySelector<AppInfiniteList>('app-infinite-list');
+
+async function cardsIn(el: DevhubHome, n: number) {
+  const list = groupList(el, n);
+  await list?.updateComplete;
+  return (list?.shadowRoot ?? sections(el)[n]).querySelectorAll('addon-card');
+}
+
+const toggleOf = (el: DevhubHome, n: number) =>
+  groupList(el, n)?.shadowRoot?.querySelector<HTMLElement>('.more moz-button');
+
+async function showMore(el: DevhubHome, n: number) {
+  toggleOf(el, n)?.click();
+  await groupList(el, n)?.updateComplete;
+}
+
+const feedList = (root: ShadowRoot) =>
+  root.querySelector<AppInfiniteList>('.feed app-infinite-list');
+
 describe('devhub-home', () => {
   it('groups add-ons by kind with per-group counts and a submit card each', async () => {
     seed([ext('a'), ext('b'), theme('t')], []);
@@ -64,8 +106,9 @@ describe('devhub-home', () => {
     expect(counts).toContain('2 Extensions');
     expect(counts).toContain('1 Themes');
 
-    expect(root.querySelectorAll('addon-card')).toHaveLength(3);
-    expect(root.querySelectorAll('submit-card')).toHaveLength(2); // one per group
+    expect(await rendered(el, 'addon-card')).toHaveLength(3);
+    // One per group.
+    expect(await rendered(el, 'submit-card')).toHaveLength(2);
   });
 
   it('counts every add-on the developer owns, not just the page it holds', async () => {
@@ -77,7 +120,7 @@ describe('devhub-home', () => {
     const counts = [...root.querySelectorAll('.count')].map(text);
     expect(counts).toContain('71 Extensions');
     expect(counts).toContain('12 Themes');
-    expect(root.querySelectorAll('addon-card')).toHaveLength(3);
+    expect(await rendered(el, 'addon-card')).toHaveLength(3);
   });
 
   it('shows the empty-updates illustration when the feed is empty', async () => {
@@ -89,7 +132,7 @@ describe('devhub-home', () => {
     expect(
       root.querySelector('.empty-updates moz-illustration'),
     ).not.toBeNull();
-    expect(root.querySelectorAll('update-card')).toHaveLength(0);
+    expect(await rendered(el, 'update-card')).toHaveLength(0);
   });
 
   it('renders an update-card per feed entry when the feed is populated', async () => {
@@ -97,7 +140,7 @@ describe('devhub-home', () => {
     const el = await mount<DevhubHome>('devhub-home');
     await settle(el);
     const root = el.shadowRoot as ShadowRoot;
-    const list = root.querySelector('app-infinite-list');
+    const list = feedList(root);
     await list?.updateComplete;
 
     expect(list?.shadowRoot?.querySelectorAll('update-card')).toHaveLength(2);
@@ -138,7 +181,7 @@ describe('devhub-home', () => {
     await settle(el);
     const root = el.shadowRoot as ShadowRoot;
 
-    const list = root.querySelector('app-infinite-list');
+    const list = feedList(root);
     expect(list?.hasMore).toBe(true);
     list?.dispatchEvent(new Event('load-more'));
 
@@ -166,7 +209,7 @@ describe('devhub-home', () => {
     await settle(el);
     const root = el.shadowRoot as ShadowRoot;
 
-    expect(root.querySelector('app-infinite-list')?.hasMore).toBe(false);
+    expect(feedList(root)?.hasMore).toBe(false);
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
@@ -179,6 +222,75 @@ describe('devhub-home', () => {
     expect(root.querySelector('devhub-home-banner')).not.toBeNull();
   });
 
+  it('fetches the next page of add-ons as the opened list reaches its end', async () => {
+    queryClient.setQueryData(queryKeys.profile, { name: 'Kate' });
+    seedAddons([ext('a'), ext('b')], { extension: 7 });
+    queryClient.setQueryData(['activity', 'infinite', null], {
+      pages: [{ items: [], total: 0 }],
+      pageParams: [1],
+    });
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue({ ok: true, status: 200, json: async () => ({}) });
+    vi.stubGlobal('fetch', fetchMock);
+
+    const el = await mount<DevhubHome>('devhub-home');
+    await settle(el);
+
+    await showMore(el, 0);
+    const list = groupList(el, 0);
+    expect(list?.hasMore).toBe(true);
+    list?.dispatchEvent(new Event('load-more'));
+    await settle(el);
+
+    const asked = fetchMock.mock.calls.map(([url]) => String(url));
+    expect(
+      asked.some((url) => url.includes('page=2') && url.includes('extension')),
+    ).toBe(true);
+  });
+
+  it('shows up to four cards as a plain grid', async () => {
+    seed(['a', 'b', 'c'].map(ext), []);
+    const underEl = await mount<DevhubHome>('devhub-home');
+    await settle(underEl);
+    const [underExtensions] = sections(underEl);
+
+    expect(underExtensions.querySelectorAll('addon-card')).toHaveLength(3);
+    expect(underExtensions.querySelector('app-infinite-list')).toBeNull();
+    expect(underExtensions.querySelector('.more')).toBeNull();
+    // Under 3, shows the additional submit card
+    expect(underExtensions.querySelector('submit-card')).not.toBeNull();
+
+    seed(['a', 'b', 'c', 'd'].map(ext), []);
+    const el = await mount<DevhubHome>('devhub-home');
+    await settle(el);
+    const [atExtensions] = sections(el);
+
+    expect(atExtensions.querySelectorAll('addon-card')).toHaveLength(4);
+    expect(atExtensions.querySelector('app-infinite-list')).toBeNull();
+    expect(atExtensions.querySelector('.more')).toBeNull();
+    // Otherwise, doesn't.
+    expect(atExtensions.querySelector('submit-card')).toBeNull();
+  });
+
+  it('previews the first four of a larger group of addons', async () => {
+    seed(['a', 'b', 'c', 'd', 'e', 'f'].map(ext), []);
+    const el = await mount<DevhubHome>('devhub-home');
+    await settle(el);
+
+    expect(await cardsIn(el, 0)).toHaveLength(4);
+    expect(text(toggleOf(el, 0) ?? null)).toBe('Show more');
+
+    await showMore(el, 0);
+    expect(groupList(el, 0)?.expanded).toBe(true);
+    expect(await cardsIn(el, 0)).toHaveLength(6);
+    expect(text(toggleOf(el, 0) ?? null)).toBe('Show less');
+
+    await showMore(el, 0);
+    expect(groupList(el, 0)?.expanded).toBe(false);
+    expect(await cardsIn(el, 0)).toHaveLength(4);
+  });
+
   it('shows only the submit card in an empty group', async () => {
     seed([], []);
     const el = await mount<DevhubHome>('devhub-home');
@@ -188,7 +300,7 @@ describe('devhub-home', () => {
     const counts = [...root.querySelectorAll('.count')].map(text);
     expect(counts).toContain('0 Extensions');
     expect(counts).toContain('0 Themes');
-    expect(root.querySelectorAll('addon-card')).toHaveLength(0);
-    expect(root.querySelectorAll('submit-card')).toHaveLength(2);
+    expect(await rendered(el, 'addon-card')).toHaveLength(0);
+    expect(await rendered(el, 'submit-card')).toHaveLength(2);
   });
 });
