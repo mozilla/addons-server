@@ -23,6 +23,7 @@ export class AddonCard extends LitElement {
       height: 100%;
     }
     .body {
+      container: addon-card / inline-size;
       box-sizing: border-box;
       height: 100%;
       display: flex;
@@ -30,27 +31,51 @@ export class AddonCard extends LitElement {
       gap: var(--space-small);
       justify-content: space-between;
     }
+    /* The badges get their own row so they can run on under Manage, while the
+     * logo spans both rows and keeps the name and badges aligned beside it. */
     .top {
-      display: flex;
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      grid-template-areas:
+        'logo name manage'
+        'logo badges badges';
+      align-content: start;
       gap: var(--space-small);
       flex-grow: 2;
     }
-    .title {
-      display: flex;
-      flex-direction: column;
-      gap: var(--space-small);
-      flex-grow: 1;
+    .top.no-logo {
+      grid-template-columns: 1fr auto;
+      grid-template-areas:
+        'name manage'
+        'badges badges';
+    }
+    /* Too narrow to share a row with the logo: the badges take the full width. */
+    @container addon-card (max-width: 300px) {
+      .top {
+        grid-template-areas:
+          'logo name manage'
+          'badges badges badges';
+      }
+      .name {
+        align-self: center;
+      }
+    }
+    .top moz-button {
+      grid-area: manage;
+      align-self: start;
     }
     .kind {
       font-size: 0.75rem;
       color: var(--text-color-deemphasized, GrayText);
     }
     .name {
+      grid-area: name;
       margin: 0;
       font-size: var(--font-size-large);
       font-weight: 600;
     }
     .logo {
+      grid-area: logo;
       width: 32px;
       height: 32px;
       padding: 12px;
@@ -75,6 +100,7 @@ export class AddonCard extends LitElement {
       color: var(--icon-color-warning);
     }
     .badges {
+      grid-area: badges;
       display: flex;
       flex-wrap: wrap;
       align-items: center;
@@ -95,6 +121,7 @@ export class AddonCard extends LitElement {
   render() {
     const a = this.addon;
     const isTheme = a.type === 'statictheme';
+    const hasLogo = !isTheme && Boolean(a.iconUrl);
     const mostRelevantVersion =
       a.currentVersion || a.latestUnlistedVersion || a.latestEnterpriseVersion;
     const state = resolveListingState(a.status, a.visibility);
@@ -102,20 +129,18 @@ export class AddonCard extends LitElement {
     return html`
       <moz-card appearance="outline">
         <div class="body">
-          <div class="top">
+          <div class=${hasLogo ? 'top' : 'top no-logo'}>
             ${
-              !isTheme && a.iconUrl
+              hasLogo
                 ? html`<img class="logo" src=${a.iconUrl} alt="" />`
                 : nothing
             }
-            <div class="title">
-              <h2 class="name">${a.name}</h2>
-              <div class="badges">
-                <listing-status-badge type=${state.badge}>
-                  ${state.label}
-                </listing-status-badge>
-                ${promotedBadges(a)}
-              </div>
+            <h2 class="name">${a.name}</h2>
+            <div class="badges">
+              <listing-status-badge type=${state.badge}>
+                ${state.label}
+              </listing-status-badge>
+              ${promotedBadges(a)}
             </div>
             <moz-button size="small" href="${BASE}/addon/${a.slug}">
               Manage
