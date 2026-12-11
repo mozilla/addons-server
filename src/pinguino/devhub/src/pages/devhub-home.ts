@@ -1,12 +1,12 @@
 import type { IconName } from '@mozilla/lit-web-components';
-import { css, html, LitElement } from 'lit';
+import { css, html, LitElement, nothing } from 'lit';
 import { customElement } from 'lit/decorators.js';
 import '../components/addon-card';
 import '../components/devhub-home-banner';
 import '../components/submit-card';
 import '../components/update-card';
 import { BASE } from '../base';
-import type { ActivityPage, AddonKind, AddonsQuery, Update } from '../data';
+import type { Addon, AddonKind, AddonsQuery, Update } from '../data';
 import { activityInfiniteQuery, addonsQuery } from '../data';
 import '../foundations/infinite-list';
 import { setPageTitle } from '../page-title';
@@ -32,6 +32,8 @@ const GROUPS: Record<AddonKind, Group> = {
     submitLink: `${BASE}/addon/submit/theme/`,
   },
 };
+
+const PREVIEW_SIZE = 4;
 
 @customElement('devhub-home')
 export class DevhubHome extends LitElement {
@@ -105,9 +107,7 @@ export class DevhubHome extends LitElement {
             ${this.#group('theme', this.#themes)}
           </app-stack>
         </div>
-        <div class="feed-column" style="grid-column: span 4">
-          ${this.#feed(this.#updates().data?.pages ?? [])}
-        </div>
+        <div class="feed-column" style="grid-column: span 4">${this.#feed()}</div>
       </app-grid>
     `;
   }
@@ -116,7 +116,8 @@ export class DevhubHome extends LitElement {
   // the other readable.
   #group(kind: AddonKind, query: AddonsQuery) {
     const { title, icon, submitLabel, submitLink } = GROUPS[kind];
-    const { data, isError, isPending } = query();
+    const { data, isError, isPending, hasNextPage, isFetchingNextPage } =
+      query();
 
     if (isError) {
       return html`
@@ -138,32 +139,64 @@ export class DevhubHome extends LitElement {
       `;
     }
 
-    const items = data.results;
+    const addons = data.pages.flatMap((page) => page.results);
+    const total = data.pages.at(0)?.count ?? addons.length;
+
+    if (total <= PREVIEW_SIZE) {
+      const columns = addons.length ? 2 : 1;
+      return html`
+        <section class="section">
+          ${this.#count(icon, total, title)}
+          <app-grid
+            columns=${columns}
+            columns-md=${columns}
+            columns-sm="1"
+            gap="large"
+          >
+            ${addons.map((a) => html`<addon-card .addon=${a}></addon-card>`)}
+            ${
+              total < PREVIEW_SIZE
+                ? html`<submit-card
+                    label=${submitLabel}
+                    href=${submitLink}
+                  ></submit-card>`
+                : nothing
+            }
+          </app-grid>
+        </section>
+      `;
+    }
+
     return html`
       <section class="section">
-        <p class="count">
-          <moz-icon name=${icon} color="accent-primary-desaturated"></moz-icon>
-          ${data.count} ${title}
-        </p>
-        ${
-          items.length > 0
-            ? html`
-          <app-grid columns="2" columns-md="2" columns-sm="1" gap="large">
-            ${items.map((a) => html`<addon-card .addon=${a}></addon-card>`)}
-            <submit-card label=${submitLabel} href=${submitLink}></submit-card>
-          </app-grid>
-        `
-            : html`
-          <app-grid columns="1" gap="large">
-            <submit-card label=${submitLabel} href=${submitLink}></submit-card>
-          </app-grid>
-        `
-        }
+        ${this.#count(icon, total, title)}
+        <app-infinite-list
+          class="cards"
+          columns="2"
+          preview=${PREVIEW_SIZE}
+          .items=${addons}
+          .renderItem=${(addon: Addon) =>
+            html`<addon-card .addon=${addon}></addon-card>`}
+          ?has-more=${hasNextPage}
+          ?loading=${isFetchingNextPage}
+          @load-more=${() => query.fetchNextPage()}
+        ></app-infinite-list>
       </section>
     `;
   }
 
-  #feed(pages: ActivityPage[]) {
+  #count(icon: IconName, total: number, title: string) {
+    return html`
+      <p class="count">
+        <moz-icon name=${icon} color="accent-primary-desaturated"></moz-icon>
+        ${total} ${title}
+      </p>
+    `;
+  }
+
+  #feed() {
+    const { data, hasNextPage, isFetchingNextPage } = this.#updates();
+    const pages = data?.pages ?? [];
     const updates = pages.flatMap((p) => p.items);
     if (updates.length === 0) {
       return html`
@@ -179,7 +212,6 @@ export class DevhubHome extends LitElement {
     // The server's running total across all pages, not just the rows loaded so
     // far; every page carries it, so read it from the latest.
     const total = pages.at(-1)?.total ?? updates.length;
-    const feed = this.#updates();
     return html`
       <app-stack gap="medium" class="section feed" style="gap: 0">
         <p class="count">
@@ -190,8 +222,8 @@ export class DevhubHome extends LitElement {
           .items=${updates}
           .renderItem=${(u: Update) =>
             html`<update-card .item=${u}></update-card>`}
-          ?has-more=${feed.hasNextPage}
-          ?loading=${feed.isFetchingNextPage}
+          ?has-more=${hasNextPage}
+          ?loading=${isFetchingNextPage}
           @load-more=${() => this.#updates.fetchNextPage()}
         ></app-infinite-list>
       </app-stack>
