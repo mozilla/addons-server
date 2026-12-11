@@ -7,6 +7,15 @@
     format("woff2");
 }
 
+/* Set by theme.ts. */
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
 body {
   margin: 0;
   background-color: var(--background-color-canvas);
