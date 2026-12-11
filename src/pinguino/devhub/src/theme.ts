@@ -23,10 +23,15 @@ function read(): ThemePreference {
 let current = read();
 
 // moz-provider only themes the app inside it; the body behind it takes its
-// colours from :root.
+// colours from :root. app.css maps the attribute to color-scheme: an inline
+// colorScheme would miss the light-dark() fallback the build emits for
+// Firefox < 120, which only reacts to color-scheme set in a stylesheet.
 function applyToRoot() {
-  document.documentElement.style.colorScheme =
-    current === 'auto' ? '' : current;
+  if (current === 'auto') {
+    delete document.documentElement.dataset.theme;
+  } else {
+    document.documentElement.dataset.theme = current;
+  }
 }
 
 function update(theme: ThemePreference) {

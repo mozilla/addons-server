@@ -9,7 +9,7 @@ async function load() {
 beforeEach(() => localStorage.clear());
 afterEach(() => {
   localStorage.clear();
-  document.documentElement.style.colorScheme = '';
+  delete document.documentElement.dataset.theme;
 });
 
 describe('theme', () => {
@@ -23,7 +23,7 @@ describe('theme', () => {
     localStorage.setItem('amo_theme', 'dark');
     const { getTheme } = await load();
     expect(getTheme()).toBe('dark');
-    expect(document.documentElement.style.colorScheme).toBe('dark');
+    expect(document.documentElement.dataset.theme).toBe('dark');
   });
 
   it('saves a choice where AMO reads it and re-renders hosts', async () => {
@@ -40,11 +40,11 @@ describe('theme', () => {
     setTheme('light');
     expect(localStorage.getItem('amo_theme')).toBe('light');
     expect(controller.value).toBe('light');
-    expect(document.documentElement.style.colorScheme).toBe('light');
+    expect(document.documentElement.dataset.theme).toBe('light');
     expect(host.requestUpdate).toHaveBeenCalledTimes(1);
 
     setTheme('auto');
-    expect(document.documentElement.style.colorScheme).toBe('');
+    expect(document.documentElement.dataset.theme).toBeUndefined();
   });
 
   it('follows a change made in another tab', async () => {
