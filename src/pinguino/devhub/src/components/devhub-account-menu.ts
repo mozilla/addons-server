@@ -45,7 +45,7 @@ export class DevhubAccountMenu extends LitElement {
         justify-content: center;
         font-size: 0.8rem;
         font-weight: 600;
-        background: light-dark(rgba(21, 20, 26, 0.1), rgba(251, 251, 254, 0.16));
+        background: var(--avatar-fallback-background-color);
       }
       #account-menu {
         box-sizing: border-box;

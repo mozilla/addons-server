@@ -22,10 +22,9 @@ function read(): ThemePreference {
 
 let current = read();
 
-// moz-provider only themes the app inside it; the body behind it takes its
-// colours from :root. app.css maps the attribute to color-scheme: an inline
-// colorScheme would miss the light-dark() fallback the build emits for
-// Firefox < 120, which only reacts to color-scheme set in a stylesheet.
+// @mozilla/lit-web-components maps data-theme on <html> to the page's scheme.
+// pinguino-app also passes the choice to moz-provider: with theme="auto",
+// moz-illustration picks its art from the OS rather than data-theme.
 function applyToRoot() {
   if (current === 'auto') {
     delete document.documentElement.dataset.theme;

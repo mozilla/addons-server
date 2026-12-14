@@ -10,7 +10,6 @@ import { customElement } from 'lit/decorators.js';
 
 import './foundations/acorn';
 import './foundations/layout';
-// After foundations/acorn so it overrides acorn's base.css :root color-scheme.
 import './app.css';
 
 import './components/coming-soon';

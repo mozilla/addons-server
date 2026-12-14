@@ -66,7 +66,7 @@ export class TimelineNav extends LitElement {
       background: var(--color-gray-30);
       width: var(--marker-size);
       height: var(--marker-size);
-      border: var(--marker-ring) solid light-dark(var(--color-gray-10), var(--color-gray-50));
+      border: var(--marker-ring) solid var(--marker-ring-color);
     }
     .marker moz-icon {
       width: 10px;

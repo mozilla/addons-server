@@ -7,13 +7,32 @@
     format("woff2");
 }
 
-/* Set by theme.ts. */
-:root[data-theme="light"] {
-  color-scheme: light;
-}
-
-:root[data-theme="dark"] {
-  color-scheme: dark;
+/* Theme-dependent colours for Pinguino's own components. Their Lit styles are
+ * JS strings the build never compiles, so a light-dark() there breaks on
+ * Firefox ESR 115; this stylesheet does get compiled. Compiled values resolve
+ * here on :root, so they follow the page theme, not a nested provider's. */
+:root {
+  --marker-ring-color: light-dark(var(--color-gray-10), var(--color-gray-50));
+  --submit-card-border-color: light-dark(
+    rgba(21, 20, 26, 0.3),
+    rgba(251, 251, 254, 0.3)
+  );
+  --submit-card-background-color-hover: light-dark(
+    rgba(21, 20, 26, 0.03),
+    rgba(251, 251, 254, 0.06)
+  );
+  --avatar-fallback-background-color: light-dark(
+    rgba(21, 20, 26, 0.1),
+    rgba(251, 251, 254, 0.16)
+  );
+  --version-current-background-color: light-dark(
+    var(--color-violet-desaturated-10),
+    var(--color-violet-desaturated-70)
+  );
+  --version-manage-text-color: light-dark(
+    var(--color-violet-50),
+    var(--color-violet-30)
+  );
 }
 
 body {
