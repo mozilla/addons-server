@@ -10,7 +10,6 @@ import { customElement } from 'lit/decorators.js';
 
 import './foundations/acorn';
 import './foundations/layout';
-// After foundations/acorn so it overrides acorn's base.css :root color-scheme.
 import './app.css';
 
 import './components/coming-soon';
@@ -27,7 +26,6 @@ import { insertAnalyticsScript } from './analytics.js';
 import { BASE } from './base';
 import { interceptOutOfAppLinks, isDashboardPath } from './navigation';
 import { recordLanding } from './switch-back';
-import { ThemeController } from './theme';
 import { createRouter, navigateTo } from './utils/helper';
 
 // The Router intercepts same-origin <a> clicks (across shadow DOM) and syncs
@@ -59,8 +57,6 @@ export class PinguinoApp extends LitElement {
       background-color: var(--background-color-canvas);
     }
   `;
-
-  #theme = new ThemeController(this);
 
   private _router = createRouter(this, [
     // The developer dashboard lives at the base path (and has themes too).
@@ -134,10 +130,7 @@ export class PinguinoApp extends LitElement {
     // navigation, and it doesn't fire popstate for in-app links to listen for.
     const dashboard = isDashboardPath(location.pathname, BASE);
     return html`
-      <moz-provider
-        class=${dashboard ? 'canvas' : ''}
-        theme=${this.#theme.value}
-      >
+      <moz-provider class=${dashboard ? 'canvas' : ''}>
         <devhub-header></devhub-header>
         <app-container size="xxlarge">
           <site-status-banner></site-status-banner>

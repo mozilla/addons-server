@@ -31,16 +31,12 @@ export class SubmitCard extends LitElement {
         font: inherit;
         color: var(--text-color-deemphasized, GrayText);
         background: transparent;
-        border: 1px dashed
-          light-dark(rgba(21, 20, 26, 0.3), rgba(251, 251, 254, 0.3));
+        border: 1px dashed var(--submit-card-border-color);
         border-radius: var(--border-radius-medium, 8px);
         cursor: pointer;
       }
       button:hover {
-        background: light-dark(
-          rgba(21, 20, 26, 0.03),
-          rgba(251, 251, 254, 0.06)
-        );
+        background: var(--submit-card-background-color-hover);
       }
 
       moz-icon {

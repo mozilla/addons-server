@@ -1,3 +1,5 @@
+import browserslist from 'browserslist';
+import { browserslistToTargets } from 'lightningcss';
 import { defineConfig, loadEnv, type Plugin } from 'vite';
 import { STATIC_SEGMENT, toViteBasePath } from './src/base.ts';
 
@@ -52,6 +54,16 @@ export default defineConfig(({ mode }) => {
   return {
     base: ASSET_BASE,
     plugins: [serveLocalePrefixed(), favicon()],
+    // The same Lightning CSS pass in dev and build, ensuring nothing is
+    // different in production
+    css: {
+      transformer: 'lightningcss',
+      lightningcss: {
+        targets: browserslistToTargets(
+          browserslist(undefined, { path: import.meta.dirname }),
+        ),
+      },
+    },
     server: {
       host: true,
       port: 5273,

@@ -52,7 +52,7 @@ export class SubmitSource extends SubmissionStep {
     }
     li moz-icon {
       color: var(--color-gray-40);
-      border: var(--space-xsmall) solid light-dark(var(--color-gray-10), var(--color-gray-50));
+      border: var(--space-xsmall) solid var(--marker-ring-color);
       border-radius: 50%;
     }
     moz-visual-picker-item {

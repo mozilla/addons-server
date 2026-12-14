@@ -62,10 +62,7 @@ export class AddonVersion extends LitElement {
       max-height: 1.5em;
     }
     .version-section.current {
-      background-color: light-dark(
-        var(--color-violet-desaturated-10),
-        var(--color-violet-desaturated-70)
-      );
+      background-color: var(--version-current-background-color);
     }
     .section-title {
       display: flex;
@@ -125,7 +122,7 @@ export class AddonVersion extends LitElement {
       margin-block-start: var(--space-small);
     }
     .manage-button {
-      --button-text-color-ghost: light-dark(var(--color-violet-50), var(--color-violet-30));
+      --button-text-color-ghost: var(--version-manage-text-color);
     }
     visibility-badge::part(button) {
       --button-padding-inline-small: var(--space-xxsmall);

@@ -22,11 +22,14 @@ function read(): ThemePreference {
 
 let current = read();
 
-// moz-provider only themes the app inside it; the body behind it takes its
-// colours from :root.
+// @mozilla/lit-web-components maps data-theme on <html> to the page's scheme,
+// and an auto moz-provider follows it, illustrations included.
 function applyToRoot() {
-  document.documentElement.style.colorScheme =
-    current === 'auto' ? '' : current;
+  if (current === 'auto') {
+    delete document.documentElement.dataset.theme;
+  } else {
+    document.documentElement.dataset.theme = current;
+  }
 }
 
 function update(theme: ThemePreference) {

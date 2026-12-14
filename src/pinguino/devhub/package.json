@@ -4,6 +4,12 @@
   "private": true,
   "type": "module",
   "description": "Pinguino; Lit rebuild of the AMO Developer Hub. Self-contained frontend, isolated from the legacy addons-server pipeline.",
+  "browserslist": [
+    ">0.25% and not dead",
+    "not op_mini all",
+    "firefox esr",
+    "firefox 115"
+  ],
   "scripts": {
     "dev": "vite",
     "build": "vite build",
@@ -17,7 +23,7 @@
   "dependencies": {
     "@lit-labs/router": "^0.1.4",
     "@lit-labs/virtualizer": "^2.1.1",
-    "@mozilla/lit-web-components": "1.1.4",
+    "@mozilla/lit-web-components": "1.3.1",
     "@tanstack/lit-query": "^0.2.23",
     "dompurify": "^3.5.0",
     "lit": "^3.3.3",
@@ -27,8 +33,10 @@
     "@biomejs/biome": "^2.6.10",
     "@tanstack/query-devtools": "^5.103.2",
     "@vitest/coverage-v8": "^5.1.2",
+    "browserslist": "^4.29.6",
     "happy-dom": "^21.0.4",
     "jsdom": "^30.1.2",
+    "lightningcss": "^1.33.0",
     "typescript": "^7.0.2",
     "vite": "^8.3.4",
     "vitest": "^5.0.3"
