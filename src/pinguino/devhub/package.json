@@ -31,7 +31,7 @@
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.10",
-    "@tanstack/query-devtools": "^5.103.2",
+    "@tanstack/query-devtools": "^5.108.6",
     "@vitest/coverage-v8": "^5.1.2",
     "browserslist": "^4.29.6",
     "happy-dom": "^21.0.4",
