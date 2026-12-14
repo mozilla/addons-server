@@ -89,6 +89,6 @@ jobs:
 
           gh release create "$tag" \
             --title "$tag" \
-            --target master \
+            --target main \
             --notes "$template" \
             --draft

@@ -110,5 +110,5 @@ On top of the two sets of rules above, a `rescore` query is applied with a `wind
 
 #### See also
 
-> - [addons-server search ranking tests](https://github.com/mozilla/addons-server/blob/master/src/olympia/search/tests/test_search_ranking.py)
+> - [addons-server search ranking tests](https://github.com/mozilla/addons-server/blob/main/src/olympia/search/tests/test_search_ranking.py)
 > - [Elasticsearch relevancy algorithm](https://www.elastic.co/blog/practical-bm25-part-2-the-bm25-algorithm-and-its-variables)

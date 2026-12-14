@@ -4,7 +4,7 @@ Localization and internationalization are important aspects of the **addons-serv
 
 ## Locale Availibility
 
-Locales are defined in two parts. In [`src/olympia/core/languages.py`](https://github.com/mozilla/addons-server/blob/master/src/olympia/core/languages.py):
+Locales are defined in two parts. In [`src/olympia/core/languages.py`](https://github.com/mozilla/addons-server/blob/main/src/olympia/core/languages.py):
 
 1. Entirely new locales are added via the `ALL_LANGUAGES` list.
 2. Enabled locales are defined separately via the `PROD_LANGUAGES` list.
@@ -47,7 +47,7 @@ Locale management involves compiling and updating translation files. The **addon
 
 2. **Updating Locale Files**:
 
-   Locales are updated automatically as a part of our CI. On every push to master `make extract_locales` and `make push_locales` are run which extracts locale strings from our codebase, merges any changes to the source language files, commits the changes to a branch on `https://github.com/mozilla-l10n/addons-server-l10n` and creates a pull request from that branch.
+   Locales are updated automatically as a part of our CI. On every push to main `make extract_locales` and `make push_locales` are run which extracts locale strings from our codebase, merges any changes to the source language files, commits the changes to a branch on `https://github.com/mozilla-l10n/addons-server-l10n` and creates a pull request from that branch.
 
    That PR can then be reviewed and approved by a manager from the l10n team, and Pontoon automatically imports the resulting `.po` files and commits back to that dedicated l10n repo.
 

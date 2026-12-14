@@ -15,7 +15,7 @@ make up
 The documentation is viewable at <http://addons-server.readthedocs.io/>, and
 covers development using Add-ons Server, the source code for [Add-ons](https://addons.mozilla.org/).
 
-Its source location is in the [/docs](https://github.com/mozilla/addons-server/tree/master/docs) folder.
+Its source location is in the [/docs](https://github.com/mozilla/addons-server/tree/main/docs) folder.
 
 Note: this project was once called *olympia*, this documentation often uses
 that term.

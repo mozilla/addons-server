@@ -223,7 +223,7 @@ latex_documents = [
 # latex_use_modindex = True
 
 # Root url where source files can be browsed online.
-src_base_url = 'http://github.com/mozilla/addons-server/tree/master/'
+src_base_url = 'http://github.com/mozilla/addons-server/tree/main/'
 
 # Ignore missing targets for the http:obj <type>, it's how we declare the types
 # for input/output fields in the API docs.

@@ -23,7 +23,7 @@ Thank you for contributing!
 [addons-server]: https://addons-server.readthedocs.io/en/latest/
 [dev-addons mailing list]: https://mail.mozilla.org/listinfo/dev-addons
 [jshint]: http://www.jshint.com/
-[license]: https://github.com/mozilla/addons-server/blob/master/LICENSE
+[license]: https://github.com/mozilla/addons-server/blob/main/LICENSE
 [mozilla/addons]: https://github.com/mozilla/addons/issues/new
 [pep8]: https://www.python.org/dev/peps/pep-0008/
 [style guide conventions]: https://mozweb.readthedocs.io/en/latest/
