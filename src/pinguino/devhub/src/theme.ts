@@ -22,9 +22,8 @@ function read(): ThemePreference {
 
 let current = read();
 
-// @mozilla/lit-web-components maps data-theme on <html> to the page's scheme.
-// pinguino-app also passes the choice to moz-provider: with theme="auto",
-// moz-illustration picks its art from the OS rather than data-theme.
+// @mozilla/lit-web-components maps data-theme on <html> to the page's scheme,
+// and an auto moz-provider follows it, illustrations included.
 function applyToRoot() {
   if (current === 'auto') {
     delete document.documentElement.dataset.theme;
