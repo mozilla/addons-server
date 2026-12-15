@@ -19,10 +19,10 @@ installNetworkGuard();
 
 // Keep tests isolated: clear mounted elements, the shared query cache, and any
 // stubbed globals/env so one test's state can't leak into the next.
-afterEach(() => {
+afterEach(async () => {
   const requests = takeUnmockedRequests();
   document.body.replaceChildren();
-  queryClient.clear();
+  await queryClient.clear();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
   vi.unstubAllEnvs();
