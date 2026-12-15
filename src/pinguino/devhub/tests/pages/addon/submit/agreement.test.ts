@@ -68,6 +68,28 @@ describe('devhub-agreement', () => {
     expect(acceptAgreement).toHaveBeenCalledOnce();
   });
 
+  it('shows an error on failure', async () => {
+    const root = await mountAgreement(agreementState);
+    const form = root.querySelector('form') as HTMLFormElement;
+    expect(root.querySelector('moz-message-bar')).toBeNull();
+
+    acceptAgreement.mockRejectedValueOnce(new Error('error body'));
+    form.dispatchEvent(new Event('submit', { cancelable: true }));
+
+    await vi.waitFor(() =>
+      expect(root.querySelector('moz-message-bar')).not.toBeNull(),
+    );
+    const bar = root.querySelector('moz-message-bar') as HTMLElement;
+    expect(bar.getAttribute('heading')).toBe('Could not accept agreement');
+    expect(bar.textContent).toContain('error body');
+
+    // Retry clears.
+    form.dispatchEvent(new Event('submit', { cancelable: true }));
+    await vi.waitFor(() =>
+      expect(root.querySelector('moz-message-bar')).toBeNull(),
+    );
+  });
+
   it('redirects if user has already accepted the agreement', async () => {
     expect(willUpdate).not.toHaveBeenCalled();
     await mountAgreement({

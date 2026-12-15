@@ -1,12 +1,12 @@
 import { css, html, LitElement } from 'lit';
-import { customElement, property, query } from 'lit/decorators.js';
+import { customElement, property, query, state } from 'lit/decorators.js';
 import { when } from 'lit/directives/when.js';
 import { BASE } from '../../../../base';
 import { acceptAgreement, agreementQuery } from '../../../../data/queries';
+import { extensionWorkshop } from '../../../../links';
 import { setPageTitle } from '../../../../page-title';
 import { navigateTo } from '../../../../utils/helper';
-
-const WORKSHOP_URL = 'https://extensionworkshop.com/documentation/publish';
+import { errorBar, errorMessage } from '../submission-step';
 
 @customElement('devhub-agreement')
 export class DevhubAgreement extends LitElement {
@@ -23,6 +23,8 @@ export class DevhubAgreement extends LitElement {
   `;
 
   @property() next = '';
+
+  @state() private error?: string;
 
   @query('#display-name') private displayNameInput?: HTMLInputElement;
   #agreement = agreementQuery(this);
@@ -50,10 +52,16 @@ export class DevhubAgreement extends LitElement {
     if (!data || this.#redirected) return;
 
     const displayName = this.displayNameInput?.value?.trim();
-    await acceptAgreement({
-      last_developer_agreement_change: data.last_developer_agreement_change,
-      ...(displayName ? { display_name: displayName } : {}),
-    });
+    this.error = undefined;
+    try {
+      await acceptAgreement({
+        last_developer_agreement_change: data.last_developer_agreement_change,
+        ...(displayName ? { display_name: displayName } : {}),
+      });
+    } catch (err) {
+      this.error = errorMessage(err);
+      return;
+    }
     this.redirect();
   }
 
@@ -84,7 +92,7 @@ export class DevhubAgreement extends LitElement {
         <div>
           Before starting, please read and accept our Firefox Add-on
           Distribution Agreement, Review Policies and Rules and our
-            <a href="${WORKSHOP_URL}/add-on-policies-faq"
+            <a href="${extensionWorkshop('/add-on-policies-faq')}"
             target="_blank" rel="noopener noreferrer">
             Frequently Asked Questions</a>.
           The Firefox Add-on Distribution Agreement also links to our
@@ -93,18 +101,18 @@ export class DevhubAgreement extends LitElement {
 
         <ul class="agreement-links">
           <li>
-            <a href="${WORKSHOP_URL}/firefox-add-on-distribution-agreement"
+            <a href=${extensionWorkshop('/firefox-add-on-distribution-agreement')}
             target="_blank" rel="noopener noreferrer">
             Firefox Add-on Distribution Agreement</a>
           </li>
           <li>
             <a
-              href="${WORKSHOP_URL}/add-on-policies"
+              href=${extensionWorkshop('/add-on-policies')}
               target="_blank"
               rel="noopener noreferrer"
               >Review Policies and Rules</a>
             <a
-              href="${WORKSHOP_URL}/add-on-policies-for-enterprise/"
+              href=${extensionWorkshop('/add-on-policies-for-enterprise')}
               target="_blank"
               rel="noopener noreferrer"
               >(Addendum for Enterprise Add-ons)</a>
@@ -129,9 +137,17 @@ export class DevhubAgreement extends LitElement {
         </div>
       </div>
 
+      ${when(
+        this.error,
+        () => html`
+        <div class="form-section">
+        ${errorBar('Could not accept agreement', this.error)}
+      </div>`,
+      )}
+
       <div class="form-section">
           <a
-            href="${WORKSHOP_URL}/developer-accounts/"
+            href=${extensionWorkshop('/developer-accounts')}
             >More information on Developer Accounts</a>
         </div>
 
@@ -141,7 +157,7 @@ export class DevhubAgreement extends LitElement {
 
   render() {
     return html`
-    <moz-card>
+    <moz-card spacing="spacious">
       ${this.renderForm()}
     </moz-card>
     `;
