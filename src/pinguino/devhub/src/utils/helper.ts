@@ -99,5 +99,5 @@ export function formatFileSize(bytes: number): string {
 }
 
 export function getMarkdownSupportLink() {
-  return html`<a href=${extensionWorkshop('/documentation/develop/create-an-appealing-listing', '#make-use-of-markdown')} target="_blank" rel="noopener noreferrer">Some markdown supported.</a>`;
+  return html`<a href=${extensionWorkshop({ path: '/documentation/develop/create-an-appealing-listing', hash: '#make-use-of-markdown' })} target="_blank" rel="noopener noreferrer">Some markdown supported.</a>`;
 }
