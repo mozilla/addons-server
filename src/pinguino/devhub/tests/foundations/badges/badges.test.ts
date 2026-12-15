@@ -1,5 +1,7 @@
-import type { MozPanelList } from '@mozilla/lit-web-components';
-import { describe, expect, it, vi } from 'vitest';
+import type { MozButton } from '@mozilla/lit-web-components';
+import '@mozilla/lit-web-components/components/moz-button';
+import '@mozilla/lit-web-components/components/moz-panel-list';
+import { describe, expect, it } from 'vitest';
 import type { DistributionBadge } from '../../../src/foundations/badges/distribution-badge';
 import type { ListingStatusBadge } from '../../../src/foundations/badges/listing-status-badge';
 import type { PromotedBadge } from '../../../src/foundations/badges/promoted-badge';
@@ -43,11 +45,13 @@ describe('visibility-badge', () => {
     expect(label(root)).toBe('Visible');
     const panel = root.querySelector('moz-panel-list');
     expect(panel?.querySelector('slot')).not.toBeNull();
-    const toggle = vi.fn();
-    Object.assign(panel as MozPanelList, { toggle });
-    const button = root.querySelector('moz-button') as HTMLElement;
-    button.click();
-    expect(toggle).toHaveBeenCalledWith(expect.any(Event), button);
+    expect(panel?.open).toBe(false);
+    const button = root.querySelector('moz-button') as MozButton;
+    await button.updateComplete;
+    button.shadowRoot?.querySelector('button')?.click();
+    expect(panel?.open).toBe(true);
+    button.shadowRoot?.querySelector('button')?.click();
+    expect(panel?.open).toBe(false);
   });
 });
 

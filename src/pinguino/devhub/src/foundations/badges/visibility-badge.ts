@@ -1,6 +1,6 @@
-import type { IconName, MozPanelList } from '@mozilla/lit-web-components';
+import type { IconName } from '@mozilla/lit-web-components';
 import { css, html, LitElement, nothing } from 'lit';
-import { customElement, property, query } from 'lit/decorators.js';
+import { customElement, property } from 'lit/decorators.js';
 import { type AddonVisibility, VISIBILITY } from '../../data';
 
 export const VISIBILITY_ICON: Record<AddonVisibility, IconName> = {
@@ -27,8 +27,6 @@ export class VisibilityBadge extends LitElement {
     }
   `;
 
-  @query('moz-panel-list') private panel!: MozPanelList;
-
   render() {
     const hasPopover = this.childElementCount > 0;
     const badge = html`
@@ -48,13 +46,13 @@ export class VisibilityBadge extends LitElement {
               part="button"
               variant='ghost'
               size="small"
-              @click=${(e: Event) => this.panel.toggle(e, e.currentTarget as HTMLElement)}
+              menu-id='visibility-panel'
             >
               ${badge}
             </moz-button>`
           : badge
       }
-      <moz-panel-list type="slot" align="start">
+      <moz-panel-list id='visibility-panel' type="menu" align="start">
         <slot @slotchange=${() => this.requestUpdate()}></slot>
       </moz-panel-list>
     `;
