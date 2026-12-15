@@ -1,8 +1,8 @@
 (branching)=
 
-# Push From Master
+# Push From Main
 
-We deploy from the [master] branch once a week. If you commit something to master
+We deploy from the [main] branch once a week. If you commit something to main
 that needs additional QA time, be sure to use a [waffle] feature flag.
 
 ## Local Branches
@@ -19,5 +19,5 @@ but to use a merge commit if you have multiple commits that form a cohesive unit
 
 Here are some tips on [Using topic branches and interactive rebasing effectively](http://blog.mozilla.com/webdev/2011/11/21/git-using-topic-branches-and-interactive-rebasing-effectively/).
 
-[master]: http://github.com/mozilla/addons-server/tree/master
+[main]: http://github.com/mozilla/addons-server/tree/main
 [waffle]: https://github.com/jsocol/django-waffle

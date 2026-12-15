@@ -9,7 +9,7 @@ Below is a table listing the environments that can be set via ENV. Details inclu
 | build       | none | The build environment is used during the docker build process. It can be useful to know if code is executing during a docker build. |
 | test        | none  | The test environment is used when running the application in a testing environment. It is the default environment when running `make test`. |
 | local       | <http://olympia.test>  | The local environment is used when running the application locally. It is the default environment when running `make up`. |
-| dev         | <https://addons-dev.allizom.org> | The dev environment is used when the application is deployed to dev after each commit to master. |
+| dev         | <https://addons-dev.allizom.org> | The dev environment is used when the application is deployed to dev after each commit to main. |
 | stage       | <https://addons.allizom.org> | The stage environment is used when the application is deployed to stage after publishing a new release. |
 | prod        | <https://addons.mozilla.org> | The prod environment is used when the application is deployed to prod after a stage release has been approved. |
 

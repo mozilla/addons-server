@@ -158,7 +158,7 @@ The overall process for squashing migrations should look something like this:
 
 3) Verify the migrations locally
 
-    Run your migration against a clean master database, this is as close to the production environment as possible locally. On latest master, run:
+    Run your migration against a clean master database, this is as close to the production environment as possible locally. On latest main, run:
 
     ```bash
     make up CLEAN_INIT=true

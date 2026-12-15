@@ -42,7 +42,7 @@ name: Set a name
 on:
   pull_request:
     branches:
-    - master
+    - main
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event_name}}-${{ github.ref}}-${{ toJson(inputs) }}

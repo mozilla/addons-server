@@ -84,7 +84,7 @@ If you have `Users:Edit` permission you will see these extra fields for all user
     Permissions can be any arbritary string in the format `app:action`. Either `app` or `action` can be
     the wildcard `*`, so `*:*` means the user has permission to do all actions (i.e. full admin).
 
-    The following are some commonly tested permissions; see https://github.com/mozilla/addons-server/blob/master/src/olympia/constants/permissions.py
+    The following are some commonly tested permissions; see https://github.com/mozilla/addons-server/blob/main/src/olympia/constants/permissions.py
     for the full list.
 
     =====================  =======================================================

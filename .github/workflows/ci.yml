@@ -6,7 +6,7 @@ on:
   # That is deployed to the "dev" environment
   push:
     branches:
-      - master
+      - main
   # Runs on pull requests to verify changes and push
   # PR image for local testing
   pull_request:
