@@ -5,9 +5,9 @@ import type { MozPagination } from '@mozilla/lit-web-components';
 import type { Addon, Version } from '../../src/data';
 import {
   ADDON_STATUS,
+  DEFAULT_PAGE_SIZE,
   queryClient,
   queryKeys,
-  VERSION_PAGE_SIZE,
 } from '../../src/data';
 import { DEFAULT_VERSION, mount, settle } from '../helpers/fixture';
 
@@ -178,6 +178,6 @@ describe('addon-version', () => {
     const pagination = root.querySelector<MozPagination>('moz-pagination');
     expect(pagination?.page).toBe(2);
     expect(pagination?.total).toBe(120);
-    expect(pagination?.pageSize).toBe(VERSION_PAGE_SIZE);
+    expect(pagination?.pageSize).toBe(DEFAULT_PAGE_SIZE);
   });
 });
