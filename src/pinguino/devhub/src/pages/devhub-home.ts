@@ -142,6 +142,7 @@ export class DevhubHome extends LitElement {
     const addons = data.pages.flatMap((page) => page.results);
     const total = data.pages.at(0)?.count ?? addons.length;
 
+    // Circumvent infinite scroll when add-ons fit in the preview.
     if (total <= PREVIEW_SIZE) {
       const columns = addons.length ? 2 : 1;
       return html`
@@ -154,6 +155,10 @@ export class DevhubHome extends LitElement {
             gap="large"
           >
             ${addons.map((a) => html`<addon-card .addon=${a}></addon-card>`)}
+            <!--
+            Intentional to design; submit card is only visible
+            when cards don't overflow PREVIEW_SIZE.
+            -->
             ${
               total < PREVIEW_SIZE
                 ? html`<submit-card
