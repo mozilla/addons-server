@@ -101,6 +101,12 @@ updates:
       patterns:
         - vitest
         - "@vitest/*"
+    # lit-query pins @tanstack/query-core exactly, and query-devtools must
+    # resolve to the same query-core version or typecheck fails.
+    tanstack-query:
+      patterns:
+        - "@tanstack/lit-query"
+        - "@tanstack/query-devtools"
   allow:
     - dependency-type: "production"
     - dependency-type: "development"
