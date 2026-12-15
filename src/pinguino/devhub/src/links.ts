@@ -3,14 +3,22 @@
 // no Django template to read settings from, so the public host is fixed here.
 const EXTENSION_WORKSHOP = 'https://extensionworkshop.com';
 
-// How Extension Workshop attributes its inbound traffic from us. Deliberately
-// not the classic devhub's `devhub-menu-link`, so the two can be told apart
-// while both are live.
-const UTM =
-  'utm_source=addons.mozilla.org&utm_medium=referral&utm_content=pinguino-menu-link';
+const DEFAULT_PARAM = {
+  utm_source: 'addons.mozilla.org',
+  utm_medium: 'referral',
+};
 
-export function extensionWorkshop(path = '/', hash = ''): string {
-  return `${EXTENSION_WORKSHOP}${path}?${UTM}${hash}`;
+export function extensionWorkshop({
+  path = '/',
+  param = {},
+  hash = '',
+}: {
+  path?: string;
+  param?: Record<string, string>;
+  hash?: string;
+} = {}): string {
+  const query = new URLSearchParams({ ...DEFAULT_PARAM, ...param });
+  return `${EXTENSION_WORKSHOP}${path}${query ? `?${query}` : ''}${hash}`;
 }
 
 export const ADDONS_BLOG = 'https://blog.mozilla.org/addons/';
