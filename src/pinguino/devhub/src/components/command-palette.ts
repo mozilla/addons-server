@@ -209,8 +209,8 @@ export class CommandPalette extends LitElement {
 
   get #groups() {
     const addons = [
-      ...(this.#extensions().data?.results ?? []),
-      ...(this.#themes().data?.results ?? []),
+      ...(this.#extensions().data?.pages ?? []).flatMap((p) => p.results),
+      ...(this.#themes().data?.pages ?? []).flatMap((p) => p.results),
     ];
     const commands = buildCommands({ addons, current: this.#current().data });
     return arrange(commands, this.query, readRecent());
