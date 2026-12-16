@@ -181,7 +181,7 @@ services:
 
   addons-frontend:
     <<: *env
-    image: mozilla/addons-frontend:2026.12.03@sha256:684ca8367a07bad0c8bcac850fbde0cc910772738d555917dbce86d8b926346a
+    image: mozilla/addons-frontend:2026.12.10@sha256:ff1e8b2b693af6282c03a3a4c67e054c2bf57e510468abbeaf5e725f46e15b2e
     platform: linux/amd64
     environment:
       # We change the proxy port (which is the main entrypoint) as well as the
