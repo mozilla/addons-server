@@ -39,10 +39,16 @@ export function interceptOutOfAppLinks(base: string): () => void {
   return () => window.removeEventListener('click', onClick, { capture: true });
 }
 
-// The dashboard sits on the canvas tint; every other page sits on the box
-// surface.
-export function isDashboardPath(pathname: string, base: string): boolean {
-  return pathname === base || pathname === `${base}/`;
+// Pages that sit on the canvas tint, as paths under the base.
+// Every other page sits on the box surface.
+const CANVAS_PATHS = [
+  /^\/?$/, // dashboard
+  /^\/addon\/submit\/?$/, // submission landing
+];
+
+export function isCanvasPath(pathname: string, base: string): boolean {
+  const path = pathname.slice(base.length);
+  return CANVAS_PATHS.some((pattern) => pattern.test(path));
 }
 
 // Clamped to 1 so a junk or absent value renders the first page, not an empty one.

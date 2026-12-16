@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
   interceptOutOfAppLinks,
-  isDashboardPath,
+  isCanvasPath,
   isInAppPath,
   pageParam,
 } from '../src/navigation';
@@ -82,12 +82,18 @@ describe('interceptOutOfAppLinks', () => {
   });
 });
 
-describe('isDashboardPath', () => {
-  it('is the base alone, not the pages under it', () => {
-    expect(isDashboardPath('/developers', '/developers')).toBe(true);
-    expect(isDashboardPath('/developers/', '/developers')).toBe(true);
-    expect(isDashboardPath('/developers/addon/x', '/developers')).toBe(false);
-    expect(isDashboardPath('/developers/feed/x', '/developers')).toBe(false);
+describe('isCanvasPath', () => {
+  it('is the base and the submission landing, not other pages', () => {
+    expect(isCanvasPath('/developers', '/developers')).toBe(true);
+    expect(isCanvasPath('/developers/', '/developers')).toBe(true);
+    expect(isCanvasPath('/developers/addon/x', '/developers')).toBe(false);
+    expect(isCanvasPath('/developers/feed/x', '/developers')).toBe(false);
+
+    expect(isCanvasPath('/developers/addon/submit', '/developers')).toBe(true);
+    expect(isCanvasPath('/developers/addon/submit/', '/developers')).toBe(true);
+    expect(
+      isCanvasPath('/developers/addon/submit/agreement', '/developers'),
+    ).toBe(false);
   });
 });
 

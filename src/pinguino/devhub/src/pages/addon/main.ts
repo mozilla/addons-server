@@ -4,6 +4,7 @@ import { BASE } from '../../base';
 import { pageParam } from '../../navigation';
 import '../../components/coming-soon';
 import './submit/main';
+import './submit/submission-landing';
 import './templates/devhub-addon';
 import './versions/main';
 import { createRoutes, navigateTo } from '../../utils/helper';
@@ -21,6 +22,10 @@ class AddonRoutes extends LitElement {
   `;
 
   private _routes = createRoutes(this, [
+    {
+      path: 'submit',
+      render: () => html`<submission-landing></submission-landing>`,
+    },
     { path: 'submit/*', render: () => this.#submit('') },
     // Top-level add-on pages not yet reimplemented
     { path: 'api/key{/}?', render: () => html`<coming-soon></coming-soon>` },
