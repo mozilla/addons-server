@@ -60,14 +60,13 @@ NEW = 1
 RUNNING = 2
 ABORTED = 3
 COMPLETED = 4
-ABORTING = 5
+# ABORTING was 5, but it was removed.
 SCHEDULED = 6
 
 QUERY_RULE_STATES = {
     NEW: 'New',
     RUNNING: 'Running',
     ABORTED: 'Aborted',
-    ABORTING: 'Aborting',
     COMPLETED: 'Completed',
     SCHEDULED: 'Scheduled',
 }
@@ -82,7 +81,6 @@ QUERY_RULE_STATES_CHOICES_API = {
     NEW: 'new',
     RUNNING: 'running',
     ABORTED: 'aborted',
-    ABORTING: 'aborting',
     COMPLETED: 'completed',
     SCHEDULED: 'scheduled',
 }

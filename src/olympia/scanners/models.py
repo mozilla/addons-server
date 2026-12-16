@@ -26,7 +26,6 @@ from olympia.constants.abuse import POLICY_EXPOSURE
 from olympia.constants.base import ADDON_EXTENSION, COSE_DATE_CUTOFF
 from olympia.constants.scanners import (
     ABORTED,
-    ABORTING,
     ACTIONS,
     ACTIONS_BY_KEY,
     COMPLETED,
@@ -736,6 +735,10 @@ class ScannerQueryRule(AbstractScannerRule):
     class Meta(AbstractScannerRule.Meta):
         db_table = 'scanners_query_rules'
 
+    def delete(self, *args, **kwargs):
+        self.abort()
+        return super().delete(*args, **kwargs)
+
     def change_state_to(self, target):
         """Immediately change state of the rule in database or raise
         ImproperScannerQueryRuleStateError."""
@@ -748,10 +751,8 @@ class ScannerQueryRule(AbstractScannerRule):
             # Running should only happen through the task, after we went
             # through the admin to schedule the query.
             RUNNING: (SCHEDULED,),
-            # Aborting can happen from various states.
-            ABORTING: (NEW, SCHEDULED, RUNNING),
-            # Aborted should only happen after aborting.
-            ABORTED: (ABORTING,),
+            # Aborted is immediate, it can happen from various states.
+            ABORTED: (NEW, SCHEDULED, RUNNING),
             # Completed should only happen through the task
             COMPLETED: (RUNNING,),
         }
@@ -759,11 +760,21 @@ class ScannerQueryRule(AbstractScannerRule):
             props = {
                 'state': target,
             }
+            if target == ABORTED:
+                self.abort()
             if target == COMPLETED:
                 props['completed'] = datetime.now()
             self.update(**props)
         else:
             raise ImproperScannerQueryRuleStateError()
+
+    def abort(self):
+        if self.state == RUNNING and self.celery_group_result_id is not None:
+            from olympia.amo.celery import app as celery_app
+
+            result = celery_app.GroupResult.restore(str(self.celery_group_result_id))
+            return result.revoke()
+        return None
 
     def _get_completed_tasks_count(self):
         if self.celery_group_result_id is not None:
