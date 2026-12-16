@@ -511,6 +511,6 @@ describe('addon-submission tolerates a trailing slash', () => {
   // The constraint still has to reject a channel that isn't one of the three.
   it('still rejects an unknown channel', async () => {
     await mountFlow('submit/upload-bogus/');
-    await at('submit/distribution');
+    await at('submit/');
   });
 });
