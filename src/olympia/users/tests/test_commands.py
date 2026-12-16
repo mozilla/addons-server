@@ -22,6 +22,9 @@ from olympia.amo.tests import (
     rating_factory,
     user_factory,
 )
+from olympia.users.management.commands.clear_old_user_data import (
+    Command as ClearOldUserData,
+)
 from olympia.users.management.commands.createsuperuser import Command as CreateSuperUser
 from olympia.users.models import (
     RESTRICTION_TYPES,
@@ -150,6 +153,12 @@ class TestClearOldUserData(TestCase):
         old_banned_user.update(modified=old_date)
         self.create_ip_log(old_banned_user)
 
+        assert list(ClearOldUserData().get_addonusers_for_addon_delete()) == []
+        assert list(ClearOldUserData().get_users_to_clear()) == [
+            recent_deleted_user.id,
+            recent_deleted_user_part.id,
+            old_banned_user.id,
+        ]
         call_command('clear_old_user_data')
 
         recent_not_deleted.reload()
@@ -341,6 +350,15 @@ class TestClearOldUserData(TestCase):
             users=[old_banned_user], status=amo.STATUS_DISABLED
         )
 
+        assert list(ClearOldUserData().get_addonusers_for_addon_delete()) == [
+            old_user_addon.addonuser_set.get(),
+            old_data_cleared_addon.addonuser_set.get(),
+            old_banned_user_addon.addonuser_set.get(),
+        ]
+        assert list(ClearOldUserData().get_users_to_clear()) == [
+            old_user.id,
+            old_banned_user.id,
+        ]
         call_command('clear_old_user_data')
 
         old_not_deleted.reload()
