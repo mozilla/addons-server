@@ -796,7 +796,9 @@ class TestScannerQueryRule(TestScannerRuleMixin, TestCase):
 
     @mock.patch('olympia.amo.celery.app.GroupResult.restore')
     def test_abort_not_running(self, restore_mock):
-        rule = ScannerQueryRule(state=COMPLETED, celery_group_result_id=str(uuid.uuid4()))
+        rule = ScannerQueryRule(
+            state=COMPLETED, celery_group_result_id=str(uuid.uuid4())
+        )
         rule.abort()
         assert restore_mock.return_value.revoke.call_count == 0
 

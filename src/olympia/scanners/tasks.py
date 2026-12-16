@@ -33,7 +33,6 @@ from olympia.amo.utils import (
     normalize_string_for_name_checks,
 )
 from olympia.constants.scanners import (
-    ABORTED,
     COMPLETED,
     NARC,
     RUNNING,
@@ -1053,9 +1052,7 @@ def run_scanner_query_rule(query_rule_pk):
     rule.update(
         task_count=len(chunked_tasks), celery_group_result_id=uuid.UUID(group_result.id)
     )
-    workflow = chunked_tasks | mark_scanner_query_rule_as_completed.si(
-        query_rule_pk
-    )
+    workflow = chunked_tasks | mark_scanner_query_rule_as_completed.si(query_rule_pk)
     log.info(
         'Running workflow of %s tasks for run_scanner_query_rule on rule %s',
         len(chunked_tasks),
@@ -1083,7 +1080,9 @@ def run_scanner_query_rule_on_versions_chunk(version_pks, query_rule_pk):
     # as possible while avoiding raising if replication lag causes the rule not
     # to exist yet when the task is triggered.
     try:
-        rule = ScannerQueryRule.objects.all().get_with_primary_fallback(pk=query_rule_pk)
+        rule = ScannerQueryRule.objects.all().get_with_primary_fallback(
+            pk=query_rule_pk
+        )
     except ScannerQueryRule.DoesNotExist:
         # The rule doesn't exist, and we've even tried running the query on
         # the primary database. There is nothing we can do.
