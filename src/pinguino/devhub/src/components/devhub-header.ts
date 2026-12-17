@@ -47,26 +47,42 @@ const menu = (id: string, label: string, items: NavItem[]): NavMenu => ({
   sections: [{ label, items }],
 });
 
+const MENU_PARAM = {
+  utm_content: 'pinguino-menu-link',
+};
+
 const MENUS: NavMenu[] = [
   menu('nav-documentation', 'Documentation & Support', [
     {
       label: 'Extension Development',
-      href: extensionWorkshop('/documentation/develop/'),
+      href: extensionWorkshop({
+        path: '/documentation/develop/',
+        param: MENU_PARAM,
+      }),
       external: true,
     },
     {
       label: 'Themes',
-      href: extensionWorkshop('/documentation/themes/'),
+      href: extensionWorkshop({
+        path: '/documentation/themes/',
+        param: MENU_PARAM,
+      }),
       external: true,
     },
     {
       label: 'Developer Add-on Policies',
-      href: extensionWorkshop('/documentation/publish/add-on-policies/'),
+      href: extensionWorkshop({
+        path: '/documentation/publish/add-on-policies/',
+        param: MENU_PARAM,
+      }),
       external: true,
     },
     {
       label: 'Publishing Guide',
-      href: extensionWorkshop('/documentation/publish/'),
+      href: extensionWorkshop({
+        path: '/documentation/publish/',
+        param: MENU_PARAM,
+      }),
       external: true,
     },
     { label: 'Add-on Blog', href: ADDONS_BLOG, external: true },

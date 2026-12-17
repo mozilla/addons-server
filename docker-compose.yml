@@ -141,7 +141,7 @@ services:
       retries: 3
 
   elasticsearch:
-    image: elasticsearch:8.19.25@sha256:d609f45c5b8ac4f97090d4029520a256581c8f0b70b6cc28aa82255aa98b9bec
+    image: elasticsearch:8.19.26@sha256:e17c4d0d7220e9097af41c881f49d9fc649af226d8495f0e1083b8dd1bbda2d3
     environment:
       # Disable all xpack related features to avoid unrelated logging
       # in docker logs. https://github.com/mozilla/addons-server/issues/8887
@@ -181,7 +181,7 @@ services:
 
   addons-frontend:
     <<: *env
-    image: mozilla/addons-frontend:2026.12.03@sha256:684ca8367a07bad0c8bcac850fbde0cc910772738d555917dbce86d8b926346a
+    image: mozilla/addons-frontend:2026.12.10@sha256:ff1e8b2b693af6282c03a3a4c67e054c2bf57e510468abbeaf5e725f46e15b2e
     platform: linux/amd64
     environment:
       # We change the proxy port (which is the main entrypoint) as well as the
