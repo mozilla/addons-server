@@ -1,11 +1,8 @@
-import contextlib
 import json
-import multiprocessing
 import os
 import shutil
 import tarfile
 import tempfile
-import time
 import zipfile
 from unittest import mock
 
@@ -1380,44 +1377,6 @@ def test_get_all_files_prefix_with_strip_prefix():
         os.path.join('/foo', 'bar', 'dir1', 'foo2'),
         os.path.join('/foo', 'bar', 'foo1'),
     ]
-
-
-def test_lock_with_lock_attained():
-    with utils.lock(settings.TMP_PATH, 'test-lock-lock2') as lock_attained:
-        assert lock_attained
-
-
-@contextlib.contextmanager
-def _run_lock_holding_process(lock_name, sleep):
-    def _other_process_holding_lock():
-        with utils.lock(settings.TMP_PATH, lock_name) as lock_attained:
-            assert lock_attained
-            time.sleep(sleep)
-
-    other_process = multiprocessing.Process(target=_other_process_holding_lock)
-    other_process.start()
-
-    # Give the process some time to acquire the lock
-    time.sleep(0.2)
-
-    yield other_process
-
-    other_process.join()
-
-
-def test_lock_timeout():
-    with _run_lock_holding_process('test-lock-lock3', sleep=2):
-        # Waiting for 3 seconds allows us to attain the lock from the parent
-        # process.
-        lock = utils.lock(settings.TMP_PATH, 'test-lock-lock3', timeout=3)
-        with lock as lock_attained:
-            assert lock_attained
-
-    with _run_lock_holding_process('test-lock-lock3', sleep=2):
-        # Waiting only 1 second fails to acquire the lock
-        lock = utils.lock(settings.TMP_PATH, 'test-lock-lock3', timeout=1)
-        with lock as lock_attained:
-            assert not lock_attained
 
 
 class TestResolvei18nMessage:

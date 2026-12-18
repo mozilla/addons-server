@@ -14,7 +14,6 @@ from olympia.abuse.models import CinderPolicy, ContentDecision
 from olympia.abuse.tasks import report_decision_to_cinder_and_notify
 from olympia.amo.decorators import use_primary_db
 from olympia.constants.abuse import DECISION_ACTIONS
-from olympia.files.utils import lock
 from olympia.lib.crypto.signing import SigningError
 from olympia.reviewers.models import (
     AutoApprovalNoValidationResultError,
@@ -30,8 +29,6 @@ from olympia.versions.models import Version
 
 
 log = olympia.core.logger.getLogger('z.reviewers.auto_approve')
-
-LOCK_NAME = 'auto-approve'  # Name of the lock() used.
 
 
 class ApprovalNotAvailableError(Exception):
@@ -82,20 +79,13 @@ class Command(BaseCommand):
 
         self.stats = Counter()
 
-        # Get a lock before doing anything, we don't want to have multiple
-        # instances of the command running in parallel.
-        with lock(settings.TMP_PATH, LOCK_NAME) as lock_attained:
-            if lock_attained:
-                qs = self.fetch_candidates()
-                self.stats['total'] = len(qs)
+        qs = self.fetch_candidates()
+        self.stats['total'] = len(qs)
 
-                for version_id in qs:
-                    self.process(version_id)
+        for version_id in qs:
+            self.process(version_id)
 
-                self.log_final_summary(self.stats)
-            else:
-                # We didn't get the lock...
-                log.error('auto-approve lock present, aborting.')
+        self.log_final_summary(self.stats)
 
     def process(self, version_id):
         """Process a single version by id, figuring out if it should be
