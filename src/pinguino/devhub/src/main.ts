@@ -24,7 +24,7 @@ import './pages/addon/templates/devhub-addon';
 // @ts-expect-error
 import { insertAnalyticsScript } from './analytics.js';
 import { BASE } from './base';
-import { interceptOutOfAppLinks, isDashboardPath } from './navigation';
+import { interceptOutOfAppLinks, isCanvasPath } from './navigation';
 import { recordLanding } from './switch-back';
 import { createRouter, navigateTo } from './utils/helper';
 
@@ -128,9 +128,9 @@ export class PinguinoApp extends LitElement {
   render() {
     // Re-evaluated on every route change: the Router requests an update on
     // navigation, and it doesn't fire popstate for in-app links to listen for.
-    const dashboard = isDashboardPath(location.pathname, BASE);
+    const canvas = isCanvasPath(location.pathname, BASE);
     return html`
-      <moz-provider class=${dashboard ? 'canvas' : ''}>
+      <moz-provider class=${canvas ? 'canvas' : ''}>
         <devhub-header></devhub-header>
         <app-container size="xxlarge">
           <site-status-banner></site-status-banner>

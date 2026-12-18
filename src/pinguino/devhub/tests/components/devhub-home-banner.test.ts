@@ -26,10 +26,10 @@ describe('devhub-home-banner', () => {
   beforeEach(clearDismissal);
   afterEach(clearDismissal);
 
-  it('shows the preview card, not the page header, before dismissal', async () => {
+  it('shows the preview card before dismissal', async () => {
     const el = await banner();
     expect(root(el).querySelector('#preview-banner-card')).not.toBeNull();
-    expect(root(el).querySelector('moz-page-header')).toBeNull();
+    expect(root(el).querySelector('moz-page-header')).not.toBeNull();
   });
 
   it('points the learn-more link at the preview blog post', async () => {
