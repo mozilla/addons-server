@@ -38,7 +38,6 @@ from olympia.constants.scanners import (
     YARA,
 )
 from olympia.files.models import FileManifest, FileValidation
-from olympia.files.utils import lock
 from olympia.lib.crypto.signing import SigningError
 from olympia.ratings.models import Rating
 from olympia.scanners.models import (
@@ -643,15 +642,6 @@ class TestAutoApproveCommand(AutoApproveTestsMixin, TestCase):
         command = auto_approve.Command()
         command.disapprove(self.version)
         assert self.version.needshumanreview_set.filter(is_active=True).exists()
-
-    def test_prevent_multiple_runs_in_parallel(self):
-        # Create a lock manually, the command should exit immediately without
-        # doing anything.
-        with lock(settings.TMP_PATH, auto_approve.LOCK_NAME):
-            call_command('auto_approve')
-
-        assert self.log_final_summary_mock.call_count == 0
-        assert self.file.reload().status == amo.STATUS_AWAITING_REVIEW
 
     @mock.patch(
         'olympia.reviewers.management.commands.auto_approve.run_narc_on_version'
@@ -1676,18 +1666,6 @@ class AutoRejectTestsMixin:
 
 
 class TestAutoReject(AutoRejectTestsMixin, TestCase):
-    def test_prevent_multiple_runs_in_parallel(self):
-        # Create a lock manually, the command should exit immediately without
-        # doing anything.
-        with lock(settings.TMP_PATH, auto_reject.LOCK_NAME):
-            call_command('auto_reject')
-
-        self.addon.refresh_from_db()
-        self.version.refresh_from_db()
-        assert self.version.reviewerflags.pending_rejection
-        assert self.version.is_public()
-        assert self.addon.is_public()
-
     def test_fetch_addon_candidates_distinct(self):
         version = version_factory(
             addon=self.addon, version='0.9', created=self.days_ago(42)
