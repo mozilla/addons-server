@@ -119,12 +119,18 @@ class FileUploadViewSet(CreateModelMixin, ReadOnlyModelViewSet):
                 status.HTTP_400_BAD_REQUEST,
             )
 
+        is_using_session_auth = isinstance(
+            request.successful_authenticator, SessionIDAuthentication
+        )
+
         upload = FileUpload.from_post(
             filedata,
             filename=filedata.name,
             size=filedata.size,
             channel=channel,
-            source=amo.UPLOAD_SOURCE_ADDON_API,
+            source=amo.UPLOAD_SOURCE_PINGUINO
+            if is_using_session_auth
+            else amo.UPLOAD_SOURCE_ADDON_API,
             user=request.user,
         )
 
