@@ -13,7 +13,6 @@ from olympia.access.models import Group, GroupUser
 from olympia.amo.tests import TestCase, addon_factory, user_factory, version_factory
 from olympia.constants.scanners import (
     ABORTED,
-    ABORTING,
     ANNOTATIONS_RULE_NAME,
     COMPLETED,
     FLAG_FOR_HUMAN_REVIEW,
@@ -786,11 +785,34 @@ class TestScannerQueryRule(TestScannerRuleMixin, TestCase):
         rule.state = SCHEDULED
         assert rule.completion_rate() is None
 
-        rule.state = ABORTING
-        assert rule.completion_rate() is None
-
         rule.state = ABORTED
         assert rule.completion_rate() is None
+
+    @mock.patch('olympia.amo.celery.app.GroupResult.restore')
+    def test_abort(self, restore_mock):
+        rule = ScannerQueryRule(state=RUNNING, celery_group_result_id=str(uuid.uuid4()))
+        rule.abort()
+        assert restore_mock.return_value.revoke.call_count == 1
+
+    @mock.patch('olympia.amo.celery.app.GroupResult.restore')
+    def test_abort_not_running(self, restore_mock):
+        rule = ScannerQueryRule(
+            state=COMPLETED, celery_group_result_id=str(uuid.uuid4())
+        )
+        rule.abort()
+        assert restore_mock.return_value.revoke.call_count == 0
+
+    @mock.patch('olympia.amo.celery.app.GroupResult.restore')
+    def test_abort_no_celery_group_id(self, restore_mock):
+        rule = ScannerQueryRule(state=RUNNING)
+        rule.abort()
+        assert restore_mock.return_value.revoke.call_count == 0
+
+    @mock.patch.object(ScannerQueryRule, 'abort')
+    def test_change_state_to_aborted_aborts(self, abort_mock):
+        rule = ScannerQueryRule(state=RUNNING, celery_group_result_id=str(uuid.uuid4()))
+        rule.change_state_to(ABORTED)
+        assert abort_mock.call_count == 1
 
 
 @pytest.mark.django_db
@@ -799,10 +821,7 @@ class TestScannerQueryRule(TestScannerRuleMixin, TestCase):
     [
         (NEW, SCHEDULED),
         (SCHEDULED, RUNNING),
-        (NEW, ABORTING),  # Technically not exposed through the admin yet.
-        (SCHEDULED, ABORTING),  # Technically not exposed through the admin yet.
-        (RUNNING, ABORTING),
-        (ABORTING, ABORTED),
+        (RUNNING, ABORTED),
         (RUNNING, COMPLETED),
     ],
 )
@@ -824,24 +843,17 @@ def test_query_rule_change_state_to_valid(current_state, target_state):
     'current_state,target_state',
     [
         (NEW, RUNNING),  # Should go through SCHEDULED first to work.
-        (NEW, ABORTED),  # Should go through ABORTING first to work.
         (NEW, COMPLETED),  # Should go through RUNNING first to work.
         (SCHEDULED, NEW),  # Can't reset to NEW.
-        (SCHEDULED, ABORTED),  # Should go through ABORTING first to work.
         (SCHEDULED, COMPLETED),  # Should go through RUNNING first to work.
         (RUNNING, NEW),  # Can't reset to NEW.
-        (RUNNING, ABORTED),  # Should go through ABORTING first to work.
         (RUNNING, SCHEDULED),  # Can't reset to SCHEDULED
-        (ABORTING, NEW),  # Can't reset to NEW.
-        (ABORTING, RUNNING),  # Can't reset to RUNNING
-        (ABORTING, SCHEDULED),  # Can't reset to SCHEDULED
         (ABORTED, NEW),  # Can't reset to NEW.
         (ABORTED, RUNNING),  # Can't reset to RUNNING.
         (ABORTED, SCHEDULED),  # Can't reset to SCHEDULED
         (COMPLETED, NEW),  # Can't reset to... anything, it's completed!
         (COMPLETED, RUNNING),  # As above.
         (COMPLETED, ABORTED),  # As above.
-        (COMPLETED, ABORTING),  # As above.
         (COMPLETED, SCHEDULED),  # As above.
     ],
 )

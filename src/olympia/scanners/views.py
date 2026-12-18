@@ -16,7 +16,7 @@ from olympia import amo
 from olympia.api.authentication import JWTKeyAuthentication
 from olympia.api.filters import OrderingAliasFilter
 from olympia.api.permissions import GroupPermission
-from olympia.constants.scanners import ABORTING, SCHEDULED, WEBHOOK, WEBHOOK_PUSH
+from olympia.constants.scanners import ABORTED, SCHEDULED, WEBHOOK, WEBHOOK_PUSH
 
 from .models import (
     ImproperScannerQueryRuleStateError,
@@ -181,7 +181,7 @@ class ScannerQueryRuleViewSet(ModelViewSet):
     def abort(self, request, pk=None):
         rule = self.get_object()
         try:
-            rule.change_state_to(ABORTING)
+            rule.change_state_to(ABORTED)
         except ImproperScannerQueryRuleStateError:
             return Response(
                 {

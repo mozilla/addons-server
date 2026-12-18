@@ -10,7 +10,7 @@ from olympia.amo.tests import (
 from olympia.api.models import APIKey
 from olympia.api.tests.utils import APIKeyAuthTestMixin
 from olympia.constants.scanners import (
-    ABORTING,
+    ABORTED,
     COMPLETED,
     FLAG_FOR_HUMAN_REVIEW,
     NEW,
@@ -736,7 +736,7 @@ class TestScannerQueryRuleViewSet(APIKeyAuthTestMixin, TestCase):
         response = self.post(self._detail_url(rule, action='abort'))
         assert response.status_code == 200
         rule.refresh_from_db()
-        assert rule.state == ABORTING
+        assert rule.state == ABORTED
 
     def test_abort_invalid_state(self):
         rule = self._create_rule()

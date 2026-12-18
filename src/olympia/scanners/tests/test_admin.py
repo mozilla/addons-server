@@ -24,7 +24,7 @@ from olympia.amo.tests import (
 )
 from olympia.api.models import APIKey
 from olympia.constants.scanners import (
-    ABORTING,
+    ABORTED,
     ANNOTATIONS_RULE_NAME,
     COMPLETED,
     NARC,
@@ -1300,7 +1300,7 @@ class TestScannerQueryRuleAdmin(TestCase):
 
     @mock.patch('olympia.scanners.admin.run_scanner_query_rule.delay')
     def test_run_actions_wrong_state(self, run_scanner_query_rule_mock):
-        rule = ScannerQueryRule.objects.create(name='bar', scanner=YARA, state=ABORTING)
+        rule = ScannerQueryRule.objects.create(name='bar', scanner=YARA, state=ABORTED)
         response = self.client.post(
             reverse(
                 'admin:scanners_scannerqueryrule_handle_run',
@@ -1315,7 +1315,7 @@ class TestScannerQueryRuleAdmin(TestCase):
         assert len(messages) == 1
         assert f'Rule {rule.pk} could not be queued' in str(messages[0])
         rule.reload()
-        assert rule.state == ABORTING
+        assert rule.state == ABORTED
 
     def test_run_actions_no_permission(self):
         user = user_factory(email='somebodyelse@mozilla.com')
@@ -1346,7 +1346,7 @@ class TestScannerQueryRuleAdmin(TestCase):
         assert len(messages) == 1
         assert f'Rule {rule.pk} is being aborted' in str(messages[0])
         rule.reload()
-        assert rule.state == ABORTING
+        assert rule.state == ABORTED
 
     def test_abort_action_wrong_state(self):
         rule = ScannerQueryRule.objects.create(

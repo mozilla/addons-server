@@ -77,8 +77,7 @@ For ``yara`` rules the ``name`` is inferred from the definition (the
 ``narc`` rules the ``name`` is required.
 
 The ``scanner`` field accepts ``yara`` or ``narc``. The ``state`` field is one
-of ``new``, ``running``, ``aborted``, ``completed``, ``aborting`` or
-``scheduled``.
+of ``new``, ``running``, ``aborted``, ``completed``, or ``scheduled``.
 
 Configuration
 -------------
