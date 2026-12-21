@@ -1223,21 +1223,21 @@ sqlparse==0.6.1 \
 homoglyphs_fork==2.1.2 \
     --hash=sha256:9d09efafd93cff21c4c957ce79ac2cff97debd2978596b74ddf1da5ef5ffb093 \
     --hash=sha256:9d690fba4283b90c602f37ebae6d9639303edfcecd7f7cb77b67e7def683e3bc
-google-cloud-bigquery==3.47.1 \
-    --hash=sha256:b8ff7ecdb16a3897fceaa972b164ee772a303442fb413e65703ce8d378e54db2 \
-    --hash=sha256:f1affd88fa5822674af9f20a36ded054d693e0973e34fba142ff4dd9917be7c0
-google-auth==2.63.4 \
-    --hash=sha256:4433d2eeadee8c4bb5b5f5bdb3f22ee73ce6f8f27f9befd9519732c49a54cc1d \
-    --hash=sha256:9d8b9b1601b836645c6a98d64a04bfff435025753574f83d4bce9f228a8c0a62
-google-api-core[grpc]==2.46.0 \
-    --hash=sha256:366e15efcac99677d83dc5f8abc3a533b9e41be771389624e307c44d60819f9b \
-    --hash=sha256:3c2772e27f3712a1df05a788eb2728dd1d84363a02f0aaf8ef27d48efd49afed
-google-cloud-core==2.9.0 \
-    --hash=sha256:69ae4680e51b1d2aa08352b440b414054640da5320728ac01a7076593d2d4b69 \
-    --hash=sha256:c0aac6c608d7761db02df928ed3db62ccb3cfdcd57aa41e60a641296b3ce241a
-google-cloud-storage==3.18.0 \
-    --hash=sha256:995c8becf762b7b97e689f88d847f19c2a68dac61d38d93d10837c944add01f5 \
-    --hash=sha256:db1e3978b83976d63a1185a35ec337961cd71f0588c008cc0ae6afab574a4173
+google-cloud-bigquery==3.47.2 \
+    --hash=sha256:5d888b9b04bb8390b78ab4ea684033900988d5b88ae297175cfad0040f223cc1 \
+    --hash=sha256:5e97f395dc0721b6e2b2fcadebfe7bc3bb8a44dc5afd333e1ebde45a70668dde
+google-auth==2.63.5 \
+    --hash=sha256:bfe8f0e09f8e58e8e4c84cb05852a6ec7cfc41f843700b5ff79f3fd77e06914f \
+    --hash=sha256:f3f9ca7647419e331d8e3683f4347afc0ef55e7d1f7e7d350de3291fa8dfaf42
+google-api-core[grpc]==2.46.1 \
+    --hash=sha256:38799a020795873a0292d5a0a9d427639f35d817c42e43d67de06c7cfe4b4b4c \
+    --hash=sha256:e6566c90684b200da451f0a6ea18b4d398092e09f166349447a7144b61a843a7
+google-cloud-core==2.9.1 \
+    --hash=sha256:7d7765d08529ae82eb94c5f0409787c6c195d9de950bb0aadf08d3d5c4ab5f4f \
+    --hash=sha256:a8b3202f00dcb3114b6bffe3490e234be443bb653f9fd79cd54bc29122cdf191
+google-cloud-storage==3.18.1 \
+    --hash=sha256:8183cf425375554640bfa42e5af2017f416cabf04998d79603ca892bbea31eb4 \
+    --hash=sha256:d75c8222b753427ee46e9d57277e0fea27be2934b6e6be2ebd90600c98a43401
 google-crc32c==1.9.1 \
     --hash=sha256:0064698c7e3610f6ddbe957095891bea4b17cc74a72fa0f080c91938eb823f90 \
     --hash=sha256:0384ff7a0ffe14efc6d11f69e0e793f35ab0932a4dc424f5ed25b0e0a324fc68 \
