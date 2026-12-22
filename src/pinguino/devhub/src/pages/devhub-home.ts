@@ -48,6 +48,13 @@ export class DevhubHome extends LitElement {
     :host {
       display: block;
     }
+    /* app-grid's own steps are fixed container widths; the card breakpoint
+     * follows the viewport instead. */
+    @media (max-width: 1199px) {
+      .cards > * {
+        grid-column: 1 / -1;
+      }
+    }
     .section {
       padding: var(--space-xlarge);
       background-color: var(--background-color-box);
@@ -148,7 +155,7 @@ export class DevhubHome extends LitElement {
         ${
           items.length > 0
             ? html`
-          <app-grid columns="2" columns-md="2" columns-sm="1" gap="large">
+          <app-grid class="cards" columns="2" columns-md="2" columns-sm="1" gap="large">
             ${items.map((a) => html`<addon-card .addon=${a}></addon-card>`)}
             <submit-card label=${submitLabel} href=${submitLink}></submit-card>
           </app-grid>
