@@ -33,8 +33,6 @@ from olympia.amo.utils import (
     normalize_string_for_name_checks,
 )
 from olympia.constants.scanners import (
-    ABORTED,
-    ABORTING,
     COMPLETED,
     NARC,
     RUNNING,
@@ -975,22 +973,26 @@ def _run_yara_for_path(scanner_result, path, definition=None):
 
 @task
 @use_primary_db
-def mark_scanner_query_rule_as_completed_or_aborted(query_rule_pk):
+def mark_scanner_query_rule_as_completed(query_rule_pk):
     """
-    Mark a ScannerQueryRule as completed/aborted.
+    Mark a ScannerQueryRule as completed.
     """
-    rule = ScannerQueryRule.objects.get(pk=query_rule_pk)
+    try:
+        rule = ScannerQueryRule.objects.get(pk=query_rule_pk)
+    except ScannerQueryRule.DoesNotExist:
+        log.warning(
+            'Not marking rule as completed for rule %s since it does not exist',
+            query_rule_pk,
+        )
+        return
     try:
         if rule.state == RUNNING:
             log.info('Marking Scanner Query Rule %s as completed', rule.pk)
             rule.change_state_to(COMPLETED)
-        elif rule.state == ABORTING:
-            log.info('Marking Scanner Query Rule %s as aborted', rule.pk)
-            rule.change_state_to(ABORTED)
     except ImproperScannerQueryRuleStateError:
         log.error(
-            'Not marking rule as completed or aborted for rule %s in '
-            'mark_scanner_query_rule_as_completed_or_aborted, its state is '
+            'Not marking rule as completed for rule %s in '
+            'mark_scanner_query_rule_as_completed, its state is '
             '%s',
             rule.pk,
             rule.get_state_display(),
@@ -1050,9 +1052,7 @@ def run_scanner_query_rule(query_rule_pk):
     rule.update(
         task_count=len(chunked_tasks), celery_group_result_id=uuid.UUID(group_result.id)
     )
-    workflow = chunked_tasks | mark_scanner_query_rule_as_completed_or_aborted.si(
-        query_rule_pk
-    )
+    workflow = chunked_tasks | mark_scanner_query_rule_as_completed.si(query_rule_pk)
     log.info(
         'Running workflow of %s tasks for run_scanner_query_rule on rule %s',
         len(chunked_tasks),
@@ -1079,9 +1079,26 @@ def run_scanner_query_rule_on_versions_chunk(version_pks, query_rule_pk):
     # force it to run on the primary, we want to leverage the replicas as much
     # as possible while avoiding raising if replication lag causes the rule not
     # to exist yet when the task is triggered.
-    rule = ScannerQueryRule.objects.all().get_with_primary_fallback(pk=query_rule_pk)
+    try:
+        rule = ScannerQueryRule.objects.all().get_with_primary_fallback(
+            pk=query_rule_pk
+        )
+    except ScannerQueryRule.DoesNotExist:
+        # The rule doesn't exist, and we've even tried running the query on
+        # the primary database. There is nothing we can do.
+        log.warning(
+            'Not doing anything for Scanner Query Rule %s on versions %s-%s '
+            'since rule does not exist.',
+            query_rule_pk,
+            version_pks[0],
+            version_pks[-1],
+        )
+        return
     if rule.state != RUNNING:
-        log.info(
+        # Note that aborting a rule revokes the tasks but that doesn't give a
+        # guarantee the message will reach the workers in time, so it's
+        # important to still check the rule state.
+        log.warning(
             'Not doing anything for Scanner Query Rule %s on versions %s-%s '
             'since rule state is %s.',
             query_rule_pk,

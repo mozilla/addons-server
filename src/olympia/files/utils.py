@@ -1,6 +1,4 @@
-import contextlib
 import errno
-import fcntl
 import functools
 import hashlib
 import io
@@ -8,7 +6,6 @@ import json
 import os
 import re
 import shutil
-import signal
 import stat
 import struct
 import tarfile
@@ -1261,88 +1258,3 @@ def get_background_images(file_obj, theme_data, header_only=False):
     except OSError as ioerror:
         log.info(ioerror)
     return images
-
-
-@contextlib.contextmanager
-def run_with_timeout(seconds):
-    """Implement timeouts via `signal`.
-
-    This is being used to implement timeout handling when acquiring locks.
-    """
-
-    def timeout_handler(signum, frame):
-        """
-        Since Python 3.5 `fcntl` is retried automatically when interrupted.
-
-        We need an exception to stop it. This exception will propagate on
-        to the main thread, make sure `flock` is called there.
-        """
-        raise TimeoutError
-
-    original_handler = signal.signal(signal.SIGALRM, timeout_handler)
-
-    try:
-        signal.alarm(seconds)
-        yield
-    finally:
-        signal.alarm(0)
-        signal.signal(signal.SIGALRM, original_handler)
-
-
-@contextlib.contextmanager
-def lock(lock_dir, lock_name, timeout=6):
-    """A wrapper around fcntl to be used as a context manager.
-
-    Additionally this helper allows the caller to wait for a lock for a certain
-    amount of time.
-
-    Example::
-
-        with lock(settings.TMP_PATH, 'extraction-1234'):
-            extract_xpi(...)
-
-
-    The lock is properly released at the end of the context block.
-
-    This locking mechanism should work perfectly fine with NFS v4 and EFS
-    (which uses the NFS v4.1 protocol).
-
-    :param timeout: Timeout for how long we expect to wait for a lock in
-                    seconds. If 0 the function returns immediately, otherwise
-                    it blocks the execution.
-    :return: `True` if the lock was attained, we are owning the lock,
-             `False` if there is an already existing lock.
-    """
-    lock_name = f'{lock_name}.lock'
-
-    log.info(f'Acquiring lock {lock_name}.')
-
-    lock_path = os.path.join(lock_dir, lock_name)
-
-    with open(lock_path, 'w') as lockfd:
-        lockfd.write(f'{os.getpid()}')
-        fileno = lockfd.fileno()
-
-        try:
-            with run_with_timeout(timeout):
-                fcntl.flock(fileno, fcntl.LOCK_EX)
-        except (BlockingIOError, TimeoutError):
-            # Another process already holds the lock.
-            # In theory, in this case we'd always catch
-            # `TimeoutError` but for the sake of completness let's
-            # catch `BlockingIOError` too to be on the safe side.
-            yield False
-        else:
-            # We successfully acquired the lock.
-            yield True
-        finally:
-            # Always release the lock after the parent context
-            # block has finised.
-            log.info(f'Releasing lock {lock_name}.')
-            fcntl.flock(fileno, fcntl.LOCK_UN)
-            lockfd.close()
-
-            try:
-                os.unlink(lock_path)
-            except FileNotFoundError:
-                pass

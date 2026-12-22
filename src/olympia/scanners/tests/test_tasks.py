@@ -26,7 +26,6 @@ from olympia.amo.tests import (
 from olympia.constants.promoted import NOTABLE_API_NAME
 from olympia.constants.scanners import (
     ABORTED,
-    ABORTING,
     COMPLETED,
     FLAG_FOR_HUMAN_REVIEW,
     NARC,
@@ -69,7 +68,7 @@ from olympia.scanners.tasks import (
     call_webhooks_during_validation,
     call_webhooks_on_listing_changed,
     call_webhooks_on_version_scanned,
-    mark_scanner_query_rule_as_completed_or_aborted,
+    mark_scanner_query_rule_as_completed,
     maybe_call_webhooks_on_version_scanned,
     maybe_run_actions_for_webhook_result,
     run_actions_for_scanner_result,
@@ -2440,34 +2439,29 @@ class TestRunQueryRuleMixin:
 
     def test_mark_scanner_query_rule_as_completed(self):
         self.rule.update(state=RUNNING)
-        mark_scanner_query_rule_as_completed_or_aborted(self.rule.pk)
+        mark_scanner_query_rule_as_completed(self.rule.pk)
         self.rule.reload()
         assert self.rule.state == COMPLETED
 
-    def test_mark_scanner_query_rule_as_aborted(self):
-        self.rule.update(state=ABORTING)
-        mark_scanner_query_rule_as_completed_or_aborted(self.rule.pk)
-        self.rule.reload()
-        assert self.rule.state == ABORTED
-
-    def test_run_on_chunk_aborting(self):
-        self.rule.update(state=ABORTING)
-        run_scanner_query_rule_on_versions_chunk([self.version.pk], self.rule.pk)
-
-        assert ScannerQueryResult.objects.count() == 0
-
-        self.rule.reload()
-        assert self.rule.state == ABORTING  # Not touched by this.
+    def test_mark_scanner_query_rule_as_completed_deleted(self):
+        query_rule_pk = self.rule.pk
+        self.rule.delete()
+        # Should not raise:
+        mark_scanner_query_rule_as_completed(query_rule_pk)
 
     def test_run_on_chunk_aborted(self):
-        # This shouldn't happen - if there are any tasks left, state should be
-        # RUNNING or ABORTING, but let's make sure we handle it.
         self.rule.update(state=ABORTED)
         run_scanner_query_rule_on_versions_chunk([self.version.pk], self.rule.pk)
 
         assert ScannerQueryResult.objects.count() == 0
         self.rule.reload()
         assert self.rule.state == ABORTED  # Not touched by this.
+
+    def test_run_on_chunk_deleted(self):
+        query_rule_pk = self.rule.pk
+        self.rule.delete()
+        # Should not raise:
+        run_scanner_query_rule_on_versions_chunk([self.version.pk], query_rule_pk)
 
     def test_run_on_chunk_was_blocked(self):
         self.rule.update(state=RUNNING)  # Pretend we started running the rule.

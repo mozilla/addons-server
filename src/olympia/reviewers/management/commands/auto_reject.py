@@ -20,7 +20,6 @@ from olympia.activity.models import ActivityLog
 from olympia.addons.models import Addon
 from olympia.amo.decorators import use_primary_db
 from olympia.constants.abuse import DECISION_ACTIONS
-from olympia.files.utils import lock
 from olympia.reviewers.models import (
     clear_reviewing_cache,
     get_reviewing_cache,
@@ -31,8 +30,6 @@ from olympia.versions.models import VersionReviewerFlags
 
 
 log = olympia.core.logger.getLogger('z.reviewers.auto_reject')
-
-LOCK_NAME = 'auto-reject'  # Name of the lock() used.
 
 
 class Command(BaseCommand):
@@ -219,12 +216,6 @@ class Command(BaseCommand):
         self.dry_run = kwargs.get('dry_run', False)
         now = datetime.now()
 
-        # Get a lock before doing anything, we don't want to have multiple
-        # instances of the command running in parallel.
-        with lock(settings.TMP_PATH, LOCK_NAME) as lock_attained:
-            if not lock_attained:
-                log.error('auto-reject lock present, aborting')
-                return
-            addons = self.fetch_addon_candidates(now=now)
-            for addon in addons:
-                self.process_addon(addon=addon, now=now)
+        addons = self.fetch_addon_candidates(now=now)
+        for addon in addons:
+            self.process_addon(addon=addon, now=now)

@@ -875,9 +875,7 @@ CELERY_TASK_ROUTES = {
     # Admin.
     'olympia.abuse.tasks.sync_cinder_policies': {'queue': 'zadmin'},
     'olympia.blocklist.tasks.upload_mlbf_to_remote_settings_task': {'queue': 'zadmin'},
-    'olympia.scanners.tasks.mark_scanner_query_rule_as_completed_or_aborted': {
-        'queue': 'zadmin'
-    },
+    'olympia.scanners.tasks.mark_scanner_query_rule_as_completed': {'queue': 'zadmin'},
     'olympia.scanners.tasks.run_scanner_query_rule': {'queue': 'zadmin'},
     'olympia.scanners.tasks.run_scanner_query_rule_on_versions_chunk': {
         'queue': 'zadmin'

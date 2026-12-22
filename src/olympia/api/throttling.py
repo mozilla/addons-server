@@ -270,14 +270,14 @@ api_key_throttles = (APIKeyUserThrottle, APIKeyIPThrottle)
 class DeveloperAgreementUserThrottle(
     ThrottleOnlyUnsafeMethodsMixin, GranularUserRateThrottle
 ):
-    scope = 'user_api_key'
+    scope = 'user_developer_agreement'
     rate = '8/day'
 
 
 class DeveloperAgreementIPThrottle(
     ThrottleOnlyUnsafeMethodsMixin, GranularIPRateThrottle
 ):
-    scope = 'ip_api_key'
+    scope = 'ip_developer_agreement'
     rate = '16/day'
 
 

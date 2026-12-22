@@ -31,7 +31,7 @@ from olympia.amo.admin import (
 from olympia.amo.templatetags.jinja_helpers import vite_asset
 from olympia.api.models import APIKey
 from olympia.constants.scanners import (
-    ABORTING,
+    ABORTED,
     COMPLETED,
     NARC,
     NEW,
@@ -935,10 +935,7 @@ class ScannerQueryRuleAdmin(AbstractScannerRuleAdminMixin, AMOModelAdmin):
 
         rule = self.get_object(request, pk)
         try:
-            rule.change_state_to(ABORTING)  # Tasks will take this into account
-            # FIXME: revoke existing tasks (would need to extract the
-            # GroupResult when executing the chord, store its id in the rule,
-            # then restore the GroupResult here to call revoke() on it)
+            rule.change_state_to(ABORTED)
             messages.add_message(
                 request,
                 messages.INFO,
