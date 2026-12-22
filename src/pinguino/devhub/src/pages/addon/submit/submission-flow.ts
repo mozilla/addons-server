@@ -477,20 +477,38 @@ export abstract class SubmissionFlow extends LitElement {
     return html`<moz-button variant="ghost" size="medium">Cancel</moz-button>`;
   }
 
+  private renderSubmit() {
+    return html`
+      <moz-button
+        slot="actions"
+        variant="primary"
+        ?disabled=${!this.canSubmit()}
+        @click=${() => this.moveTo(this.indexOf('finish'))}
+      >
+        Submit
+      </moz-button>
+    `;
+  }
+
   private renderContinue() {
     return html`
       <div class="continue">
         <p class="step-count">Step ${this.currStep + 1}/${this.steps.length}</p>
         <div>
           ${this.renderSecondaryAction()}
-          <moz-button
-            @click=${this.nextStep}
-            ?disabled=${this.submitting || !this.stepReady}
-            variant="default"
-            size="medium"
-          >
-            Continue
-          </moz-button>
+          ${
+            this.canSubmit()
+              ? this.renderSubmit()
+              : html`<moz-button
+                  @click=${this.nextStep}
+                  ?disabled=${this.submitting || !this.stepReady}
+                  variant="default"
+                  size="medium"
+                >
+                  Continue
+                </moz-button>`
+          }
+          
         </div>
       </div>
     `;
@@ -523,14 +541,7 @@ export abstract class SubmissionFlow extends LitElement {
     const finish = this.indexOf('finish');
     return html`
       <moz-page-header heading=${this.heading}>
-        <moz-button
-          slot="actions"
-          variant="primary"
-          ?disabled=${!this.canSubmit()}
-          @click=${() => this.moveTo(finish)}
-        >
-          Submit
-        </moz-button>
+        ${this.renderSubmit()}
       </moz-page-header>
       <div class="main-content">
         <timeline-nav
@@ -552,7 +563,7 @@ export abstract class SubmissionFlow extends LitElement {
             ${this._routes.outlet()}
           </div>
           ${
-            this.currStep < this.indexOf('review')
+            this.currStep < this.indexOf('finish')
               ? this.renderContinue()
               : nothing
           }
