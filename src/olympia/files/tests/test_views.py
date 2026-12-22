@@ -66,6 +66,7 @@ class TestServeFileUpload(UploadMixin, TestCase):
 
 class TestFileUploadViewSet(UploadMixin, TestCase):
     client_class = APITestClientSessionID
+    expected_source = amo.UPLOAD_SOURCE_PINGUINO
 
     def setUp(self):
         super().setUp()
@@ -74,20 +75,20 @@ class TestFileUploadViewSet(UploadMixin, TestCase):
         # Add a file upload
         self.upload = FileUpload.objects.create(
             user=self.user,
-            source=amo.UPLOAD_SOURCE_ADDON_API,
+            source=self.expected_source,
             ip_address='127.0.0.9',
             channel=amo.CHANNEL_LISTED,
         )
         # Add some other ones from other users
         self.other_user_upload = FileUpload.objects.create(
             user=user_factory(),
-            source=amo.UPLOAD_SOURCE_ADDON_API,
+            source=self.expected_source,
             ip_address='127.0.0.10',
             channel=amo.CHANNEL_LISTED,
         )
         FileUpload.objects.create(
             user=user_factory(),
-            source=amo.UPLOAD_SOURCE_ADDON_API,
+            source=self.expected_source,
             ip_address='127.0.0.11',
             channel=amo.CHANNEL_LISTED,
         )
@@ -159,7 +160,7 @@ class TestFileUploadViewSet(UploadMixin, TestCase):
         upload = FileUpload.objects.last()
 
         assert upload.name == f'{upload.uuid.hex}_@upload-version-3.0.xpi'
-        assert upload.source == amo.UPLOAD_SOURCE_ADDON_API
+        assert upload.source == self.expected_source
         assert upload.user == self.user
         assert upload.version == '3.0'
         assert upload.ip_address == '63.245.208.194'
@@ -618,3 +619,4 @@ class TestFileUploadViewSet(UploadMixin, TestCase):
 
 class TestFileUploadViewSetJWTAuth(TestFileUploadViewSet):
     client_class = APITestClientJWT
+    expected_source = amo.UPLOAD_SOURCE_ADDON_API
