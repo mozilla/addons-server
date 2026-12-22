@@ -21,6 +21,10 @@ updates:
   cooldown:
     default-days: 7
   open-pull-requests-limit: 99
+  ignore:
+    - dependency-name: python
+    versions:
+    - ">= 3.15"
 - package-ecosystem: "docker-compose"
   registries:
     - dockerhub
