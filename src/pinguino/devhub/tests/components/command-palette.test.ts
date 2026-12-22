@@ -109,6 +109,13 @@ describe('command-palette', () => {
     expect(dialog(el)?.hasAttribute('open')).toBe(true);
   });
 
+  it('opens on / on layouts that need Shift to type it', async () => {
+    const el = await mount<CommandPalette>('command-palette');
+    press(document.body, '/', { shiftKey: true });
+    await settle(el);
+    expect(dialog(el)?.hasAttribute('open')).toBe(true);
+  });
+
   it('opens when asked by openCommandPalette()', async () => {
     const el = await mount<CommandPalette>('command-palette');
     openCommandPalette();

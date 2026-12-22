@@ -158,9 +158,11 @@ export class CommandPalette extends LitElement {
     const inOtherDialog =
       !path.includes(this) &&
       path.some((n) => n instanceof HTMLDialogElement && n.open);
+    if (inOtherDialog || e.altKey) return;
+
     const mod = IS_MAC ? e.metaKey && !e.ctrlKey : e.ctrlKey && !e.metaKey;
-    if (mod && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'k') {
-      if (inOtherDialog) return;
+    // Shift is only rejected here: many layouts need it to type `/`.
+    if (mod && !e.shiftKey && e.key.toLowerCase() === 'k') {
       // Overrides Firefox's focus-the-search-bar; it isn't a reserved shortcut.
       e.preventDefault();
       if (this.open) this.#close();
@@ -170,8 +172,6 @@ export class CommandPalette extends LitElement {
       !this.open &&
       !e.ctrlKey &&
       !e.metaKey &&
-      !e.altKey &&
-      !inOtherDialog &&
       !isEditable(path)
     ) {
       e.preventDefault();
