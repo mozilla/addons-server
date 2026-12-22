@@ -30,6 +30,10 @@ export class DevhubHomeBanner extends LitElement {
       align-items: center;
       gap: var(--space-large);
       margin-left: 5rem;
+
+      @media (max-width: 960px) {
+        margin-left: 0;
+      }
     }
     .preview-banner-text {
       flex: 1;
