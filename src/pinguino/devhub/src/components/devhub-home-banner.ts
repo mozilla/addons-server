@@ -1,5 +1,7 @@
 import { css, html, LitElement } from 'lit';
 import { customElement, state } from 'lit/decorators.js';
+import { when } from 'lit/directives/when.js';
+import { BASE } from '../base';
 import { PREVIEW_BLOG_POST } from '../links';
 
 // Records the dismissal client-side so the preview card stays swapped out
@@ -61,14 +63,7 @@ export class DevhubHomeBanner extends LitElement {
     this.previewDismissed = true;
   };
 
-  render() {
-    // Once dismissed, fall back to the plain page header in place of the card.
-    if (this.previewDismissed) {
-      return html`<moz-page-header
-        heading="Welcome to the Developer Hub."
-        description="Manage your Firefox add-ons, track reviews, and publish updates."
-      ></moz-page-header>`;
-    }
+  #getPreviewBanner = () => {
     return html`<div class="preview-banner">
       <moz-card id="preview-banner-card" heading="" spacing="default" appearance="default">
         <div class="preview-banner-content">
@@ -95,6 +90,21 @@ export class DevhubHomeBanner extends LitElement {
         </div>
       </moz-card>
     </div>`;
+  };
+
+  render() {
+    return html`
+      ${when(!this.previewDismissed, this.#getPreviewBanner)}
+      <moz-page-header
+        heading="Welcome to the Developer Hub."
+        description="Manage your Firefox add-ons, track reviews, and publish updates."
+      >
+      <moz-button slot="actions" variant="primary" size="large"
+      href="${BASE}/addon/submit">
+        Submit a new add-on
+      </moz-button>
+      </moz-page-header>
+    `;
   }
 }
 
