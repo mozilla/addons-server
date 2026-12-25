@@ -417,9 +417,9 @@ pytest-reportlog==1.0.0 \
 django-dbbackup==5.4.4 \
     --hash=sha256:1acee7f77a3e10fec41f02425cc05c57b76ee6df415ebdcb5681ec010c7189a2 \
     --hash=sha256:aa4ea6f53082d84009c79feeb24f1a28bb32acace8bb8a43f39479ac832df771
-pytest-env==1.9.0 \
-    --hash=sha256:bac832a14b567ea025be79bd982c64785156b2475a5e416b7f6f561576a6d2e7 \
-    --hash=sha256:f2796e8ec046074b90d97114246f511a3b70bd1611685f7d08d657eaa14b4669
+pytest-env==1.11.2 \
+    --hash=sha256:5f39891c1778f3e422df1585c93a6e7e7efed87007afa4a01b32e0a3b7c64bd5 \
+    --hash=sha256:c5f77ab5512351059ab8d49e163e13207ca31bb36355a07ae590cc813fdbe0ba
 # python-dotenv is required by pytest-env
 python-dotenv==1.2.4 \
     --hash=sha256:42269a8a5b3fd54ffa6f3d84b18abed50064717576b4ecf03dc4a55d8aa04fdc \
