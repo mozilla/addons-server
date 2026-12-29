@@ -414,9 +414,9 @@ pytest-split==0.11.0 \
 pytest-reportlog==1.0.0 \
     --hash=sha256:3fc837ef3be6e50f33b52aaf99f88bfbb2ec525febbc3990389d24bbfba28753 \
     --hash=sha256:75aec3a92bb53456c3e028605a636579d26f31c6f1e035ad9f706c203cfcb74e
-django-dbbackup==5.4.4 \
-    --hash=sha256:1acee7f77a3e10fec41f02425cc05c57b76ee6df415ebdcb5681ec010c7189a2 \
-    --hash=sha256:aa4ea6f53082d84009c79feeb24f1a28bb32acace8bb8a43f39479ac832df771
+django-dbbackup==5.4.5 \
+    --hash=sha256:6d15ed288cd8a99395779a831601ac0e6a73661a6c4916a474f52b0c287f47c0 \
+    --hash=sha256:f11a149ad46e360f8a3e816adf89b476b4391e4081aa82d3afd19e146431eee4
 pytest-env==1.9.0 \
     --hash=sha256:bac832a14b567ea025be79bd982c64785156b2475a5e416b7f6f561576a6d2e7 \
     --hash=sha256:f2796e8ec046074b90d97114246f511a3b70bd1611685f7d08d657eaa14b4669
