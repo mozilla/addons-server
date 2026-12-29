@@ -970,9 +970,9 @@ django-statsd-mozilla==0.4.0 \
 django-tables2==3.0.1 \
     --hash=sha256:5a8b51b6c18ce5ec4edd4d0f23c55a8b15590854168b2e5c734118ee369dcbfd \
     --hash=sha256:cfabaeeb4b5c4df0844ab0b3f634263deeb131ba2f3174fa5d3e15975047e881
-django-waffle==5.0.0 \
-    --hash=sha256:3312851d9d926b76b9e90712355781700a383b82b5bf2b61e1f1be97532c0f3d \
-    --hash=sha256:62f9d00eedf68dafb82657beab56e601bddedc1ea1ccfef91d83df8658708509
+django-waffle==6.0.0 \
+    --hash=sha256:9662ed40da73214975579dcbba35f9a1a1ed71effc82414cdb123833a26630be \
+    --hash=sha256:a0485c57661fe09261cd6dae9a41f5414b930d5617c2b30d10f43ca0d7524420
 # djangorestframework is required by drf-nested-routers
 djangorestframework==3.18.3 \
     --hash=sha256:446a9b352e7eff630421ab3f2328bd2401b109a9470afa4a31189994911ed030 \
