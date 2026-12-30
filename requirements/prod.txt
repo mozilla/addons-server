@@ -1235,9 +1235,9 @@ google-api-core[grpc]==2.46.2 \
 google-cloud-core==2.9.2 \
     --hash=sha256:d4e66eff6820044cf239ee5782eaa3f21f39833fab8061c2ac811141efbbd23a \
     --hash=sha256:e89f2fc35ceae247803940c17fec20ee447a270f4f945a1d44c708c392adf49b
-google-cloud-storage==3.18.1 \
-    --hash=sha256:8183cf425375554640bfa42e5af2017f416cabf04998d79603ca892bbea31eb4 \
-    --hash=sha256:d75c8222b753427ee46e9d57277e0fea27be2934b6e6be2ebd90600c98a43401
+google-cloud-storage==3.18.2 \
+    --hash=sha256:18ca009b2b2d620a392651b66417d52e8111a6a14ecfdf5374f237d3463bca14 \
+    --hash=sha256:dd34504c126b0bbbd6111b2377dd61aa338a95d31347b523a644821a1b634467
 google-crc32c==1.9.1 \
     --hash=sha256:0064698c7e3610f6ddbe957095891bea4b17cc74a72fa0f080c91938eb823f90 \
     --hash=sha256:0384ff7a0ffe14efc6d11f69e0e793f35ab0932a4dc424f5ed25b0e0a324fc68 \
