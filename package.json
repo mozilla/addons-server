@@ -33,7 +33,7 @@
     "netmask": "2.1.2",
     "source-map": "0.8.0",
     "timeago.js": "^4.3.1",
-    "underscore": "1.13.8"
+    "underscore": "1.13.9"
   },
   "devDependencies": {
     "@babel/preset-env": "^7.29.7",
